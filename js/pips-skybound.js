@@ -829,6 +829,8 @@
       this.anchored = Boolean(profile.anchored);
       this.isBoss = Boolean(profile.boss);
       this.shell = false;
+      this.shellGrace = 0;
+      this.awaitingSeparation = false;
       this.winged = type === "flyer";
       this.hidden = false;
       this.range = 62 + (options.range || 1) * 4;
@@ -853,6 +855,7 @@
       }
 
       this.phase += dt * 7;
+      this.shellGrace = Math.max(0, this.shellGrace - dt);
       this.hurtTimer = Math.max(0, this.hurtTimer - dt);
       if (this.anchored) {
         const playerNear = player && Math.abs((player.x + player.w / 2) - (this.x + this.w / 2)) < TILE * 1.7;
@@ -1666,6 +1669,7 @@
       this.tileMap = new TileMap(definition, game);
       this.coins = [];
       this.enemies = [];
+      this.carriedShell = null;
       this.powerUps = [];
       this.checkpoints = [];
       this.pipes = [];
@@ -1728,10 +1732,51 @@
       });
     }
 
+    positionCarriedShell(player) {
+      const { enemy } = this.carriedShell;
+      enemy.x = player.facing > 0 ? player.x + player.w - 8 : player.x + 8 - enemy.w;
+      enemy.y = player.y + player.h - enemy.h - 4;
+    }
+
+    grabShell(enemy, player) {
+      this.carriedShell = { enemy, startX: enemy.x, startY: enemy.y };
+      enemy.vx = 0;
+      enemy.vy = 0;
+      this.positionCarriedShell(player);
+    }
+
+    releaseCarriedShell(throwShell = false) {
+      if (!this.carriedShell) return;
+      const { enemy, startX, startY } = this.carriedShell;
+      const player = this.game.player;
+      this.positionCarriedShell(player);
+      this.carriedShell = null;
+      const clear = () => !this.tileMap.getNearbySolidTiles(enemy)
+        .some(tile => rectsOverlap(enemy, tile));
+      if (!clear()) {
+        enemy.x = player.x + (player.w - enemy.w) / 2;
+        if (!clear()) {
+          enemy.x = startX;
+          enemy.y = startY;
+          throwShell = false;
+        }
+      }
+      enemy.vx = throwShell ? player.facing * 390 : 0;
+      enemy.vy = 0;
+      enemy.comboValue = 1;
+      enemy.shellGrace = throwShell ? 0.18 : 0;
+      enemy.awaitingSeparation = !throwShell;
+      if (throwShell) this.game.audio.play("stomp");
+    }
+
     update(dt) {
       const player = this.game.player;
       this.tileMap.update(dt);
       this.updateAdventure(dt);
+      if (this.carriedShell) {
+        if (this.game.input.run) this.positionCarriedShell(player);
+        else this.releaseCarriedShell(true);
+      }
 
       this.coins.forEach((coin) => {
         coin.update(dt);
@@ -1742,6 +1787,7 @@
       });
 
       this.enemies.forEach((enemy) => {
+        if (enemy === this.carriedShell?.enemy) return;
         enemy.update(dt, this.tileMap, this.game.camera.x, player);
         if(enemy.shots.length)this.enemyShots.push(...enemy.shots.splice(0));
         const fireball = this.game.fireballs.find(
@@ -1762,8 +1808,15 @@
             this.game.audio.play("stomp");
           }
         }
-        if (!enemy.active || enemy.hidden || enemy.squished > 0 || !rectsOverlap(player, enemy)) return;
+        const overlapsPlayer = rectsOverlap(player, enemy);
+        if (!overlapsPlayer) enemy.awaitingSeparation = false;
+        if (!enemy.active || enemy.hidden || enemy.squished > 0 || !overlapsPlayer ||
+            enemy.shellGrace > 0 || enemy.awaitingSeparation) return;
         if (enemy.shell && Math.abs(enemy.vx) < 20) {
+          if (this.game.input.run && !this.carriedShell) {
+            this.grabShell(enemy, player);
+            return;
+          }
           enemy.kick(player.x + player.w / 2);
           player.vx = enemy.vx > 0 ? -75 : 75;
           this.game.addScore(200);
@@ -1796,7 +1849,7 @@
         .filter((enemy) => enemy.active && enemy.shell && Math.abs(enemy.vx) > 150)
         .forEach((shell) => {
           this.enemies.forEach((target) => {
-            if (target === shell || !target.active || target.hidden || target.squished > 0 || target.isBoss) return;
+            if (target === shell || target === this.carriedShell?.enemy || !target.active || target.hidden || target.squished > 0 || target.isBoss) return;
             if (!rectsOverlap(shell, target)) return;
             target.squished = 0.3;
             target.vx = 0;
@@ -2323,6 +2376,7 @@
       if (this.subareaContext) return;
       const destination = this.level.definition.subareas?.find((area) => area.id === pipe.target);
       if (!destination) return;
+      this.level.releaseCarriedShell();
       this.subareaContext = {
         level: this.level,
         respawnPoint: { ...this.respawnPoint },
@@ -2397,6 +2451,7 @@
     pause() {
       if (this.state !== "playing" || this.transition > 0) return;
       this.state = "paused";
+      this.level?.releaseCarriedShell?.();
       this.input.releaseAll();
       this.audio.stopMusic();
       this.ui.showOnly("pause");
@@ -2444,6 +2499,7 @@
     damagePlayer(forceDeath = false) {
       if (this.state !== "playing" || this.transition > 0 || this.player.invincible > 0) return;
       if (this.player.powered && !forceDeath) {
+        this.level.releaseCarriedShell();
         this.player.shrink();
         this.audio.play("hurt");
         this.shake = 0.25;
@@ -2455,6 +2511,7 @@
 
     killPlayer() {
       if (this.transition > 0) return;
+      this.level.releaseCarriedShell();
       this.audio.play("hurt");
       this.audio.stopMusic();
       this.transition = 0.85;
@@ -2494,6 +2551,7 @@
       this.secretClear=secret;
       if(secret){this.unlockLevel(Math.min(TOTAL_LEVELS-1,this.levelIndex+2));this.addScore(2000);}
       this.state = "finishing";
+      this.level.releaseCarriedShell();
       this.finishTimer = 2.1;
       this.finishDuration = this.finishTimer;
       this.completedTime = Math.max(0, Math.ceil(this.timeLeft));

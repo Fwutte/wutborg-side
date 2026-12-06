@@ -343,6 +343,60 @@ assert.equal(koopaEnemy.vx, 0, "Et nyt skjold skal ligge stille");
 koopaEnemy.stomp(-50);
 assert.ok(koopaEnemy.vx > 300, "Skjoldet skal sparkes vÃ¦k fra Mario");
 
+{
+  const { Level } = game.testHooks;
+  const dt = game.constants.FIXED_STEP;
+  const flat = Array.from({ length: 14 }, (_, row) => (row === 11 ? "X" : ".").repeat(24));
+  function setup() {
+    const player = new Player(80, 478);
+    player.facing = 1;
+    const match = {
+      player, input: { run: true, down: false }, camera: { x: 0 }, fireballs: [],
+      audio: { play() {} }, burst() {}, addScore() {},
+      damagePlayer() { this.touches = (this.touches || 0) + 1; },
+    };
+    const level = new Level({ map: flat, entities: [] }, match);
+    const shell = new Enemy(105, 480, "koopa");
+    shell.stomp();
+    level.enemies.push(shell);
+    return { player, match, level, shell };
+  }
+
+  const { player, match, level, shell } = setup();
+  level.update(dt);
+  assert.equal(level.carriedShell?.enemy, shell, "Hold løb for at løfte en stille skal");
+  const x = shell.x;
+  player.x += 50;
+  level.update(dt);
+  assert.equal(shell.x, x + 50, "Skallen følger med uden at ramme spilleren");
+  assert.equal(match.touches, undefined);
+  player.facing = -1;
+  level.update(dt);
+  assert.ok(shell.x < player.x, "Skallen skifter side, når spilleren vender sig");
+  match.input.run = false;
+  level.update(dt);
+  assert.equal(level.carriedShell, null);
+  assert.ok(shell.vx < -300, "Når løb slippes, kastes skallen i spillerens retning");
+  assert.equal(match.touches, undefined, "Spilleren rammes ikke af sit eget kast med det samme");
+
+  const kick = setup();
+  kick.match.input.run = false;
+  kick.level.update(dt);
+  assert.equal(kick.level.carriedShell, null);
+  assert.ok(kick.shell.vx > 300, "En stille skal sparkes stadig, når løb ikke holdes");
+
+  const drop = setup();
+  drop.level.update(dt);
+  drop.level.releaseCarriedShell();
+  drop.match.input.run = false;
+  drop.level.update(dt);
+  assert.equal(drop.shell.vx, 0, "Tab ved pause/damage tæller ikke som et kast");
+  assert.equal(drop.match.touches, undefined);
+  drop.player.x -= 60;
+  drop.level.update(dt);
+  assert.equal(drop.shell.awaitingSeparation, false, "Skallen kan bruges igen efter spilleren går væk");
+}
+
 const buzzyEnemy = new Enemy(0, 0, "buzzy");
 buzzyEnemy.stomp(100);
 assert.equal(buzzyEnemy.shell, true, "Buzzy Beetle skal ogsÃ¥ blive til et skjold");
