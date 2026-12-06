@@ -8,12 +8,38 @@ const campaignSource = fs.readFileSync(path.join(root, "js", "pips-skybound-data
 const source = fs.readFileSync(path.join(root, "js", "pips-skybound.js"), "utf8");
 const htmlSource = fs.readFileSync(path.join(root, "pips-skybound.html"), "utf8");
 const cssSource = fs.readFileSync(path.join(root, "css", "pips-skybound.css"), "utf8");
-const browserWindow = {
-  addEventListener() {},
+const eventTarget = () => {
+  const handlers = new Map();
+  return {
+    addEventListener(type, cb) {
+      if (!handlers.has(type)) handlers.set(type, []);
+      handlers.get(type).push(cb);
+    },
+    emit(type, fields = {}) {
+      for (const cb of handlers.get(type) || []) cb({ preventDefault() {}, ...fields });
+    },
+  };
 };
+const touchButton = (control) => {
+  const active = new Set();
+  return {
+    ...eventTarget(),
+    dataset: { control },
+    classList: {
+      add: (value) => active.add(value),
+      remove: (value) => active.delete(value),
+      toggle: (value, force) => force ? active.add(value) : active.delete(value),
+      contains: (value) => active.has(value),
+    },
+  };
+};
+const browserWindow = eventTarget();
+const [rightButton, runButton, jumpButton, spinButton] =
+  ["right", "run", "jump", "spin"].map(touchButton);
 
 const sandbox = {
   window: browserWindow,
+  document: { querySelectorAll: () => [rightButton, runButton, jumpButton, spinButton] },
   console,
 };
 vm.runInNewContext(campaignSource, sandbox);
@@ -36,6 +62,58 @@ assert.ok(
   game.constants.FIXED_STEP * game.constants.MAX_STEPS_PER_FRAME >= 0.25,
   "Fixed-step-loopet skal kunne indhente et 250 ms frame"
 );
+
+{
+  const input = new game.testHooks.InputManager();
+  const key = (type, code, repeat = false) => browserWindow.emit(type, { code, repeat });
+  const point = (button, type, pointerId) => button.emit(type, { pointerId });
+
+  key("keydown", "ArrowRight");
+  key("keydown", "KeyD");
+  key("keyup", "ArrowRight");
+  assert.equal(input.axis, 1, "En anden tast holder stadig samme retning");
+  point(rightButton, "pointerdown", 1);
+  key("keyup", "KeyD");
+  assert.equal(input.axis, 1, "Touch og tastatur slipper deres egne input");
+
+  point(runButton, "pointerdown", 2);
+  assert.equal(input.run, true);
+  assert.equal(input.firePressed, true, "Første touch på løb aktiverer også skud");
+  point(jumpButton, "pointerdown", 3);
+  assert.equal(input.jumpPressed, true, "Man kan hoppe, mens man løber mod højre");
+  input.endFrame();
+  point(jumpButton, "pointerdown", 4);
+  assert.equal(input.jumpPressed, false, "Anden finger starter ikke et nyt hop");
+  point(jumpButton, "pointercancel", 3);
+  point(jumpButton, "lostpointercapture", 3);
+  assert.equal(input.jumpReleased, false, "Afbrydelse af første finger afkorter ikke hoppet");
+  assert.equal(jumpButton.classList.contains("active"), true);
+  key("keydown", "Space");
+  point(jumpButton, "pointerup", 4);
+  assert.equal(input.jump, true, "Hoppet holdes af tasten, selv om touch slippes");
+  assert.equal(jumpButton.classList.contains("active"), false);
+  key("keyup", "Space");
+  assert.equal(input.jumpReleased, true, "Først sidste input afslutter hoppet");
+  input.endFrame();
+  key("keyup", "Space");
+  assert.equal(input.jumpReleased, false, "En gentaget slip-hændelse er uden effekt");
+
+  point(jumpButton, "pointerdown", 5);
+  point(spinButton, "pointerdown", 6);
+  browserWindow.emit("blur");
+  assert.equal(input.axis, 0);
+  assert.equal(input.run, false);
+  assert.equal(input.jump, false);
+  assert.equal(input.jumpReleased, true);
+  assert.equal(input.jumpPressed, false);
+  assert.equal(input.spinPressed, false);
+  assert.equal(rightButton.classList.contains("active"), false);
+  input.endFrame();
+  key("keydown", "ArrowRight", true);
+  point(jumpButton, "lostpointercapture", 5);
+  assert.equal(input.axis, 0);
+  assert.equal(input.jumpReleased, false, "Gamle touch-hændelser ignoreres efter fokus skifter");
+}
 
 const allowedSymbols = new Set([".", "X", "?", "M", "I", "S", "L", "T", "B", "R", "^"]);
 const allowedEntities = new Set([

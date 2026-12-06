@@ -330,101 +330,81 @@
       this.spin = false;
       this.spinPressed = false;
       this.pausePressed = false;
-      this.keyMap = new Map();
+      this.held = new Map();
+      this.clearTouch = [];
       this.touchButtons = Array.from(document.querySelectorAll("[data-control]"));
       this.bindKeyboard();
       this.bindTouch();
     }
 
+    setHeld(control, source, active) {
+      if (!this.held.has(control)) this.held.set(control, new Set());
+      const sources = this.held.get(control);
+      const wasHeld = sources.size > 0;
+      if (active) sources.add(source);
+      else sources.delete(source);
+      const isHeld = sources.size > 0;
+      this[control] = isHeld;
+      if (isHeld === wasHeld) return;
+      if (control === "jump") {
+        if (isHeld) this.jumpPressed = true;
+        else this.jumpReleased = true;
+      }
+      if (control === "spin" && isHeld) this.spinPressed = true;
+      if (control === "fire" && isHeld) this.firePressed = true;
+    }
+
     bindKeyboard() {
-      const movementKeys = new Set([
-        "ArrowLeft",
-        "ArrowRight",
-        "ArrowUp",
-        "KeyA",
-        "KeyD",
-        "ArrowDown",
-        "KeyS",
-        "KeyW",
-        "Space",
-        "ShiftLeft",
-        "ShiftRight",
-        "KeyX",
-        "KeyC",
-      ]);
-
+      const controls = new Map(Object.entries({
+        ArrowLeft: "left", KeyA: "left",
+        ArrowRight: "right", KeyD: "right",
+        ArrowDown: "down", KeyS: "down",
+        ShiftLeft: "run", ShiftRight: "run", KeyX: "run",
+        KeyC: "spin", KeyZ: "fire",
+        ArrowUp: "jump", KeyW: "jump", Space: "jump",
+      }));
       window.addEventListener("keydown", (event) => {
-        if (movementKeys.has(event.code)) event.preventDefault();
-        if (event.repeat && ["Escape", "KeyP"].includes(event.code)) return;
-
-        if (["ArrowLeft", "KeyA"].includes(event.code)) this.left = true;
-        if (["ArrowRight", "KeyD"].includes(event.code)) this.right = true;
-        if (["ArrowDown", "KeyS"].includes(event.code)) this.down = true;
-        if (["ShiftLeft", "ShiftRight", "KeyX"].includes(event.code)) this.run = true;
-        if (event.code === "KeyC") {
-          if (!this.spin) this.spinPressed = true;
-          this.spin = true;
+        const control = controls.get(event.code);
+        if (control) {
+          if (control !== "fire") event.preventDefault();
+          // A held key must not reassert itself after a focus or menu reset.
+          if (!event.repeat) this.setHeld(control, event.code, true);
         }
-        if (event.code === "KeyZ") {
-          if (!this.fire) this.firePressed = true;
-          this.fire = true;
-        }
-        if (["ArrowUp", "KeyW", "Space"].includes(event.code)) {
-          if (!this.jump) this.jumpPressed = true;
-          this.jump = true;
-        }
-        if (["Escape", "KeyP"].includes(event.code)) this.pausePressed = true;
+        if (!event.repeat && ["Escape", "KeyP"].includes(event.code)) this.pausePressed = true;
       });
-
       window.addEventListener("keyup", (event) => {
-        if (["ArrowLeft", "KeyA"].includes(event.code)) this.left = false;
-        if (["ArrowRight", "KeyD"].includes(event.code)) this.right = false;
-        if (["ArrowDown", "KeyS"].includes(event.code)) this.down = false;
-        if (["ShiftLeft", "ShiftRight", "KeyX"].includes(event.code)) this.run = false;
-        if (event.code === "KeyC") this.spin = false;
-        if (event.code === "KeyZ") this.fire = false;
-        if (["ArrowUp", "KeyW", "Space"].includes(event.code)) {
-          this.jump = false;
-          this.jumpReleased = true;
-        }
+        const control = controls.get(event.code);
+        if (control) this.setHeld(control, event.code, false);
       });
-
       window.addEventListener("blur", () => this.releaseAll());
     }
 
     bindTouch() {
-      const setControl = (button, active) => {
+      this.touchButtons.forEach((button, index) => {
         const control = button.dataset.control;
-        button.classList.toggle("active", active);
-        if (control === "left") this.left = active;
-        if (control === "right") this.right = active;
-        if (control === "down") this.down = active;
-        if (control === "run") {
-          if (active && !this.run) this.firePressed = true;
-          this.run = active;
-        }
-        if (control === "jump") {
-          if (active && !this.jump) this.jumpPressed = true;
-          if (!active && this.jump) this.jumpReleased = true;
-          this.jump = active;
-        }
-        if (control === "spin") {
-          if (active && !this.spin) this.spinPressed = true;
-          this.spin = active;
-        }
-      };
-
-      this.touchButtons.forEach((button) => {
+        const pointers = new Set();
+        const source = `touch:${index}`;
         button.addEventListener("pointerdown", (event) => {
           event.preventDefault();
           button.setPointerCapture?.(event.pointerId);
-          setControl(button, true);
+          const wasHeld = pointers.size > 0;
+          pointers.add(event.pointerId);
+          button.classList.add("active");
+          this.setHeld(control, source, true);
+          if (control === "run" && !wasHeld) this.firePressed = true;
         });
         ["pointerup", "pointercancel", "lostpointercapture"].forEach((type) => {
           button.addEventListener(type, (event) => {
             event.preventDefault();
-            setControl(button, false);
+            if (!pointers.delete(event.pointerId)) return;
+            const isHeld = pointers.size > 0;
+            button.classList.toggle("active", isHeld);
+            this.setHeld(control, source, isHeld);
           });
+        });
+        this.clearTouch.push(() => {
+          pointers.clear();
+          button.classList.remove("active");
         });
       });
     }
@@ -442,17 +422,14 @@
     }
 
     releaseAll() {
-      this.left = false;
-      this.right = false;
-      this.down = false;
-      this.run = false;
-      this.fire = false;
-      this.firePressed = false;
-      this.jump = false;
-      this.jumpReleased = true;
-      this.spin = false;
-      this.spinPressed = false;
-      this.touchButtons.forEach((button) => button.classList.remove("active"));
+      const wasJumping = this.jump;
+      this.held.clear();
+      for (const control of ["left", "right", "down", "run", "fire", "jump", "spin"]) {
+        this[control] = false;
+      }
+      this.endFrame();
+      this.jumpReleased = wasJumping;
+      this.clearTouch.forEach((clear) => clear());
     }
   }
 
@@ -2907,7 +2884,7 @@
       FIXED_STEP,
       MAX_STEPS_PER_FRAME,
     },
-    testHooks: { Camera, Enemy, Game, Level, Player, TileMap, touchesFinishPole },
+    testHooks: { Camera, Enemy, Game, InputManager, Level, Player, TileMap, touchesFinishPole },
   };
 
   window.addEventListener("DOMContentLoaded", () => {
