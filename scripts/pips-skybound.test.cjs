@@ -394,6 +394,27 @@ assert.match(cssSource, /max-width:\s*900px[^}]*orientation:\s*landscape/s, "Bre
   assert.equal(steps, 2, "Introens ur fortsætter fra samme sted");
 }
 
+{
+  const { Level } = game.testHooks;
+  const touchLayout = { matches: false };
+  const labels = [];
+  const ctx = { fillRect() {}, strokeRect() {}, fillText: label => labels.push(label) };
+  const level = { game: { touchLayout } };
+  const draw = () => {
+    labels.length = 0;
+    Level.prototype.drawTutorial.call(level, ctx, { x: 0 });
+    return [...labels];
+  };
+  assert.deepEqual(draw(), ["A / D", "Bevæg dig", "SPACE", "Hold for højde"]);
+  touchLayout.matches = true;
+  assert.deepEqual(draw(), ["←  →", "Bevæg dig", "B · HOP", "Hold for højde"]);
+  for (const [keyboard, touch] of [["Shift / X", "Y"], ["Z", "Y"], ["Space", "B"], ["C", "A"], ["Esc", "Ⅱ"]]) {
+    assert.ok(htmlSource.includes(`class="keyboard-hint">${keyboard}</span><span class="touch-hint">${touch}</span>`));
+  }
+  assert.match(cssSource, /\.touch-hint\s*\{\s*display:\s*none/);
+  assert.match(cssSource, /\.keyboard-hint\s*\{\s*display:\s*none/);
+}
+
 const restartGame = Object.create(Game.prototype);
 restartGame.levelIndex = 1;
 restartGame.lives = 2;

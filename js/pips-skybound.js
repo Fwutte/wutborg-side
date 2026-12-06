@@ -1909,9 +1909,12 @@
     }
 
     drawTutorial(ctx, camera) {
-      const tips = [
-        { x: 230, y: 410, title: "A / D", copy: "Løb" },
-        { x: 620, y: 345, title: "SPACE", copy: "Hop og hold" },
+      const tips = this.game.touchLayout?.matches ? [
+        { x: 230, y: 410, title: "←  →", copy: "Bevæg dig" },
+        { x: 620, y: 345, title: "B · HOP", copy: "Hold for højde" },
+      ] : [
+        { x: 230, y: 410, title: "A / D", copy: "Bevæg dig" },
+        { x: 620, y: 345, title: "SPACE", copy: "Hold for højde" },
       ];
 
       tips.forEach((tip) => {
@@ -2078,6 +2081,9 @@
       this.sprites = new SpriteAtlas();
       this.assetsReady = false;
       this.input = new InputManager();
+      this.touchLayout = window.matchMedia(
+        "(pointer: coarse), (max-width: 760px), (max-width: 900px) and (orientation: landscape) and (max-height: 700px)"
+      );
       this.audio = new AudioManager();
       this.camera = new Camera();
       this.ui = new UI();

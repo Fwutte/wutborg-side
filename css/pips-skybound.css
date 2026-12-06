@@ -1635,3 +1635,12 @@ body {
 
 /* Smooth illustration at the display pixel density. */
 #game-canvas { image-rendering: auto; }
+
+/* Match the same layouts that expose the on-screen controls. */
+.touch-hint { display: none; }
+
+@media (pointer: coarse), (max-width: 760px),
+  (max-width: 900px) and (orientation: landscape) and (max-height: 700px) {
+  .keyboard-hint { display: none; }
+  .touch-hint { display: inline; }
+}
