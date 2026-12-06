@@ -531,6 +531,44 @@ assert.match(cssSource, /max-width:\s*900px[^}]*orientation:\s*landscape/s, "Bre
   assert.equal(match.player.starTimer, 0, "Udløbet stjernekraft genoplives ikke");
 }
 
+{
+  const match = Object.create(Game.prototype);
+  const dt = game.constants.FIXED_STEP;
+  const gate = { x: 600, y: 408, w: 45, h: 120 };
+  const elements = new Map();
+  sandbox.document.getElementById = id => {
+    if (!elements.has(id)) elements.set(id, {});
+    return elements.get(id);
+  };
+  Object.assign(match, {
+    state: "playing", transition: 0, levelIndex: 0, timeLeft: 52.3, score: 100,
+    level: { finish: gate, definition: { name: "Første bane" } },
+    player: new Player(gate.x - 25, 117), particles: [], totalCoins: 4, shake: 0, pipeCooldown: 0,
+    input: { releaseAll() {} }, audio: { play() {}, stopMusic() {} },
+    ui: { showOnly(screen) { match.screen = screen; } },
+    addScore(score) { this.score += score; },
+    unlockLevel(index) { this.nextUnlocked = index; },
+    burst() {},
+  });
+  const startX = match.player.x;
+  match.completeLevel();
+  match.completeLevel();
+  assert.equal(match.score, 2750, "Tidsbonus tildeles kun én gang");
+  for (let frame = 0; frame < 52; frame += 1) match.update(dt);
+  assert.ok(Math.abs(match.player.x - startX) < 38, "Et højt hop går ikke videre i luften");
+  assert.equal(match.player.grounded, false, "Spilleren er stadig på vej ned");
+  for (let frame = 0; frame < 38; frame += 1) match.update(dt);
+  assert.equal(match.player.y + match.player.h, gate.y + gate.h);
+  assert.equal(match.player.grounded, true);
+  assert.ok(match.player.x > startX + 25, "Spilleren går videre efter at have ramt jorden");
+  for (let frame = 0; frame < 90; frame += 1) match.update(dt);
+  assert.equal(match.state, "complete");
+  assert.equal(match.screen, "complete");
+  assert.equal(match.nextUnlocked, 1, "Målet låser næste bane op");
+  assert.equal(match.score, 2750, "Efter animationen er tidsbonus stadig den samme");
+  delete sandbox.document.getElementById;
+}
+
 const restartGame = Object.create(Game.prototype);
 restartGame.levelIndex = 1;
 restartGame.lives = 2;

@@ -2547,8 +2547,19 @@
       if(secret){this.unlockLevel(Math.min(TOTAL_LEVELS-1,this.levelIndex+2));this.addScore(2000);}
       this.state = "finishing";
       this.level?.releaseCarriedShell?.();
-      this.finishTimer = 2.1;
-      this.finishDuration = this.finishTimer;
+      const gate = secret ? null : this.level?.finish;
+      const player = this.player;
+      this.finishMotion = null;
+      if (gate) {
+        const groundY = gate.y + gate.h - player.h;
+        this.finishMotion = {
+          startX: player.x, startY: player.y, groundY,
+          railX: gate.x + 5 - player.w / 2,
+          slideTime: clamp(Math.abs(groundY - player.y) / 320, 0.3, 1.25),
+        };
+      }
+      this.finishDuration = this.finishMotion ? this.finishMotion.slideTime + 1.15 : 2.1;
+      this.finishTimer = this.finishDuration;
       this.completedTime = Math.max(0, Math.ceil(this.timeLeft));
       this.addScore(this.completedTime * 50);
       this.input.releaseAll();
@@ -2634,16 +2645,22 @@
       }
 
       if (this.state === "finishing") {
-        const elapsed = this.finishDuration - this.finishTimer;
-        const finish = this.secretClear ? null : this.level.finish;
-        if (finish) {
-          if (elapsed < 0.7) {
-            const targetY = finish.y + finish.h - this.player.h;
-            this.player.y = Math.min(targetY, this.player.y + 170 * dt);
-          } else {
-            this.player.x += 105 * dt;
-            this.player.facing = 1;
-          }
+        const motion = this.finishMotion;
+        const elapsed = this.finishDuration - this.finishTimer + dt;
+        if (motion) {
+          const player = this.player;
+          const slide = clamp(elapsed / motion.slideTime, 0, 1);
+          const align = clamp(elapsed / 0.15, 0, 1);
+          player.y = slide < 1 ? motion.startY + (motion.groundY - motion.startY) * slide : motion.groundY;
+          player.x = motion.startX + (motion.railX - motion.startX) * align
+            + Math.max(0, elapsed - motion.slideTime) * 105;
+          player.grounded = slide >= 1;
+          player.vx = player.grounded ? 105 : 0;
+          player.vy = 0;
+          player.facing = 1;
+          player.spinJumping = false;
+          player.capeGliding = false;
+          player.runTime += dt * (player.grounded ? 2 : 1);
         }
         this.finishTimer -= dt;
         if (this.finishTimer <= 0) this.showCompleteScreen();
