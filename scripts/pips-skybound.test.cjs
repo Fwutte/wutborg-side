@@ -493,6 +493,44 @@ assert.match(cssSource, /max-width:\s*900px[^}]*orientation:\s*landscape/s, "Bre
   assert.match(cssSource, /\.keyboard-hint\s*\{\s*display:\s*none/);
 }
 
+{
+  const match = Object.create(Game.prototype);
+  const overworld = { definition: game.LEVEL_DEFINITIONS[0], releaseCarriedShell() {} };
+  const oldCheckpoint = { x: 200, y: 440 };
+  Object.assign(match, {
+    level: overworld, respawnPoint: oldCheckpoint, player: new Player(0, 0), timeLeft: 81,
+    score: 1200, coins: 7, subareaContext: null, camera: { reset() {} }, showToast() {},
+  });
+  const pipe = { target: overworld.definition.subareas[0].id, x: 400, y: 430, w: 96 };
+  match.player.grantFire();
+  match.player.starTimer = 4;
+  match.enterSubarea(pipe);
+  assert.notEqual(match.level, overworld, "Røret åbner bonusrummet");
+  assert.equal(match.player.fire, true, "Ildkraft følger med ind");
+  assert.equal(match.player.starTimer, 4);
+  match.player.grantCape();
+  match.player.starTimer = 1;
+  match.score += 200;
+  match.coins += 1;
+  match.timeLeft -= 3;
+  match.exitSubarea();
+  assert.equal(match.level, overworld, "Spilleren vender tilbage til samme instans af banen");
+  assert.deepEqual({ ...match.respawnPoint }, oldCheckpoint, "Checkpoint bevares");
+  assert.equal(match.player.cape, true, "Kappen fra bonusrummet følger med ud");
+  assert.equal(match.player.fire, false, "Ildkraft vender ikke tilbage oven i en ny form");
+  assert.equal(match.player.starTimer, 1, "Stjernen får ikke sine brugte sekunder tilbage");
+  assert.equal(match.score, 1400);
+  assert.equal(match.coins, 8);
+  assert.equal(match.timeLeft, 78);
+
+  match.enterSubarea(pipe);
+  match.player.shrink();
+  match.player.starTimer = 0;
+  match.exitSubarea();
+  assert.equal(match.player.powered, false, "Tabt power-up gives ikke tilbage ved udgangen");
+  assert.equal(match.player.starTimer, 0, "Udløbet stjernekraft genoplives ikke");
+}
+
 const restartGame = Object.create(Game.prototype);
 restartGame.levelIndex = 1;
 restartGame.lives = 2;

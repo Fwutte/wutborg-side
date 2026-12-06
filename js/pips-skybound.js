@@ -2372,6 +2372,15 @@
       this.ui.updateHud(this);
     }
 
+    movePlayerThroughPipe(x, y) {
+      const previous = this.player;
+      this.player = new Player(x, y);
+      this.player.powered = previous.powered;
+      this.player.fire = previous.fire;
+      this.player.cape = previous.cape;
+      this.player.starTimer = previous.starTimer;
+    }
+
     enterSubarea(pipe) {
       if (this.subareaContext) return;
       const destination = this.level.definition.subareas?.find((area) => area.id === pipe.target);
@@ -2381,20 +2390,10 @@
         level: this.level,
         respawnPoint: { ...this.respawnPoint },
         pipe,
-        playerState: {
-          powered: this.player.powered,
-          fire: this.player.fire,
-          cape: this.player.cape,
-          starTimer: this.player.starTimer,
-        },
       };
       this.level = new Level(destination, this);
       this.respawnPoint = { ...this.level.spawn };
-      this.player = new Player(this.respawnPoint.x, this.respawnPoint.y);
-      this.player.powered = this.subareaContext.playerState.powered;
-      this.player.fire = this.subareaContext.playerState.fire;
-      this.player.cape = this.subareaContext.playerState.cape;
-      this.player.starTimer = this.subareaContext.playerState.starTimer;
+      this.movePlayerThroughPipe(this.respawnPoint.x, this.respawnPoint.y);
       this.camera.reset(this.player.x + this.player.w / 2 - VIEW_WIDTH * 0.42);
       this.pipeCooldown = 0.7;
       this.showToast("Bonusrum!");
@@ -2407,11 +2406,7 @@
       this.respawnPoint = context.respawnPoint;
       const exitX = context.pipe.x + context.pipe.w + 8;
       const exitY = context.pipe.y + TILE;
-      this.player = new Player(exitX, exitY);
-      this.player.powered = context.playerState.powered;
-      this.player.fire = context.playerState.fire;
-      this.player.cape = context.playerState.cape;
-      this.player.starTimer = context.playerState.starTimer;
+      this.movePlayerThroughPipe(exitX, exitY);
       this.camera.reset(this.player.x + this.player.w / 2 - VIEW_WIDTH * 0.42);
       this.subareaContext = null;
       this.pipeCooldown = 0.7;
