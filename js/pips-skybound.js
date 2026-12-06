@@ -2376,7 +2376,7 @@
       if (this.subareaContext) return;
       const destination = this.level.definition.subareas?.find((area) => area.id === pipe.target);
       if (!destination) return;
-      this.level.releaseCarriedShell();
+      this.level?.releaseCarriedShell?.();
       this.subareaContext = {
         level: this.level,
         respawnPoint: { ...this.respawnPoint },
@@ -2499,7 +2499,7 @@
     damagePlayer(forceDeath = false) {
       if (this.state !== "playing" || this.transition > 0 || this.player.invincible > 0) return;
       if (this.player.powered && !forceDeath) {
-        this.level.releaseCarriedShell();
+        this.level?.releaseCarriedShell?.();
         this.player.shrink();
         this.audio.play("hurt");
         this.shake = 0.25;
@@ -2511,7 +2511,7 @@
 
     killPlayer() {
       if (this.transition > 0) return;
-      this.level.releaseCarriedShell();
+      this.level?.releaseCarriedShell?.();
       this.audio.play("hurt");
       this.audio.stopMusic();
       this.transition = 0.85;
@@ -2551,7 +2551,7 @@
       this.secretClear=secret;
       if(secret){this.unlockLevel(Math.min(TOTAL_LEVELS-1,this.levelIndex+2));this.addScore(2000);}
       this.state = "finishing";
-      this.level.releaseCarriedShell();
+      this.level?.releaseCarriedShell?.();
       this.finishTimer = 2.1;
       this.finishDuration = this.finishTimer;
       this.completedTime = Math.max(0, Math.ceil(this.timeLeft));
