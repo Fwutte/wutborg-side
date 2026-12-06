@@ -311,6 +311,30 @@ assert.ok(worldPlayer.vy < 0, "Spinhoppet skal sende Mario opad");
     "Et forudbestilt spinhop afkortes ikke som et almindeligt hop");
 }
 
+{
+  const dt = game.constants.FIXED_STEP;
+  const input = { axis: 1, run: false, down: false, jump: false,
+    jumpPressed: false, jumpReleased: false, spinPressed: false };
+  for (const grounded of [true, false]) {
+    const runner = new Player(1000, 0);
+    runner.vx = 450;
+    runner.grounded = grounded;
+    const floor = {
+      worldWidth: 10000,
+      resolveHorizontal: () => false,
+      resolveVertical: player => { player.grounded = grounded; },
+    };
+    const tick = (controls = input) => runner.update(dt, controls, floor, { play() {} });
+    tick();
+    assert.ok(runner.vx > 430 && runner.vx < 450, "Man mister ikke løbefarten brat, når Y slippes");
+    const coast = runner.vx;
+    tick({ ...input, axis: -1 });
+    assert.ok(runner.vx < coast && runner.vx > 350, "Retningsskift bremser løberen uden et spring i fart");
+    for (let frame = 0; frame < 120; frame += 1) tick();
+    assert.equal(runner.vx, 285, "Efter nedbremsningen gælder den normale gangfart");
+  }
+}
+
 const koopaEnemy = new Enemy(0, 0, "koopa");
 const firstKoopaStomp = koopaEnemy.stomp(-50);
 assert.equal(firstKoopaStomp.defeated, false, "Et Koopa-hop skal fÃ¸rst efterlade et skjold");

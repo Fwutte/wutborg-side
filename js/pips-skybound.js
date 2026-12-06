@@ -1501,6 +1501,7 @@
       } else this.jumpBuffer = Math.max(0, this.jumpBuffer - dt);
 
       const axis = input.axis;
+      const previousSpeed = Math.abs(this.vx);
       this.running = input.run;
       this.crouching = this.powered && this.grounded && input.down;
       this.skidding = axis !== 0 && Math.abs(this.vx) > 95 && Math.sign(this.vx) !== axis;
@@ -1518,7 +1519,10 @@
         if (Math.abs(this.vx) < 3) this.vx = 0;
       }
       const maxSpeed = this.crouching ? Math.max(150, Math.abs(this.vx)) : input.run ? 420 + this.runCharge * 70 : 285;
-      this.vx = clamp(this.vx, -maxSpeed, maxSpeed);
+      // Shed sprint momentum gradually, particularly while already airborne.
+      const speedCap = input.run || this.crouching ? maxSpeed
+        : Math.max(maxSpeed, previousSpeed - dt * (this.grounded ? 460 : 110));
+      this.vx = clamp(this.vx, -speedCap, speedCap);
 
       const startsJump = !this.crouching && this.jumpBuffer > 0 && this.coyoteTime > 0;
       if (startsJump) {
