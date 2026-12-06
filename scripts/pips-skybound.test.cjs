@@ -569,6 +569,49 @@ assert.match(cssSource, /max-width:\s*900px[^}]*orientation:\s*landscape/s, "Bre
   delete sandbox.document.getElementById;
 }
 
+{
+  const { Level } = game.testHooks;
+  const intro = game.LEVEL_DEFINITIONS[0];
+  const actors = intro.entities.filter(entity => ["goomba", "koopa", "flyer", "buzzy"].includes(entity.type))
+    .sort((a, b) => a.x - b.x);
+  const gap = intro.map[11].indexOf(".");
+  const landing = intro.map[11].indexOf("X", gap);
+  assert.equal(actors[0].type, "goomba", "En enkel fjende skal komme før første hul");
+  assert.ok(actors[0].x < gap);
+  assert.ok(actors[1].x > intro.entities.find(entity => entity.type === "pipe").x + 1,
+    "Den første skildpadde skal stå frit efter røret, ikke inde i det");
+  const level = new Level(intro, {});
+  for (const actor of level.enemies.filter(enemy => enemy.x < 36 * 48)) {
+    assert.ok(!level.tileMap.getNearbySolidTiles(actor).some(tile =>
+      actor.x < tile.x + tile.w && actor.x + actor.w > tile.x &&
+      actor.y < tile.y + tile.h && actor.y + actor.h > tile.y),
+      "Fjender i starten må ikke begynde inde i en solid blok");
+  }
+  const dt = game.constants.FIXED_STEP;
+  const neutral = { axis: 0, run: false, down: false, jump: false,
+    jumpPressed: false, jumpReleased: false, spinPressed: false };
+  const audio = { play() {} };
+  const blockX = intro.map[8].indexOf("M");
+  assert.ok(blockX >= 5 && blockX < actors[0].x, "Første svampeblok står før fjenden");
+  const gameStub = { level, audio, showToast() {} };
+  level.tileMap.game = gameStub;
+  const jumper = new Player(blockX * 48, 481);
+  jumper.grounded = true;
+  for (let frame = 0; frame < 25; frame += 1) {
+    jumper.update(dt, { ...neutral, jump: true, jumpPressed: frame === 0 }, level.tileMap, audio);
+  }
+  assert.equal(level.powerUps[0]?.type, "mushroom", "Et hop fra jorden kan udløse den første svamp");
+  const runner = new Player(gap * 48 - 90, 481);
+  runner.vx = 285;
+  runner.grounded = true;
+  let crossed = false;
+  for (let frame = 0; frame < 63; frame += 1) {
+    runner.update(dt, { ...neutral, axis: 1, jump: true, jumpPressed: frame === 0 }, level.tileMap, audio);
+    if (runner.grounded && runner.x >= landing * 48) crossed = true;
+  }
+  assert.ok(crossed, "Det første hul kan klares med et almindeligt hop uden sprint");
+}
+
 const restartGame = Object.create(Game.prototype);
 restartGame.levelIndex = 1;
 restartGame.lives = 2;

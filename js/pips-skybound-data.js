@@ -172,6 +172,25 @@
     if(stage < 4) add("secret",section+22,3);
     if(stage >= 2) add("checkpoint",section,10);
 
+    if (worldIndex === 0 && stage === 1) {
+      // Introduce one action at a time: hit a low block, stomp, cross a gap,
+      // then choose between the bonus pipe and the main path.
+      const firstGap = grid[groundTop].indexOf(".");
+      for (let i = entities.length - 1; i >= 0; i--) {
+        const { type, x } = entities[i];
+        if ((type === "coin" && x >= 5 && x <= firstGap + 3) ||
+            (["goomba", "koopa", "flyer", "buzzy"].includes(type) && x < 36)) {
+          entities.splice(i, 1);
+        }
+      }
+      rect(grid, 5, 5, firstGap - 1, groundTop - 5, ".");
+      set(grid, 8, 8, "M");
+      for (const [x, y] of [[5, 10], [6, 10], [10, 10], [firstGap - 1, 9],
+        [firstGap, 8], [firstGap + 1, 8], [firstGap + 2, 9]]) add("coin", x, y);
+      add("goomba", 14, 10);
+      add("koopa", 32, 10);
+    }
+
     if (stage === 4) {
       const bossX = width - 12;
       add("boss", bossX, 9, { hits: 4 + Math.floor(worldIndex / 3), style: worldIndex % 3 });
