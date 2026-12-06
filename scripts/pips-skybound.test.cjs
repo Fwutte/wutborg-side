@@ -265,6 +265,50 @@ worldPlayer.update(1 / 60, {
 assert.equal(worldPlayer.spinJumping, true, "Spinhop skal kunne startes fra jorden");
 assert.ok(worldPlayer.vy < 0, "Spinhoppet skal sende Mario opad");
 
+{
+  const dt = game.constants.FIXED_STEP;
+  const floor = 200;
+  const level = {
+    worldWidth: 2000,
+    resolveHorizontal: () => false,
+    resolveVertical(player) {
+      player.grounded = player.y + player.h >= floor;
+      if (player.grounded) {
+        player.y = floor - player.h;
+        player.vy = 0;
+      }
+    },
+  };
+  const neutral = { axis: 0, run: false, down: false, jump: false,
+    jumpPressed: false, jumpReleased: false, spinPressed: false };
+  function measureJump({ held = false, spin = false, buffered = false, quick = false } = {}) {
+    const floorY = floor - 44;
+    const player = new Player(0, floorY - 3 - (buffered ? 28 : 0));
+    player.grounded = !buffered;
+    if (buffered) player.vy = 320;
+    const played = [];
+    let highest = floorY;
+    for (let frame = 0; frame < 60; frame += 1) {
+      player.update(dt, { ...neutral,
+        jump: !spin && (held || (frame === 0 && !quick)),
+        jumpPressed: !spin && frame === 0,
+        jumpReleased: !spin && !held && frame === Number(!quick),
+        spinPressed: spin && frame === 0,
+      }, level, { play: (sound) => played.push(sound) });
+      if (played.length) highest = Math.min(highest, player.y);
+    }
+    assert.deepEqual(played, [spin ? "spin" : "jump"], "Ét tryk giver ét hop");
+    return floorY - highest;
+  }
+  const short = measureJump({ buffered: true });
+  const held = measureJump({ buffered: true, held: true });
+  assert.ok(short < held * 0.55, "Et hurtigt tryk før landing giver et lavt, ikke et højt hop");
+  assert.ok(Math.abs(short - measureJump({ quick: true })) < 0.01,
+    "Et kort hop skal have samme højde med og uden ventetid før afsæt");
+  assert.ok(measureJump({ spin: true, buffered: true }) > short,
+    "Et forudbestilt spinhop afkortes ikke som et almindeligt hop");
+}
+
 const koopaEnemy = new Enemy(0, 0, "koopa");
 const firstKoopaStomp = koopaEnemy.stomp(-50);
 assert.equal(firstKoopaStomp.defeated, false, "Et Koopa-hop skal fÃ¸rst efterlade et skjold");

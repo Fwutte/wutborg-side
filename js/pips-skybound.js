@@ -1520,7 +1520,8 @@
       const maxSpeed = this.crouching ? Math.max(150, Math.abs(this.vx)) : input.run ? 420 + this.runCharge * 70 : 285;
       this.vx = clamp(this.vx, -maxSpeed, maxSpeed);
 
-      if (!this.crouching && this.jumpBuffer > 0 && this.coyoteTime > 0) {
+      const startsJump = !this.crouching && this.jumpBuffer > 0 && this.coyoteTime > 0;
+      if (startsJump) {
         this.spinJumping = this.bufferedSpin;
         this.vy = this.spinJumping ? -625 : -(665 + Math.min(42, Math.abs(this.vx) * 0.09));
         this.grounded = false;
@@ -1528,7 +1529,10 @@
         this.jumpBuffer = 0;
         audio.play(this.spinJumping ? "spin" : "jump");
       }
-      if (input.jumpReleased && !this.spinJumping && this.vy < -210) this.vy *= 0.48;
+      // A buffered tap may have been released before landing.
+      if ((input.jumpReleased || (startsJump && !input.jump)) && !this.spinJumping && this.vy < -210) {
+        this.vy *= 0.48;
+      }
 
       this.capeGliding = this.cape && !this.grounded && input.jump && this.vy > 30;
       const gravityScale = this.capeGliding ? 0.26 : input.jump && this.vy < 0 && !this.spinJumping ? 0.82 : 1;
