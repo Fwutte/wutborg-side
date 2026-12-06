@@ -39,7 +39,9 @@ const [rightButton, runButton, jumpButton, spinButton] =
 
 const sandbox = {
   window: browserWindow,
-  document: { querySelectorAll: () => [rightButton, runButton, jumpButton, spinButton] },
+  document: { hidden: false, querySelectorAll: () => [rightButton, runButton, jumpButton, spinButton] },
+  performance: { now: () => 1500 },
+  requestAnimationFrame() {},
   console,
 };
 vm.runInNewContext(campaignSource, sandbox);
@@ -339,6 +341,58 @@ assert.match(htmlSource, /viewport-fit=cover/, "Mobilvisningen skal respektere t
 assert.match(cssSource, /height:\s*100dvh/, "Mobilspillet skal kunne bruge hele telefonhøjden");
 assert.match(cssSource, /\.touch-actions/, "Telefonstyringen skal have en ergonomisk handlingsgruppe");
 assert.match(cssSource, /max-width:\s*900px[^}]*orientation:\s*landscape/s, "Brede telefoner skal bruge landskabskontroller");
+
+{
+  const match = Object.create(Game.prototype);
+  const input = new game.testHooks.InputManager();
+  const shown = [];
+  const music = [];
+  let steps = 0;
+  let renders = 0;
+  Object.assign(match, {
+    state: "playing", transition: 0, input, lastTime: 1000, accumulator: 0.01,
+    ui: { showOnly: screen => shown.push(screen), hideAll: () => shown.push(null) },
+    audio: { stopMusic: () => music.push("stop"), startMusic: biome => music.push(biome) },
+    level: { definition: { biome: "overworld" } },
+    update: () => { steps += 1; },
+    render: () => { renders += 1; },
+  });
+  const visibility = (hidden) => {
+    sandbox.document.hidden = hidden;
+    match.handleVisibilityChange();
+  };
+  rightButton.emit("pointerdown", { pointerId: 7 });
+  assert.equal(input.right, true);
+  visibility(true);
+  assert.equal(match.state, "paused", "Skjult side sætter en aktiv bane på pause");
+  assert.equal(input.right, false, "Touch slippes, også uden pointerup");
+  assert.deepEqual(shown, ["pause"]);
+  assert.deepEqual(music, ["stop"]);
+  match.loop(1300);
+  assert.equal(steps, 0, "Ingen spiltid går, mens siden er skjult");
+  assert.equal(renders, 0);
+  match.resume();
+  assert.equal(match.state, "paused", "Spillet kan ikke genoptages, mens siden er skjult");
+
+  visibility(false);
+  assert.equal(match.state, "paused", "Spillet venter på Fortsæt efter appskift");
+  assert.equal(match.accumulator, 0);
+  match.resume();
+  assert.equal(match.state, "playing");
+  assert.deepEqual(music, ["stop", "overworld"]);
+  match.loop(1517);
+  assert.equal(steps, 1, "Tiden i baggrunden indhentes ikke ved genoptagelse");
+  assert.equal(input.right, false);
+
+  match.state = "ready";
+  visibility(true);
+  match.loop(1800);
+  assert.equal(match.state, "ready", "En skjult intro skifter ikke skærm");
+  assert.equal(steps, 1);
+  visibility(false);
+  match.loop(1517);
+  assert.equal(steps, 2, "Introens ur fortsætter fra samme sted");
+}
 
 const restartGame = Object.create(Game.prototype);
 restartGame.levelIndex = 1;

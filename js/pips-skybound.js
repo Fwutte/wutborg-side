@@ -2112,6 +2112,7 @@
       this.state = "menu";
       this.ui.showOnly("menu");
       this.loop = this.loop.bind(this);
+      document.addEventListener("visibilitychange", () => this.handleVisibilityChange());
       requestAnimationFrame(this.loop);
     }
 
@@ -2374,6 +2375,15 @@
       this.ui.showOnly("menu");
     }
 
+    handleVisibilityChange() {
+      // Do not catch up time or retain inputs across a tab or app switch.
+      this.accumulator = 0;
+      this.lastTime = performance.now();
+      if (!document.hidden) return;
+      if (this.state === "playing" && this.transition <= 0) this.pause();
+      else this.input.releaseAll();
+    }
+
     pause() {
       if (this.state !== "playing" || this.transition > 0) return;
       this.state = "paused";
@@ -2383,7 +2393,8 @@
     }
 
     resume() {
-      if (this.state !== "paused") return;
+      if (this.state !== "paused" || document.hidden) return;
+      this.input.releaseAll();
       this.state = "playing";
       this.ui.hideAll();
       this.audio.startMusic(this.level.definition.biome);
@@ -2860,6 +2871,10 @@
     }
 
     loop(timestamp) {
+      if (document.hidden) {
+        requestAnimationFrame(this.loop);
+        return;
+      }
       const frameTime = Math.min(0.25, Math.max(0, (timestamp - this.lastTime) / 1000));
       this.lastTime = timestamp;
       this.accumulator = Math.min(
