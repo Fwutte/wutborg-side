@@ -14,9 +14,14 @@
     "test:kart-arcade": "node scripts/kart-racer-arcade.test.cjs",
     "test:borgstorm": "node scripts/battle-gates.test.cjs",
     "test:borgstorm-3d": "node scripts/battle-gates-3d.test.cjs",
-    "test:expansions": "node scripts/game-expansions.test.cjs"
+    "test:expansions": "node scripts/game-expansions.test.cjs",
+    "build:site:cloud": "node scripts/prepare-private-preview.mjs --online --existing-storage",
+    "test:build:site:cloud": "node scripts/private-preview/check-cloud-build.mjs"
   },
   "dependencies": {
     "three": "0.183.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
   }
 }
