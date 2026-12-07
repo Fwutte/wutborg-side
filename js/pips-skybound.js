@@ -817,6 +817,8 @@
       this.x = x + 5;
       this.y = y + profile.offsetY;
       this.anchorY = this.y;
+      this.flightPatrol = profile.airborne && options.patrolTiles > 0
+        ? { center: this.x, radius: options.patrolTiles * TILE } : null;
       this.w = profile.w;
       this.h = profile.h;
       this.vx = profile.speed ? -profile.speed : 0;
@@ -875,7 +877,20 @@
         this.x += this.vx * dt;
         const waveHeight = this.type === "flyer" ? 42 : 22;
         this.y = this.anchorY + Math.sin(this.phase * (this.type === "flyer" ? 0.62 : 0.48)) * waveHeight;
-        if (this.x < cameraX - TILE || this.x > tileMap.worldWidth - this.w) this.vx *= -1;
+        if (this.flightPatrol) {
+          const { center, radius } = this.flightPatrol;
+          const min = Math.max(0, center - radius);
+          const max = Math.min(tileMap.worldWidth - this.w, center + radius);
+          if (this.x <= min) {
+            this.x = min;
+            this.vx = Math.abs(this.vx);
+          } else if (this.x >= max) {
+            this.x = max;
+            this.vx = -Math.abs(this.vx);
+          }
+        } else if (this.x < cameraX - TILE || this.x > tileMap.worldWidth - this.w) {
+          this.vx *= -1;
+        }
         return;
       }
 

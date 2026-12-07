@@ -191,6 +191,12 @@
       add("koopa", 32, 10);
     }
 
+    if (worldIndex === 0 && stage === 3) {
+      // Keep the bonus pipe clear and make the flying obstacle readable.
+      const flyer = entities.find(entity => entity.type === "flyer" && entity.x === 28);
+      if (flyer) Object.assign(flyer, { x: 37, y: 9, patrolTiles: 2 });
+    }
+
     if (stage === 4) {
       const bossX = width - 12;
       add("boss", bossX, 9, { hits: 4 + Math.floor(worldIndex / 3), style: worldIndex % 3 });

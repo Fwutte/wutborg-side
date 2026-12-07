@@ -612,6 +612,40 @@ assert.match(cssSource, /max-width:\s*900px[^}]*orientation:\s*landscape/s, "Bre
   assert.ok(crossed, "Det første hul kan klares med et almindeligt hop uden sprint");
 }
 
+{
+  const { Level } = game.testHooks;
+  const dt = game.constants.FIXED_STEP;
+  const overlaps = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x &&
+    a.y < b.y + b.h && a.y + a.h > b.y;
+
+  for (const definition of game.LEVEL_DEFINITIONS.slice(0, 4)) {
+    const level = new Level(definition, {});
+    for (const enemy of level.enemies.filter(enemy => !enemy.anchored)) {
+      assert.ok(!level.tileMap.getNearbySolidTiles(enemy).some(tile => overlaps(enemy, tile)),
+        `Verden 1: ${definition.id} må ikke placere ${enemy.type} inde i terrænet`);
+    }
+  }
+
+  const level = new Level(game.LEVEL_DEFINITIONS[2], {});
+  const flyer = level.enemies.find(enemy => enemy.type === "flyer");
+  const pipe = level.pipes[0];
+  const start = flyer.x;
+  flyer.phase = 0;
+  let changedDirection = false;
+  let minX = start;
+  for (let frame = 0; frame < 12 * 60; frame += 1) {
+    flyer.update(dt, level.tileMap, start - 300);
+    changedDirection ||= flyer.vx > 0;
+    minX = Math.min(minX, flyer.x);
+    assert.ok(!level.tileMap.getNearbySolidTiles(flyer).some(tile => overlaps(flyer, tile)),
+      "Den flyvende fjende i 1-3 skal blive i fri luft på hele patruljen");
+    assert.ok(!overlaps(flyer, pipe), "Røret til bonusrummet skal forblive frit");
+  }
+  assert.ok(changedDirection && minX < start - 48, "Fjenden både flyver frem og tilbage");
+  flyer.stomp(flyer.x - 20);
+  assert.equal(flyer.winged, false, "Første hop kan stadig fjerne vingerne");
+}
+
 const restartGame = Object.create(Game.prototype);
 restartGame.levelIndex = 1;
 restartGame.lives = 2;
