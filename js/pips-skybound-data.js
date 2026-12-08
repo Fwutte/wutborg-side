@@ -122,7 +122,15 @@
       const platformY = 7 + ((x + seed) % 3);
       const platformWidth = 4 + ((x + stage) % 3);
       line(grid, x, Math.min(width - 5, x + platformWidth), platformY, "X");
-      for (let coin = 0; coin < platformWidth; coin += 1) add("coin", x + coin, platformY - 1);
+      for (let coin = 0; coin < platformWidth; coin += 1) {
+        const coinX = x + coin;
+        const coinY = platformY - 1;
+        // On 1-4 the first bridge and platform share three tiles. Keep the
+        // visible coin trail without paying twice on a single pickup.
+        if (worldIndex === 0 && stage === 4 &&
+            entities.some(entity => entity.type === "coin" && entity.x === coinX && entity.y === coinY)) continue;
+        add("coin", coinX, coinY);
+      }
 
       const blockX = x + 1 + ((seed + x) % Math.max(1, platformWidth - 1));
       const powerBlocks = ["?", "M", "I", "T", "S", "L"];

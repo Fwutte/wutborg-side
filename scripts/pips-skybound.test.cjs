@@ -646,6 +646,34 @@ assert.match(cssSource, /max-width:\s*900px[^}]*orientation:\s*landscape/s, "Bre
   assert.equal(flyer.winged, false, "Første hop kan stadig fjerne vingerne");
 }
 
+{
+  const { Level } = game.testHooks;
+  const { TILE, FIXED_STEP } = game.constants;
+  const match = Object.create(Game.prototype);
+  const pickupSounds = [];
+  Object.assign(match, {
+    player: new Player(0, 0), camera: { x: 0 }, input: {}, fireballs: [],
+    coins: 0, totalCoins: 0, score: 0,
+    audio: { play: name => pickupSounds.push(name) },
+    ui: { updateHud() {} }, burst() {},
+  });
+  const level = new Level(game.LEVEL_DEFINITIONS[3], match);
+
+  // The bridge and regular platform meet here. Visit one tile at a time
+  // through the actual collection and scoring code, including a held overlap.
+  for (const x of [19, 20, 21]) {
+    const coin = level.coins.find(coin => coin.x === (x + 0.5) * TILE && coin.y === 6.5 * TILE);
+    assert.ok(coin, `Bromønt ${x} skal stadig ligge på ruten`);
+    match.player.x = coin.x - match.player.w / 2;
+    match.player.y = coin.y - match.player.h / 2;
+    for (let frame = 0; frame < 3; frame += 1) level.update(FIXED_STEP);
+    assert.equal(match.coins, x - 18, "Én synlig bromønt skal tælle én gang");
+  }
+  assert.equal(match.totalCoins, 3);
+  assert.equal(match.score, 600);
+  assert.deepEqual(pickupSounds.filter(name => name === "coin"), ["coin", "coin", "coin"]);
+}
+
 const restartGame = Object.create(Game.prototype);
 restartGame.levelIndex = 1;
 restartGame.lives = 2;
