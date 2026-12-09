@@ -674,6 +674,94 @@ assert.match(cssSource, /max-width:\s*900px[^}]*orientation:\s*landscape/s, "Bre
   assert.deepEqual(pickupSounds.filter(name => name === "coin"), ["coin", "coin", "coin"]);
 }
 
+// Replay the normal exit of 1-1 through the same simulation the browser uses.
+// Frames count from startNewGame, including the intro. Each pair is a jump
+// press frame and hold duration. Right stays held; sprint is never pressed.
+const firstLevelRoute = [
+  [118, 42], [222, 39], [274, 39], [326, 33], [368, 42], [459, 20],
+  [570, 25], [649, 25], [708, 20], [807, 28], [919, 24], [1103, 26],
+];
+
+function replayFirstLevel(controlMode) {
+  const { InputManager } = game.testHooks;
+  const { FIXED_STEP } = game.constants;
+  const replayWindow = eventTarget();
+  const buttons = ["right", "jump"].map(touchButton);
+  const screens = new Map();
+  const storage = new Map();
+  const previous = { window: sandbox.window, document: sandbox.document, Math: sandbox.Math };
+  let seed = 1;
+  sandbox.Math = Object.create(Math);
+  // Enemy phases and other random effects must not make the replay flaky.
+  sandbox.Math.random = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  sandbox.window = {
+    ...replayWindow,
+    localStorage: { setItem: (key, value) => storage.set(key, value) },
+  };
+  sandbox.document = {
+    querySelectorAll: () => buttons,
+    getElementById(id) {
+      if (!screens.has(id)) screens.set(id, {});
+      return screens.get(id);
+    },
+  };
+  try {
+    const noop = () => {};
+    const input = new InputManager();
+    const activeGame = Object.assign(Object.create(Game.prototype), {
+      input,
+      camera: new Camera(),
+      audio: { play: noop, startMusic: noop, stopMusic: noop },
+      ui: { hideAll: noop, updateHud: noop, showToast: noop, showOnly: noop },
+      progress: { unlocked: 0, completed: [], bestScores: {} },
+      shake: 0,
+      saveKey: "route-regression",
+    });
+    const setControl = (control, held) => {
+      const index = control === "right" ? 0 : 1;
+      if (controlMode === "touch") {
+        buttons[index].emit(held ? "pointerdown" : "pointerup", { pointerId: index + 1 });
+      } else {
+        replayWindow.emit(held ? "keydown" : "keyup", { code: index === 0 ? "ArrowRight" : "Space" });
+      }
+    };
+    const presses = new Set(firstLevelRoute.map(([start]) => start));
+    const releases = new Set(firstLevelRoute.map(([start, duration]) => start + duration));
+    activeGame.startNewGame(0);
+    let heldRight = false;
+    for (let frame = 0; frame < 1500 && activeGame.state !== "complete"; frame += 1) {
+      if (activeGame.state === "playing" && !heldRight) {
+        setControl("right", true);
+        heldRight = true;
+      }
+      if (presses.has(frame)) setControl("jump", true);
+      if (releases.has(frame)) setControl("jump", false);
+      activeGame.update(FIXED_STEP);
+      input.endFrame();
+      const position = Math.round(activeGame.player.x);
+      assert.notEqual(activeGame.transitionKind, "death", `${controlMode}: 1-1 mistede et liv ved x=${position}, frame ${frame}`);
+    }
+    assert.equal(activeGame.state, "complete", `${controlMode}: ruten skal nå gennem målsekvensen`);
+    assert.equal(activeGame.secretClear, false, "Ruten skal bruge den normale udgang");
+    assert.equal(activeGame.lives, 3, "Ingen genstart eller tabte liv på ruten");
+    assert.equal(screens.get("next-level-button").textContent, "Næste bane");
+    const saved = JSON.parse(storage.get("route-regression"));
+    assert.deepEqual(saved.completed, ["1-1"]);
+    assert.equal(saved.unlocked, 1, "1-2 skal låses op og gemmes");
+  } finally {
+    sandbox.window = previous.window;
+    sandbox.document = previous.document;
+    if (previous.Math === undefined) delete sandbox.Math;
+    else sandbox.Math = previous.Math;
+  }
+}
+
+replayFirstLevel("keyboard");
+replayFirstLevel("touch");
+
 const restartGame = Object.create(Game.prototype);
 restartGame.levelIndex = 1;
 restartGame.lives = 2;
