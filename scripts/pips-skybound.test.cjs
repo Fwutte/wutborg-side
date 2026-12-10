@@ -674,7 +674,7 @@ assert.match(cssSource, /max-width:\s*900px[^}]*orientation:\s*landscape/s, "Bre
   assert.deepEqual(pickupSounds.filter(name => name === "coin"), ["coin", "coin", "coin"]);
 }
 
-// Replay the normal exit of 1-1 through the same simulation the browser uses.
+// Replay the normal exits of 1-1 and 1-2 through the browser simulation.
 // Frames count from startNewGame, including the intro. Each pair is a jump
 // press frame and hold duration. Right stays held; sprint is never pressed.
 const firstLevelRoute = [
@@ -682,7 +682,12 @@ const firstLevelRoute = [
   [570, 25], [649, 25], [708, 20], [807, 28], [919, 24], [1103, 26],
 ];
 
-function replayFirstLevel(controlMode) {
+const secondLevelRoute = [
+  [152, 27], [233, 41], [275, 21], [297, 30], [333, 30], [461, 35],
+  [627, 24], [663, 30], [801, 24], [847, 24], [1004, 26],
+];
+
+function replayFirstTwoLevels(controlMode) {
   const { InputManager } = game.testHooks;
   const { FIXED_STEP } = game.constants;
   const replayWindow = eventTarget();
@@ -704,7 +709,7 @@ function replayFirstLevel(controlMode) {
   sandbox.document = {
     querySelectorAll: () => buttons,
     getElementById(id) {
-      if (!screens.has(id)) screens.set(id, {});
+      if (!screens.has(id)) screens.set(id, eventTarget());
       return screens.get(id);
     },
   };
@@ -714,10 +719,12 @@ function replayFirstLevel(controlMode) {
     const activeGame = Object.assign(Object.create(Game.prototype), {
       input,
       camera: new Camera(),
-      audio: { play: noop, startMusic: noop, stopMusic: noop },
+      audio: { ensureContext: noop, play: noop, startMusic: noop, stopMusic: noop },
       ui: { hideAll: noop, updateHud: noop, showToast: noop, showOnly: noop },
       progress: { unlocked: 0, completed: [], bestScores: {} },
       shake: 0,
+      assetsReady: true,
+      selectedLevel: 0,
       saveKey: "route-regression",
     });
     const setControl = (control, held) => {
@@ -728,29 +735,52 @@ function replayFirstLevel(controlMode) {
         replayWindow.emit(held ? "keydown" : "keyup", { code: index === 0 ? "ArrowRight" : "Space" });
       }
     };
-    const presses = new Set(firstLevelRoute.map(([start]) => start));
-    const releases = new Set(firstLevelRoute.map(([start, duration]) => start + duration));
-    activeGame.startNewGame(0);
-    let heldRight = false;
-    for (let frame = 0; frame < 1500 && activeGame.state !== "complete"; frame += 1) {
-      if (activeGame.state === "playing" && !heldRight) {
-        setControl("right", true);
-        heldRight = true;
+    function playRoute(jumpSchedule, levelId) {
+      const presses = new Set(jumpSchedule.map(([start]) => start));
+      const releases = new Set(jumpSchedule.map(([start, duration]) => start + duration));
+      let heldRight = false;
+      assert.equal(activeGame.level.definition.id, levelId);
+      assert.equal(activeGame.state, "ready", "Ruten starter i den normale baneintro");
+      for (let frame = 0; frame < 1500 && activeGame.state !== "complete"; frame += 1) {
+        if (activeGame.state === "playing" && !heldRight) {
+          setControl("right", true);
+          heldRight = true;
+        }
+        if (presses.has(frame)) setControl("jump", true);
+        if (releases.has(frame)) setControl("jump", false);
+        activeGame.update(FIXED_STEP);
+        input.endFrame();
+        if (activeGame.transitionKind === "death") {
+          assert.fail(`${controlMode}: ${levelId} mistede et liv ved x=${Math.round(activeGame.player.x)}, frame ${frame}`);
+        }
       }
-      if (presses.has(frame)) setControl("jump", true);
-      if (releases.has(frame)) setControl("jump", false);
-      activeGame.update(FIXED_STEP);
-      input.endFrame();
-      const position = Math.round(activeGame.player.x);
-      assert.notEqual(activeGame.transitionKind, "death", `${controlMode}: 1-1 mistede et liv ved x=${position}, frame ${frame}`);
+      assert.equal(activeGame.state, "complete", `${controlMode}: ${levelId} skal nå gennem målsekvensen`);
+      assert.equal(activeGame.secretClear, false, "Ruten skal bruge den normale udgang");
+      assert.equal(activeGame.lives, 3, "Ingen genstart eller tabte liv på ruten");
+      assert.equal(screens.get("next-level-button").textContent, "Næste bane");
     }
-    assert.equal(activeGame.state, "complete", `${controlMode}: ruten skal nå gennem målsekvensen`);
-    assert.equal(activeGame.secretClear, false, "Ruten skal bruge den normale udgang");
-    assert.equal(activeGame.lives, 3, "Ingen genstart eller tabte liv på ruten");
-    assert.equal(screens.get("next-level-button").textContent, "Næste bane");
-    const saved = JSON.parse(storage.get("route-regression"));
+
+    activeGame.bindUI();
+    screens.get("start-button").emit("click");
+    playRoute(firstLevelRoute, "1-1");
+    let saved = JSON.parse(storage.get("route-regression"));
     assert.deepEqual(saved.completed, ["1-1"]);
     assert.equal(saved.unlocked, 1, "1-2 skal låses op og gemmes");
+
+    // Give each level its own stable random stream, even if an earlier route changes.
+    seed = 1;
+    const before = { score: activeGame.score, coins: activeGame.totalCoins };
+    screens.get("next-level-button").emit("click");
+    assert.equal(activeGame.score, before.score, "Skiftet skal bevare score");
+    assert.equal(activeGame.totalCoins, before.coins, "Skiftet skal bevare mønter");
+    playRoute(secondLevelRoute, "1-2");
+    const checkpoint = activeGame.level.checkpoints.find(mark => mark.active);
+    assert.ok(checkpoint, "Ruten i 1-2 skal aktivere et checkpoint");
+    assert.equal(activeGame.respawnPoint.x, checkpoint.x - 7);
+    assert.equal(activeGame.respawnPoint.y, checkpoint.y + checkpoint.h - game.constants.TILE);
+    saved = JSON.parse(storage.get("route-regression"));
+    assert.deepEqual(saved.completed, ["1-1", "1-2"]);
+    assert.equal(saved.unlocked, 2, "1-3 skal låses op og gemmes");
   } finally {
     sandbox.window = previous.window;
     sandbox.document = previous.document;
@@ -759,8 +789,8 @@ function replayFirstLevel(controlMode) {
   }
 }
 
-replayFirstLevel("keyboard");
-replayFirstLevel("touch");
+replayFirstTwoLevels("keyboard");
+replayFirstTwoLevels("touch");
 
 const restartGame = Object.create(Game.prototype);
 restartGame.levelIndex = 1;
