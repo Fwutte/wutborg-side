@@ -674,7 +674,7 @@ assert.match(cssSource, /max-width:\s*900px[^}]*orientation:\s*landscape/s, "Bre
   assert.deepEqual(pickupSounds.filter(name => name === "coin"), ["coin", "coin", "coin"]);
 }
 
-// Replay the normal exits of 1-1 and 1-2 through the browser simulation.
+// Replay the normal exits of 1-1 through 1-3 through the browser simulation.
 // Frames count from startNewGame, including the intro. Each pair is a jump
 // press frame and hold duration. Right stays held; sprint is never pressed.
 const firstLevelRoute = [
@@ -687,7 +687,13 @@ const secondLevelRoute = [
   [627, 24], [663, 30], [801, 24], [847, 24], [1004, 26],
 ];
 
-function replayFirstTwoLevels(controlMode) {
+const thirdLevelRoute = [
+  [154, 29], [244, 41], [322, 43], [382, 33], [424, 43], [469, 32],
+  [575, 23], [610, 29], [691, 28], [743, 25], [852, 42], [904, 20],
+  [998, 33], [1091, 29], [1172, 37], [1251, 32],
+];
+
+function replayCampaignOpening(controlMode) {
   const { InputManager } = game.testHooks;
   const { FIXED_STEP } = game.constants;
   const replayWindow = eventTarget();
@@ -760,27 +766,31 @@ function replayFirstTwoLevels(controlMode) {
       assert.equal(screens.get("next-level-button").textContent, "Næste bane");
     }
 
+    const routes = [firstLevelRoute, secondLevelRoute, thirdLevelRoute];
+    const completed = [];
     activeGame.bindUI();
-    screens.get("start-button").emit("click");
-    playRoute(firstLevelRoute, "1-1");
-    let saved = JSON.parse(storage.get("route-regression"));
-    assert.deepEqual(saved.completed, ["1-1"]);
-    assert.equal(saved.unlocked, 1, "1-2 skal låses op og gemmes");
-
-    // Give each level its own stable random stream, even if an earlier route changes.
-    seed = 1;
-    const before = { score: activeGame.score, coins: activeGame.totalCoins };
-    screens.get("next-level-button").emit("click");
-    assert.equal(activeGame.score, before.score, "Skiftet skal bevare score");
-    assert.equal(activeGame.totalCoins, before.coins, "Skiftet skal bevare mønter");
-    playRoute(secondLevelRoute, "1-2");
-    const checkpoint = activeGame.level.checkpoints.find(mark => mark.active);
-    assert.ok(checkpoint, "Ruten i 1-2 skal aktivere et checkpoint");
-    assert.equal(activeGame.respawnPoint.x, checkpoint.x - 7);
-    assert.equal(activeGame.respawnPoint.y, checkpoint.y + checkpoint.h - game.constants.TILE);
-    saved = JSON.parse(storage.get("route-regression"));
-    assert.deepEqual(saved.completed, ["1-1", "1-2"]);
-    assert.equal(saved.unlocked, 2, "1-3 skal låses op og gemmes");
+    for (const [index, route] of routes.entries()) {
+      // Stabilize each level's random stream even if a prior route changes.
+      seed = 1;
+      const levelId = `1-${index + 1}`;
+      const before = { score: activeGame.score, coins: activeGame.totalCoins };
+      screens.get(index === 0 ? "start-button" : "next-level-button").emit("click");
+      if (index > 0) {
+        assert.equal(activeGame.score, before.score, `${levelId}: skiftet skal bevare score`);
+        assert.equal(activeGame.totalCoins, before.coins, `${levelId}: skiftet skal bevare mønter`);
+      }
+      playRoute(route, levelId);
+      if (index > 0) {
+        const checkpoint = activeGame.level.checkpoints.find(mark => mark.active);
+        assert.ok(checkpoint, `Ruten i ${levelId} skal aktivere et checkpoint`);
+        assert.equal(activeGame.respawnPoint.x, checkpoint.x - 7);
+        assert.equal(activeGame.respawnPoint.y, checkpoint.y + checkpoint.h - game.constants.TILE);
+      }
+      completed.push(levelId);
+      const saved = JSON.parse(storage.get("route-regression"));
+      assert.deepEqual(saved.completed, completed);
+      assert.equal(saved.unlocked, index + 1, `1-${index + 2} skal låses op og gemmes`);
+    }
   } finally {
     sandbox.window = previous.window;
     sandbox.document = previous.document;
@@ -789,8 +799,8 @@ function replayFirstTwoLevels(controlMode) {
   }
 }
 
-replayFirstTwoLevels("keyboard");
-replayFirstTwoLevels("touch");
+replayCampaignOpening("keyboard");
+replayCampaignOpening("touch");
 
 const restartGame = Object.create(Game.prototype);
 restartGame.levelIndex = 1;
