@@ -698,6 +698,7 @@ async function loadFreezer(){
     amount:f.amount == null ? null : Number(f.amount),
     unit:f.unit || "",
     notes:f.notes || "",
+    createdAt:f.created_at || "",
   }));
 }
 
@@ -899,6 +900,7 @@ const requestedView = new URLSearchParams(location.search).get("view");
 let currentView = ["plan","dishes","shopping","freezer","prepper"].includes(requestedView) ? requestedView : "plan";
 if(currentView==="prepper") document.querySelector("#authTitle").textContent="Prepper er låst";
 let freezerQuery = "";
+let freezerOldestFirst = false;
 let freezerDrawer = "Oksekød";
 const todayISO = iso(new Date());
 
@@ -1167,6 +1169,21 @@ function drawerMeta(drawer){
   return FREEZER_DRAWERS.find(d=>d.name===drawer) || {name:drawer,label:"Skuffe"};
 }
 
+const freezerDateFormat=new Intl.DateTimeFormat("da-DK",{dateStyle:"medium",timeZone:"Europe/Copenhagen"});
+function freezerDateMillis(value){
+  if(typeof value!=="string" || !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(value)) return Infinity;
+  const parsed=Date.parse(value.replace(" ","T")+"Z");
+  return Number.isFinite(parsed) ? parsed : Infinity;
+}
+function freezerDateLabel(item){
+  const time=freezerDateMillis(item.createdAt);
+  return Number.isFinite(time) ? "Tilføjet "+freezerDateFormat.format(time) : "Ingen registreringsdato";
+}
+function freezerOldestItems(items){
+  return items.filter(item=>item.amount!==0).sort((a,b)=>
+    freezerDateMillis(a.createdAt)-freezerDateMillis(b.createdAt) || a.id-b.id);
+}
+
 function applyFreezerFilter(query, root=document){
   const q=String(query||"").toLowerCase().trim();
   root.querySelectorAll(".freezer-drawer").forEach(section=>{
@@ -1180,7 +1197,7 @@ function applyFreezerFilter(query, root=document){
     const empty=section.querySelector(".freezer-empty");
     if(empty){
       if(visible>0){ empty.hidden=true; }
-      else{ empty.hidden=false; empty.textContent=q?"Ingen match i denne skuffe":"Tom skuffe"; }
+      else{ empty.hidden=false; empty.textContent=q?"Ingen varer matcher søgningen":empty.dataset.emptyLabel; }
     }
     section.hidden = q && visible===0;
   });
@@ -1216,6 +1233,17 @@ function renderFreezer(){
     applyFreezerFilter(freezerQuery);
   });
   out.push(search);
+  const sort=el(`<div class="chips" role="group" aria-label="Vis fryser">
+    <button class="chip${freezerOldestFirst?"":" sel"}" type="button" aria-pressed="${!freezerOldestFirst}">Skuffer</button>
+    <button class="chip${freezerOldestFirst?" sel":""}" type="button" aria-pressed="${freezerOldestFirst}">Ældste først</button>
+  </div>`);
+  sort.querySelectorAll("button").forEach((button,index)=>button.addEventListener("click",()=>{
+    if(freezerOldestFirst===(index===1)) return;
+    freezerOldestFirst=index===1;
+    render();
+    document.querySelectorAll('[aria-label="Vis fryser"] button')[index]?.focus();
+  }));
+  out.push(sort);
 
   const add=el(`
     <div class="freezer-add">
@@ -1253,8 +1281,9 @@ function renderFreezer(){
   out.push(add);
 
   const drawerWrap=el(`<div class="freezer-drawers"></div>`);
-  FREEZER_DRAWERS.forEach(drawer=>{
-    const drawerItems=items.filter(item=>item.drawer===drawer.name);
+  const groups=freezerOldestFirst ? [{name:"Ældste først",label:"Efter registreringsdato",items:freezerOldestItems(items)}] : FREEZER_DRAWERS;
+  groups.forEach(drawer=>{
+    const drawerItems=drawer.items ?? items.filter(item=>item.drawer===drawer.name);
     const totalInDrawer=drawerItems.length;
     const section=el(`
       <section class="freezer-drawer">
@@ -1265,7 +1294,8 @@ function renderFreezer(){
         <div class="freezer-items"></div>
       </section>`);
     const list=section.querySelector(".freezer-items");
-    list.append(el(`<div class="freezer-empty"${totalInDrawer?" hidden":""}>${totalInDrawer?"":"Tom skuffe"}</div>`));
+    const emptyLabel=freezerOldestFirst?"Ingen varer på lager":"Tom skuffe";
+    list.append(el(`<div class="freezer-empty" data-empty-label="${escapeAttr(emptyLabel)}"${totalInDrawer?" hidden":""}>${emptyLabel}</div>`));
     drawerItems.forEach(item=>{
       const isEmpty=Number(item.amount)===0;
       const amountLabel=isEmpty?"Tom":formatFreezerAmount(item.amount);
@@ -1279,6 +1309,7 @@ function renderFreezer(){
             </div>
             <button class="freezer-name" type="button" aria-label="Rediger ${escapeAttr(item.name)}">
               <b>${escape(item.name)}</b>
+              <small>${escape(freezerDateLabel(item))}${freezerOldestFirst?` · ${escape(drawerMeta(item.drawer).label)}`:""}</small>
               ${item.notes?`<small>${escape(item.notes)}</small>`:""}
             </button>
             <button class="freezer-delete" type="button" aria-label="Slet ${escapeAttr(item.name)}">×</button>

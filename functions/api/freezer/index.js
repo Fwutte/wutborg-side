@@ -11,7 +11,7 @@ import {
 
 export const onRequestGet = withErrors(async ({ env }) => {
   const { results } = await env.DB.prepare(
-    `SELECT id, drawer, name, amount, unit, notes
+    `SELECT id, drawer, name, amount, unit, notes, created_at
        FROM freezer_items
       ORDER BY
         CASE drawer
