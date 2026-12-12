@@ -1,3 +1,4 @@
+import { checkSource, sourceRoot, tooling } from './private-preview/runtime.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
@@ -9,7 +10,8 @@ import { cleanRoutes } from './private-preview/clean-routes.mjs';
 import { contentPresentation } from './private-preview/content-presentation.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const source = path.resolve(process.argv.slice(2).find(value => !value.startsWith('--')) || 'C:/Codex/oenskelandet');
+const source = path.resolve(process.argv.slice(2).find(value => !value.startsWith('--')) || sourceRoot);
+await checkSource(source);
 const online = process.argv.includes('--online');
 // Confidential content must never go into this repo or its static web root.
 const output = await fs.mkdtemp(path.join(os.tmpdir(), 'wutborg-private-preview-'));
@@ -77,7 +79,6 @@ if (online) {
   model = model.replace('for(const record of selected)if(', "for(const record of selected)if(!(kind==='document'&&page.blocks?.some(block=>block.type==='documents'))&&");
   await fs.writeFile(path.join(library, 'legacy-model.mjs'), model);
   await fs.copyFile(path.join(repo, 'scripts/private-preview/model-v2.mjs'), path.join(library, 'model.mjs'));
-  const tooling = createRequire('C:/Users/lotte/AppData/Local/npm-cache/_npx/32026684e21afda6/node_modules/wrangler/package.json');
   const editorBuild = await tooling('esbuild').build({ entryPoints: [path.join(repo, 'scripts/private-preview/editor/entry.js')], bundle: true, write: false, minify: true, format: 'iife', platform: 'browser', target: 'es2022' });
   assets['admin/editor.js'] = { type: 'text/javascript; charset=utf-8', body: editorBuild.outputFiles[0].text };
   await fs.copyFile(path.join(repo, 'scripts/private-preview/cms.mjs'), path.join(library, 'cms.mjs'));

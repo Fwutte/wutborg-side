@@ -66,6 +66,7 @@ game.LEVEL_DEFINITIONS.forEach((level, index) => {
   });
 
   assert.equal(level.id, `${Math.floor(index / 4) + 1}-${(index % 4) + 1}`);
+  assert.equal(level.name, `${browserWindow.PipsSkyboundCampaign.worlds[level.world - 1].name} ${level.id}`);
   assert.equal(level.entities.filter((entity) => entity.type === "player").length, 1);
   assert.equal(level.entities.filter((entity) => entity.type === "finish").length, 1);
   assert.ok(level.entities.some((entity) => entity.type === "coin"), `Bane ${index + 1} mangler mønter`);
@@ -74,6 +75,21 @@ game.LEVEL_DEFINITIONS.forEach((level, index) => {
     assert.ok(allowedEntities.has(entity.type), `Bane ${index + 1} bruger ukendt entity: ${entity.type}`);
     assert.ok(entity.x >= 0 && entity.x < level.map[0].length, `Entity uden for bane ${index + 1}`);
   });
+  level.entities.filter(({ type }) => type === "checkpoint").forEach(({ x, y }) => {
+    assert.equal(level.map[y + 1][x], "X", `Checkpoint i ${level.id} skal stå på fast grund`);
+    assert.equal(level.map[y][x], ".", `Checkpoint i ${level.id} skal have fri plads`);
+    assert.equal(level.map[y - 1][x], ".", `Checkpoint i ${level.id} skal have fri plads over sig`);
+  });
+  for (const area of [level, ...level.subareas]) {
+    const coinPositions = new Set();
+    for (const { type, x, y } of area.entities) {
+      if (type !== "coin") continue;
+      const position = `${x},${y}`;
+      assert.equal(area.map[y][x], ".", `Mønt i ${area.id} står i en blok`);
+      assert.ok(!coinPositions.has(position), `Flere mønter deler positionen ${position} i ${area.id}`);
+      coinPositions.add(position);
+    }
+  }
   if (level.stage !== 4) {
     assert.equal(level.subareas.length, 1, `Bane ${index + 1} skal have ét bonusrum`);
     assert.equal(level.subareas[0].entities.filter((entity) => entity.type === "finish" && entity.exit).length, 1);
@@ -117,7 +133,7 @@ const generated = game.createMap(4, 3, (map) => {
 });
 assert.deepEqual(Array.from(generated), ["....", ".P..", "XXXX"]);
 
-const { Camera, Enemy, Game, Player, TileMap, touchesFinishPole } = game.testHooks;
+const { Camera, Enemy, Game, Level, Player, TileMap, touchesFinishPole } = game.testHooks;
 assert.equal(
   touchesFinishPole({ x: 3700, y: 120, w: 34, h: 44 }, { x: 3720, y: 408, w: 45, h: 120 }),
   true,
@@ -243,6 +259,25 @@ assert.equal(restartGame.totalCoins, 24, "Genstart skal fjerne farmede mønter")
 assert.equal(restartGame.score, 3600, "Genstart skal fjerne farmet score");
 assert.equal(restartGame.loadedLevel, 1, "Genstart skal indlæse den aktuelle bane");
 assert.equal(restartGame.introStarted, true, "Genstart skal vise baneintroen");
+
+const bonusGame = Object.create(Game.prototype);
+bonusGame.camera = new Camera();
+bonusGame.showToast = () => {};
+bonusGame.level = new Level(game.LEVEL_DEFINITIONS[0], bonusGame);
+bonusGame.respawnPoint = { ...bonusGame.level.spawn };
+bonusGame.player = new Player(bonusGame.respawnPoint.x, bonusGame.respawnPoint.y);
+bonusGame.player.grantFire();
+bonusGame.player.grantStar();
+bonusGame.enterSubarea(bonusGame.level.pipes[0]);
+assert.equal(bonusGame.level.definition.isSubarea, true);
+assert.equal(bonusGame.player.fire, true, "Ildkraft skal følge med ind i bonusrummet");
+bonusGame.player.grantCape();
+bonusGame.player.starTimer = 0;
+bonusGame.exitSubarea();
+assert.equal(bonusGame.level.definition.id, "1-1");
+assert.equal(bonusGame.player.cape, true, "En kappe samlet i bonusrummet skal følge med ud");
+assert.equal(bonusGame.player.fire, false, "Kappen skal erstatte ildkraften");
+assert.equal(bonusGame.player.starTimer, 0, "Brugt stjernetid må ikke gendannes ved udgangen");
 
 const campaignGame = Object.create(Game.prototype);
 campaignGame.levelIndex = 0;

@@ -1602,6 +1602,22 @@ body {
     border: 0;
   }
 
+  .screen-menu {
+    align-content: safe center;
+    overflow-y: auto;
+    padding: 10px;
+  }
+
+  .menu-card {
+    max-height: none;
+    overflow: visible;
+    padding: 10px 12px;
+  }
+
+  .menu-card h2 {
+    font-size: clamp(1.55rem, 7dvh, 2.4rem);
+  }
+
   .touch-controls {
     grid-column: 2;
     grid-row: 1 / 3;

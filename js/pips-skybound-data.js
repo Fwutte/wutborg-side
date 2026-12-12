@@ -150,8 +150,6 @@
       }
     }
 
-    if (stage >= 2) add("checkpoint", Math.floor(width * 0.53), 10);
-
     if (world.biome === "water") {
       for (let x = 20; x < width - 12; x += 17) add("swimmer", x, 7 + ((x + seed) % 3));
     }
@@ -170,7 +168,16 @@
     if (stage > 1 && worldIndex > 0) {rect(grid,section+12,11,3,3,".");add("platform",section+12,11,{width:3,range:0,crumble:stage===3});}
     add("goomba",section+18,10);
     if(stage < 4) add("secret",section+22,3);
-    if(stage >= 2) add("checkpoint",section,10);
+    if (stage >= 2) {
+      // Placer checkpointet på fast grund med fri plads til genoplivning.
+      const spawnRow = groundTop - 1;
+      let midpoint = Math.floor(width * 0.53);
+      while (grid[groundTop][midpoint] !== "X" || grid[spawnRow][midpoint] !== "." || grid[spawnRow - 1][midpoint] !== ".") {
+        midpoint -= 1;
+      }
+      add("checkpoint", midpoint, spawnRow);
+      add("checkpoint", section, spawnRow);
+    }
 
     if (stage === 4) {
       const bossX = width - 12;
@@ -180,17 +187,27 @@
 
     add("finish", width - 4, 9, { castle: stage === 4 });
 
+    const coinPositions = new Set();
+    const levelEntities = entities.filter(({ type, x, y }) => {
+      if (type !== "coin") return true;
+      const position = `${x},${y}`;
+      if (grid[y][x] !== "." || coinPositions.has(position)) return false;
+      coinPositions.add(position);
+      return true;
+    });
+
+    const levelId = `${worldIndex + 1}-${stage}`;
     return {
-      id: `${worldIndex + 1}-${stage}`,
+      id: levelId,
       world: worldIndex + 1,
       stage,
-      name: `${world.name} ${stage}-${stage}`,
+      name: `${world.name} ${levelId}`,
       subtitle: `${world.name}: ${["Fjedre og himmelstier", "Broer i bevægelse", "Den smuldrende rute", "Slotsherrens to faser"][stage-1]}.`,
       time: 210 + worldIndex * 8 + stage * 12,
       palette: world.palette,
       biome: world.biome,
       map: grid.map((row) => row.join("")),
-      entities,
+      entities: levelEntities,
       subareas,
       unlockAfter: worldIndex * 4 + stage - 1,
     };

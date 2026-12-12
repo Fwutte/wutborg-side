@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { useEnvironmentProxy } from './runtime.mjs';
 
+useEnvironmentProxy();
 const issuer = 'https://super-shadow-c7e6.cloudflareaccess.com';
 const audience = '5ba625328a13cdb9e9bde5b76debbea6948d2a5b9ae7672fb62c7a93947f6900';
 const deployment = process.argv.find(arg => /^https:\/\/[a-f0-9]+\.wutborg-side\.pages\.dev$/.test(arg));

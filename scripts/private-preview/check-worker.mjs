@@ -1,7 +1,6 @@
 import fs from 'node:fs/promises';
-import { createRequire } from 'node:module';
+import { tooling as require } from './runtime.mjs';
 import assert from 'node:assert/strict';
-const require = createRequire('C:/Users/lotte/AppData/Local/npm-cache/_npx/32026684e21afda6/node_modules/wrangler/package.json');
 const { Miniflare } = require('miniflare');
 const issuer = 'https://worker-test.cloudflareaccess.com';
 const env = { PRIVATE_PREVIEW_ISSUER: issuer, PRIVATE_PREVIEW_AUDIENCE: 'worker-app', PRIVATE_PREVIEW_EMAILS: 'reviewer@example.com' };

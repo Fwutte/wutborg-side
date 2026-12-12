@@ -1,8 +1,8 @@
 import vm from 'node:vm';
-import {createRequire} from 'node:module';
+import { sourceRequire } from './runtime.mjs';
 
 export async function checkAdminClient({assets,worker,owner,viewer,call,check,png}){
-  const {parseHTML}=createRequire('C:/Codex/oenskelandet/package.json')('linkedom');
+  const {parseHTML}=sourceRequire('linkedom');
   const {window}=parseHTML(assets['admin/'].body),{document,HTMLElement}=window;
   HTMLElement.prototype.focus=function(){};
   HTMLElement.prototype.checkValidity=function(){return true;};

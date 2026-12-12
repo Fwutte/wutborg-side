@@ -1,3 +1,4 @@
+import { checkSource, cloudflareToken, python, useEnvironmentProxy, wrangler } from './runtime.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
@@ -8,8 +9,6 @@ import { protectProductionDeployments } from './deployment-guard.mjs';
 import { migrateOnlineModel } from './migrate-online-model.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const wrangler = process.env.PRIVATE_PREVIEW_WRANGLER || 'C:/Users/lotte/AppData/Local/npm-cache/_npx/32026684e21afda6/node_modules/wrangler/bin/wrangler.js';
-const python = 'C:/Users/lotte/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe';
 const publish = process.argv.includes('--publish');
 const issuer = 'https://super-shadow-c7e6.cloudflareaccess.com';
 const audience = '5ba625328a13cdb9e9bde5b76debbea6948d2a5b9ae7672fb62c7a93947f6900';
@@ -24,6 +23,16 @@ function run(command, args, cwd = repo, quiet = false) {
   if (!quiet) process.stdout.write(result.stdout);
   return result.stdout;
 }
+await checkSource();
+await fs.access(wrangler);
+await cloudflareToken();
+useEnvironmentProxy();
+const account = '98a6d302d1e0fdbc93ac71aeb0d6606c';
+if (process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_ACCOUNT_ID !== account) {
+  throw new Error('Unexpected Cloudflare account.');
+}
+process.env.CLOUDFLARE_ACCOUNT_ID = account;
+
 // Confirm that the correct Access application protects every presentation endpoint.
 for (const pathname of ['/oenskelandet', '/oenskelandet/', '/oenskelandet/app.js', '/oenskelandet/api/content']) {
   const response = await fetch('https://wutborg.dk' + pathname, { redirect: 'manual', signal: AbortSignal.timeout(15000) });

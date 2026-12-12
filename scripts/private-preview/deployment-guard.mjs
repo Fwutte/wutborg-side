@@ -1,11 +1,9 @@
-import fs from 'node:fs/promises';
+import { cloudflareToken } from './runtime.mjs';
 import assert from 'node:assert/strict';
 
 // Git builds contain only the public site. Never let one replace the combined CMS deployment.
 export async function protectProductionDeployments() {
-  const credentials = await fs.readFile('C:/Users/lotte/AppData/Roaming/xdg.config/.wrangler/config/default.toml', 'utf8');
-  const token = credentials.match(/^oauth_token\s*=\s*"([^"\r\n]+)"/m)?.[1];
-  if (!token) throw new Error('Existing Wrangler authorization is unavailable.');
+  const token = await cloudflareToken();
   const endpoint = 'https://api.cloudflare.com/client/v4/accounts/98a6d302d1e0fdbc93ac71aeb0d6606c/pages/projects/wutborg-side';
   async function call(method = 'GET', body) {
     const response = await fetch(endpoint, {

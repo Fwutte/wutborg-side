@@ -1,10 +1,9 @@
+import { cloudflareToken } from './runtime.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
 export async function initializeCms(output) {
-  const config = await fs.readFile('C:/Users/lotte/AppData/Roaming/xdg.config/.wrangler/config/default.toml', 'utf8');
-  const token = config.match(/^oauth_token\s*=\s*"([^"\r\n]+)"/m)?.[1];
-  if (!token) throw new Error('The existing Wrangler authorization is unavailable.');
+  const token = await cloudflareToken();
   const url = 'https://api.cloudflare.com/client/v4/accounts/98a6d302d1e0fdbc93ac71aeb0d6606c/d1/database/24fdff5f-cf6a-4cfb-a5c3-534cbde42592/query';
   async function query(sql, params = []) {
     const response = await fetch(url, { method: 'POST', headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' }, body: JSON.stringify({ sql, params }), signal: AbortSignal.timeout(30000) });

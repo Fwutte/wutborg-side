@@ -1,0 +1,7 @@
+{
+  "name": "wutborg-publishing",
+  "private": true,
+  "dependencies": {
+    "wrangler": "4.100.0"
+  }
+}
