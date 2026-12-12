@@ -674,7 +674,7 @@ assert.match(cssSource, /max-width:\s*900px[^}]*orientation:\s*landscape/s, "Bre
   assert.deepEqual(pickupSounds.filter(name => name === "coin"), ["coin", "coin", "coin"]);
 }
 
-// Replay the normal exits of 1-1 through 1-3 through the browser simulation.
+// Replay the normal exits of 1-1 through 1-3, then the approach to the castle boss.
 // Frames count from startNewGame, including the intro. Each pair is a jump
 // press frame and hold duration. Right stays held; sprint is never pressed.
 const firstLevelRoute = [
@@ -691,6 +691,12 @@ const thirdLevelRoute = [
   [154, 29], [244, 41], [322, 43], [382, 33], [424, 43], [469, 32],
   [575, 23], [610, 29], [691, 28], [743, 25], [852, 42], [904, 20],
   [998, 33], [1091, 29], [1172, 37], [1251, 32],
+];
+
+const castleApproach = [
+  [99, 30], [179, 39], [225, 41], [289, 33], [345, 20], [385, 31],
+  [434, 43], [546, 42], [589, 23], [677, 29], [736, 30], [792, 24],
+  [1020, 23], [1116, 31],
 ];
 
 function replayCampaignOpening(controlMode) {
@@ -741,13 +747,13 @@ function replayCampaignOpening(controlMode) {
         replayWindow.emit(held ? "keydown" : "keyup", { code: index === 0 ? "ArrowRight" : "Space" });
       }
     };
-    function playRoute(jumpSchedule, levelId) {
+    function playRoute(jumpSchedule, levelId, reached = () => activeGame.state === "complete") {
       const presses = new Set(jumpSchedule.map(([start]) => start));
       const releases = new Set(jumpSchedule.map(([start, duration]) => start + duration));
       let heldRight = false;
       assert.equal(activeGame.level.definition.id, levelId);
       assert.equal(activeGame.state, "ready", "Ruten starter i den normale baneintro");
-      for (let frame = 0; frame < 1500 && activeGame.state !== "complete"; frame += 1) {
+      for (let frame = 0; frame < 1500 && !reached(); frame += 1) {
         if (activeGame.state === "playing" && !heldRight) {
           setControl("right", true);
           heldRight = true;
@@ -760,9 +766,13 @@ function replayCampaignOpening(controlMode) {
           assert.fail(`${controlMode}: ${levelId} mistede et liv ved x=${Math.round(activeGame.player.x)}, frame ${frame}`);
         }
       }
-      assert.equal(activeGame.state, "complete", `${controlMode}: ${levelId} skal nå gennem målsekvensen`);
-      assert.equal(activeGame.secretClear, false, "Ruten skal bruge den normale udgang");
+      assert.ok(reached(), `${controlMode}: ${levelId} nåede ikke rutens slutpunkt`);
       assert.equal(activeGame.lives, 3, "Ingen genstart eller tabte liv på ruten");
+    }
+
+    function assertNormalClear() {
+      assert.equal(activeGame.state, "complete");
+      assert.equal(activeGame.secretClear, false, "Ruten skal bruge den normale udgang");
       assert.equal(screens.get("next-level-button").textContent, "Næste bane");
     }
 
@@ -780,6 +790,7 @@ function replayCampaignOpening(controlMode) {
         assert.equal(activeGame.totalCoins, before.coins, `${levelId}: skiftet skal bevare mønter`);
       }
       playRoute(route, levelId);
+      assertNormalClear();
       if (index > 0) {
         const checkpoint = activeGame.level.checkpoints.find(mark => mark.active);
         assert.ok(checkpoint, `Ruten i ${levelId} skal aktivere et checkpoint`);
@@ -791,6 +802,30 @@ function replayCampaignOpening(controlMode) {
       assert.deepEqual(saved.completed, completed);
       assert.equal(saved.unlocked, index + 1, `1-${index + 2} skal låses op og gemmes`);
     }
+
+    seed = 1;
+    screens.get("next-level-button").emit("click");
+    const boss = activeGame.level.enemies.find(enemy => enemy.isBoss);
+    assert.ok(boss && !boss.awake, "Slotsherren starter uden for synsfeltet");
+    playRoute(castleApproach, "1-4", () => boss.awake);
+    assert.ok(activeGame.level.checkpoints.some(mark => mark.active), "Ruten til slotsherren når et checkpoint");
+    assert.equal(activeGame.state, "playing", "At vække bossen afslutter ikke banen");
+    assert.equal(boss.hitsRemaining, 4);
+    assert.equal(activeGame.progress.unlocked, 3, "Verden 2 er endnu ikke låst op");
+
+    // Stop input as the arena scrolls into view: the actual update loop must
+    // show the first warning before emitting the ground volley.
+    input.releaseAll();
+    let warned = false;
+    for (let frame = 0; frame < 150 && activeGame.level.enemyShots.length === 0; frame += 1) {
+      activeGame.update(FIXED_STEP);
+      input.endFrame();
+      warned ||= boss.warning > 0;
+      assert.notEqual(activeGame.transitionKind, "death", "Der skal være plads til at se det første angreb");
+    }
+    assert.ok(warned, "Første skudsalve skal varsles");
+    assert.equal(activeGame.level.enemyShots.length, 2, "Første fase skal afgive to projektiler");
+    assert.ok(activeGame.level.enemyShots.every(shot => shot.wave && shot.vx < 0));
   } finally {
     sandbox.window = previous.window;
     sandbox.document = previous.document;
