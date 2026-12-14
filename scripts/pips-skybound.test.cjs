@@ -260,7 +260,7 @@ const touchButton = (control) => {
     },
   };
 };
-// Replay the normal exits of 1-1 through 1-3, then the approach to the castle boss.
+// Replay the normal exits from the first stage through the castle, using only input events.
 // Frames count from startNewGame, including the intro. Each pair is a jump
 // press frame and hold duration. Right stays held; sprint is never pressed.
 const firstLevelRoute = [
@@ -289,7 +289,7 @@ function replayCampaignOpening(controlMode) {
   const { InputManager } = game.testHooks;
   const { FIXED_STEP } = game.constants;
   const replayWindow = eventTarget();
-  const buttons = ["right", "jump", "run"].map(touchButton);
+  const buttons = ["right", "jump", "run", "left"].map(touchButton);
   const screens = new Map();
   const storage = new Map();
   const previous = { window: sandbox.window, document: sandbox.document, Math: sandbox.Math };
@@ -326,11 +326,11 @@ function replayCampaignOpening(controlMode) {
       saveKey: "route-regression",
     });
     const setControl = (control, held) => {
-      const index = ["right", "jump", "run"].indexOf(control);
+      const index = ["right", "jump", "run", "left"].indexOf(control);
       if (controlMode === "touch") {
         buttons[index].emit(held ? "pointerdown" : "pointerup", { pointerId: index + 1 });
       } else {
-        replayWindow.emit(held ? "keydown" : "keyup", { code: ["ArrowRight", "Space", "ShiftLeft"][index] });
+        replayWindow.emit(held ? "keydown" : "keyup", { code: ["ArrowRight", "Space", "ShiftLeft", "ArrowLeft"][index] });
       }
     };
     function playRoute(jumpSchedule, levelId, reached = () => activeGame.state === "complete") {
@@ -432,7 +432,44 @@ function replayCampaignOpening(controlMode) {
     assert.ok(landed, `${controlMode}: Spilleren nåede ikke over piggene`);
     assert.equal(activeGame.lives, 3);
     assert.equal(activeGame.state, "playing");
-    assert.equal(boss.hitsRemaining, 4, "Bosskampen er ikke en del af denne gennemspilning");
+    assert.equal(boss.hitsRemaining, 4, "Spilleren er landet før første træffer");
+
+    // Recorded inputs after landing, not direct position or damage changes.
+    // Leave room for the boss to approach, then use descending jumps and the
+    // bounce from each stomp to get through both phases.
+    const castleFight = [
+      [55, ["right"]], [17, ["right", "jump"]], [31, ["right"]],
+      [30, ["left"]], [7, ["left", "jump", "run"]], [2, ["right", "run"]],
+      [50, ["right"]], [89, ["left"]], [59, ["jump"]], [27, ["left", "run"]],
+      [183, ["right", "jump"]], [88, []],
+    ];
+    const hitCounts = [];
+    let lastHits = boss.hitsRemaining;
+    for (const [duration, held] of castleFight) {
+      if (activeGame.state === "complete") break;
+      for (const control of ["right", "left", "jump", "run"]) {
+        if (input[control] !== held.includes(control)) setControl(control, held.includes(control));
+      }
+      for (let frame = 0; frame < duration && activeGame.state !== "complete"; frame += 1) {
+        activeGame.update(FIXED_STEP);
+        input.endFrame();
+        assert.notEqual(activeGame.transitionKind, "death", `${controlMode}: Slotskampen må ikke koste et liv`);
+        if (boss.hitsRemaining !== lastHits) {
+          lastHits = boss.hitsRemaining;
+          hitCounts.push(lastHits);
+        }
+      }
+    }
+    assert.deepEqual(hitCounts, [3, 2, 1, 0], "Bossen skal igennem begge faser og alle fire træffere");
+    assert.equal(boss.active, false);
+    assertNormalClear();
+    assert.equal(activeGame.lives, 3);
+    const saved = JSON.parse(storage.get("route-regression"));
+    assert.deepEqual(saved.completed, ["1-1", "1-2", "1-3", "1-4"]);
+    assert.equal(saved.unlocked, 4, "Verden 2 er låst op og gemt");
+    screens.get("next-level-button").emit("click");
+    assert.equal(activeGame.level.definition.id, "2-1");
+    assert.equal(activeGame.state, "ready");
   } finally {
     sandbox.window = previous.window;
     sandbox.document = previous.document;
