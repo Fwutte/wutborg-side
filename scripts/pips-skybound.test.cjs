@@ -260,7 +260,7 @@ const touchButton = (control) => {
     },
   };
 };
-// Replay the normal exits from the first stage through the castle, using only input events.
+// Replay the normal exits from the first stage into World 2, using only input events.
 // Frames count from startNewGame, including the intro. Each pair is a jump
 // press frame and hold duration. Right stays held; sprint is never pressed.
 const firstLevelRoute = [
@@ -283,6 +283,10 @@ const castleApproach = [
   [99, 30], [179, 39], [225, 41], [289, 33], [345, 20], [385, 31],
   [434, 43], [546, 42], [589, 23], [677, 29], [736, 30], [792, 24],
   [1020, 23], [1116, 31],
+];
+
+const donutPlainsOpeningRoute = [
+  [106, 32], [182, 32], [312, 14], [454, 14], [620, 22], [924, 22],
 ];
 
 function replayCampaignOpening(controlMode) {
@@ -467,8 +471,15 @@ function replayCampaignOpening(controlMode) {
     const saved = JSON.parse(storage.get("route-regression"));
     assert.deepEqual(saved.completed, ["1-1", "1-2", "1-3", "1-4"]);
     assert.equal(saved.unlocked, 4, "Verden 2 er låst op og gemt");
+    seed = 1;
     screens.get("next-level-button").emit("click");
-    assert.equal(activeGame.level.definition.id, "2-1");
+    playRoute(donutPlainsOpeningRoute, "2-1");
+    assertNormalClear();
+    const worldTwoSave = JSON.parse(storage.get("route-regression"));
+    assert.deepEqual(worldTwoSave.completed, [...saved.completed, "2-1"]);
+    assert.equal(worldTwoSave.unlocked, 5, "2-2 er låst op og gemt");
+    screens.get("next-level-button").emit("click");
+    assert.equal(activeGame.level.definition.id, "2-2");
     assert.equal(activeGame.state, "ready");
   } finally {
     sandbox.window = previous.window;
