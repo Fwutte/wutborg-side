@@ -95,6 +95,13 @@ for(let n=0;n<3;n++) await submit(lead,{},502);
 await submit(lead,{},429);
 db.exec("UPDATE be_quote_messages SET expires=0");
 await submit({mode:"read",id:leadId},{},404);
+for(const failure of [504,524,"TimeoutError","AbortError"]) {
+  globalThis.fetch=async ()=>{
+    if(typeof failure==="number") return new Response("",{status:failure});
+    throw new DOMException("Test timeout",failure);
+  };
+  assert.equal((await submit({mode:"test"},{"X-Quote-Setup":admin})).delivery,"timeout");
+}
 let attempts=0;
 globalThis.fetch=async ()=>{
   attempts++;
