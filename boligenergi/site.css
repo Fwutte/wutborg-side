@@ -1,0 +1,87 @@
+@font-face {
+  font-family: Lato;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/lato-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: Lato;
+  font-weight: 700;
+  font-display: swap;
+  src: url("fonts/lato-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: Lato;
+  font-weight: 900;
+  font-display: swap;
+  src: url("fonts/lato-latin-900-normal.woff2") format("woff2");
+}
+
+/* Theme settings and customizations from the original homepage. */
+:root {
+  --theme-bg-color: #fff;
+  --theme-primary-color: #9b3319;
+  --theme-primary-color-hover: #a03d25;
+  --theme-highlight-color: #199c71;
+  --theme-highlight-color-hover: #1ba879;
+  --theme-header-topper-color: #9b3319;
+  --theme-site-header-color: #9b3319;
+  --body-font-size: 17px;
+  --primary-font-stack: Lato, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+.site-header, .footer { background: #2b2b2b; }
+.wp-block-button .wp-block-button__link { background-color: var(--theme-primary-color); }
+
+/* Keep the theme's navigation styling on native, keyboard-accessible buttons. */
+button.menu-open, button.menu-close {
+  border: 0;
+  background: transparent;
+  text-transform: none;
+  letter-spacing: inherit;
+  text-decoration: none;
+}
+button.menu-close { display: block; padding: 0; }
+#top { position: absolute; top: 0; }
+body:has(.main-nav-mobile.is-toggled) { overflow: hidden; }
+.main-nav-desktop li:focus-within > .sub-menu { opacity: 1; pointer-events: auto; }
+[hidden] { display: none !important; }
+
+/* Let the hero grow on short screens instead of clipping the heading. */
+.hero-section.hero-section-type-video {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  height: auto;
+  min-height: max(550px, 80vh);
+  background: #222;
+}
+.hero-section-video-wrapper { position: absolute; inset: 0; }
+.hero-section-video-wrapper video {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover;
+  object-position: center top;
+}
+.hero-section-content { position: relative; }
+.hero-section:not(.playing) .hero-section-video { opacity: .7; }
+.wp-block-video video { aspect-ratio: 16 / 9; }
+@media (max-width: 767px) {
+  .hero-section.hero-section-type-video { min-height: max(400px, 80vh); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
+/* The original menu runs out of space just above its breakpoints. */
+@media (min-width: 1151px) {
+  .main-nav-desktop .menu-item > a { white-space: nowrap; }
+}
+@media (min-width: 1151px) and (max-width: 1250px) {
+  .main-nav-desktop .menu-item { font-size: clamp(15px, 1.33vw, 17px); }
+}
+@media (min-width: 1351px) and (max-width: 1439px),
+       (min-width: 1451px) and (max-width: 1510px) {
+  .site-header-inner .menu-item:not(:last-child) { margin-right: 25px; }
+}
+@media (max-width: 767px) {
+  .hero-section:not(.playing) .hero-section-video { opacity: .48; }
+}

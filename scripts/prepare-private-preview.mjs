@@ -1,5 +1,6 @@
 import { checkSource, sourceRoot, tooling } from './private-preview/runtime.mjs';
 import fs from 'node:fs/promises';
+import { publishVideo } from './boligenergi-video.mjs';
 import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -53,8 +54,12 @@ let copied = 0;
 for (const filename of tracked) {
   // Copy the existing public website and its Functions, never docs, sources or local files.
   const server = filename.startsWith('functions/');
-  const web = !filename.includes('/') && (filename.endsWith('.html') || ['_headers', '_redirects'].includes(filename)) || /^(assets|css|js|madplan)\//.test(filename);
+  const web = !filename.includes('/') && (filename.endsWith('.html') || ['_headers', '_redirects'].includes(filename)) || /^(assets|boligenergi|css|js|madplan)\//.test(filename);
   if (!server && !web) continue;
+  if (filename === 'boligenergi/videos/Boligenergi.dk_.mp4') {
+    await publishVideo(path.join(repo, filename), output);
+    continue;
+  }
   const dest = path.join(server ? output : publicDir, filename);
   await fs.mkdir(path.dirname(dest), { recursive: true });
   await fs.copyFile(path.join(repo, filename), dest);
