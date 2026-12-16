@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="same-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#9b3319">
+<title>Prisforespørgsel · Boligenergi</title>
+<link rel="icon" type="image/svg+xml" href="/nyboligenergi/mark.svg?v=red">
+<link rel="stylesheet" href="/nyboligenergi/design.css?v=quote">
+<link rel="stylesheet" href="/nyboligenergi/forespoergsel/owner.css">
+<script defer src="/nyboligenergi/forespoergsel/owner.js"></script>
+</head>
+<body>
+<main>
+<h1 class="brand"><img alt="" src="/nyboligenergi/mark.svg" width="36" height="36">Boligenergi</h1>
+<section id="unlock">
+<h2>Åbn prisforespørgslen</h2>
+<p>Vælg din personlige nøglefil. Nøglen bruges kun i denne browser og sendes ikke til Wutborg.</p>
+<label class="btn" for="key">Vælg nøglefil<input id="key" type="file" accept=".txt,.json"></label>
+</section>
+<p role="status" id="status"></p>
+<section hidden id="details">
+<h2 id="customer"></h2>
+<dl></dl>
+<button type="button" class="btn" id="lock">Lås oplysningerne</button>
+</section>
+</main></body></html>

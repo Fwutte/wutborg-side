@@ -160,27 +160,84 @@ if (town) {
 
 const estimate = select("#estimate");
 if (estimate) {
-  const rates = {50:700,100:800,150:890,200:970};
-  const amount = new Intl.NumberFormat("da-DK",{maximumFractionDigits:2});
+  const panel = select("#request-panel");
+  const result = select("#quote-result");
+  const send = estimate.querySelector('[type="submit"]');
+  const status = estimate.querySelector(".request-status");
+  const fields = [...estimate.querySelectorAll(".project-fields, .contact-fields")];
+  const amount = new Intl.NumberFormat("da-DK", { maximumFractionDigits: 2 });
   const price = total => amount.format(total) + " kr.";
-  const summary = select(".estimate");
-  const update = () => {
-    const rate = rates[estimate.elements.mm.value];
-    const area = select("#area").valueAsNumber;
-    const total = area*rate;
-    const valid = estimate.checkValidity() && Number.isFinite(total*1.25);
-    select(".estimate output").textContent = valid ? price(total) : "Angiv et areal";
-    select(".breakdown span").textContent = valid ? amount.format(area)+" m²" : "–";
-    select(".breakdown span+span").textContent = price(rate)+" / m²";
-    select(".vat strong").textContent = valid ? price(total*1.25) : "–";
-  };
-  estimate.addEventListener("input", update);
-  estimate.addEventListener("submit", event => {
+  const name = select("#full-name");
+  const email = select("#customer-email");
+  const phone = select("#customer-phone");
+
+  function validate() {
+    name.setCustomValidity(name.value.trim().length < 2 || !/\p{L}/u.test(name.value)
+      ? "Skriv dit navn." : "");
+    email.setCustomValidity(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value)
+      ? "" : "Skriv en gyldig e-mailadresse.");
+    phone.setCustomValidity(/^\+?\d{8,15}$/.test(phone.value.replace(/[\s().-]/g, ""))
+      ? "" : "Skriv et telefonnummer med mindst otte cifre.");
+  }
+
+  function edit() {
+    result.hidden = true;
+    panel.hidden = false;
+    send.disabled = false;
+    status.textContent = "";
+  }
+  const pending = select("#pending");
+  fetch("/nyboligenergi.dk/prisforespoergsel", {
+    method:"POST", headers:{"Content-Type":"application/json"}, credentials:"omit",
+    body:JSON.stringify({mode:"status"}), redirect:"error", signal:AbortSignal.timeout(10000)
+  }).then(response => response.ok && response.json()).then(data => {
+    if (data.ready === true) {
+      pending.hidden = true;
+      edit();
+    }
+  }).catch(() => { /* Keep the telephone option visible. */ });
+  estimate.addEventListener("input", () => { if (pending.hidden) { edit(); validate(); } });
+  select("#edit-request").addEventListener("click", () => { edit(); select("#area").focus(); });
+  estimate.addEventListener("submit", async event => {
     event.preventDefault();
-    update();
-    summary.classList.add("flash");
-    setTimeout(() => summary.classList.remove("flash"), 800);
-    summary.scrollIntoView({block:"nearest"});
+    if (send.disabled) return;
+    validate();
+    if (!estimate.reportValidity()) return;
+    const data = Object.fromEntries(new FormData(estimate));
+    send.disabled = true;
+    fields.forEach(field => field.disabled = true);
+    status.textContent = "Sender din forespørgsel …";
+    try {
+      const response = await fetch("/nyboligenergi.dk/prisforespoergsel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "omit",
+        redirect: "error",
+        body: JSON.stringify(data),
+        signal: AbortSignal.timeout(22000)
+      });
+      if (!response.ok) {
+        if (response.status === 429) status.textContent = "Der er sendt flere forespørgsler på kort tid. Prøv igen senere, eller ring på 40 93 53 00.";
+        else if (response.status === 400) status.textContent = "Kontrollér dine oplysninger og prøv igen.";
+        else throw new Error();
+        return;
+      }
+      const quote = await response.json();
+      if (![quote.total, quote.area, quote.rate, quote.gross].every(Number.isFinite)) throw new Error();
+      select(".estimate output").textContent = price(quote.total);
+      select(".breakdown span").textContent = amount.format(quote.area) + " m²";
+      select(".breakdown span+span").textContent = price(quote.rate) + " / m²";
+      select(".vat strong").textContent = price(quote.gross);
+      status.textContent = "";
+      panel.hidden = true;
+      result.hidden = false;
+      result.focus({preventScroll:true});
+      result.scrollIntoView({block:"nearest"});
+    } catch {
+      status.textContent = "Vi kunne ikke bekræfte din forespørgsel. Prøv igen om lidt, eller ring til os på 40 93 53 00.";
+    } finally {
+      fields.forEach(field => field.disabled = false);
+      send.disabled = !result.hidden;
+    }
   });
-  update();
 }

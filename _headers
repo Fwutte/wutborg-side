@@ -6,3 +6,15 @@
 
 /madplan/sw.js
   Cache-Control: no-cache, no-store, must-revalidate
+
+/nyboligenergi.dk/forespoergsel/*
+  X-Frame-Options: DENY
+  Referrer-Policy: same-origin
+  Cache-Control: private, no-store
+  X-Robots-Tag: noindex, nofollow
+
+/nyboligenergi/forespoergsel/*
+  X-Frame-Options: DENY
+  Referrer-Policy: same-origin
+  Cache-Control: private, no-store
+  X-Robots-Tag: noindex, nofollow

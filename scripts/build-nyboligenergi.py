@@ -103,6 +103,7 @@ def save(slug,body):
     folder=(root/'nyboligenergi.dk'/slug) if slug else out
     folder.mkdir(parents=True,exist_ok=True)
     name=pages[slug][1]+' · Boligenergi' if slug else 'Boligenergi · Isolering og energirenovering i hele Danmark'
+    connect = "'self'" if slug=='prisberegner' else "'none'"
     doc=f'''<!doctype html>
 <html lang="da">
 <head>
@@ -110,12 +111,12 @@ def save(slug,body):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#9b3319">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src {connect}; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'">
 <title>{name}</title>
 <link rel="icon" type="image/svg+xml" href="/nyboligenergi/mark.svg?v=red">
 <link rel="preload" href="/nyboligenergi/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/nyboligenergi/design.css?v=red">
-<script src="/nyboligenergi/site.js" defer></script>
+<link rel="stylesheet" href="/nyboligenergi/design.css?v=quote">
+<script src="/nyboligenergi/site.js?v=quote" defer></script>
 </head>
 <body class="{slug or 'home'}">{header(slug)}
 <main id="indhold">{body}</main>
@@ -281,25 +282,49 @@ def homebody():
 <p>{txt(home.xpath('.//div[@class="wd-card"]')[-1].find('.//p'))}</p>{link("kontakt","Kontakt os")}</div></div>'''+call()
 
 def calculator():
-    return f'''<section id="beregner" class="wrap quote">
-<form id="estimate">
-<h2>Hvad koster facadeisolering?</h2>
+    return f'''<section id="beregner" class="wrap">
+<form id="estimate" method="post" class="quote">
+<fieldset class="project-fields">
+<legend>Hvad koster facadeisolering?</legend>
 <p>Vælg isoleringstykkelse og slutpuds. Indtast det antal kvadratmeter, der skal isoleres, uden vinduer og døre.</p>
 <fieldset><legend>Facadeisolering</legend><div class="thickness">
-{''.join(f'<label><input type="radio" name="mm" value="{mm}" {"checked" if mm==100 else ""}><span>{mm} mm</span></label>' for mm in [50,100,150,200])}
+{''.join(f'<label><input type="radio" name="mm" value="{mm}" {"checked" if mm==100 else ""} required><span>{mm} mm</span></label>' for mm in [50,100,150,200])}
 </div></fieldset>
 <label for="finish">Slutpuds</label>
-<select id="finish"><option>1,5 mm. indfarvet silikone slutpuds</option><option>Indfarvet glatpuds</option></select><small>Vælg mellem 285 farver</small>
+<select id="finish" name="finish" required><option value="silikone">1,5 mm. indfarvet silikone slutpuds</option><option value="glat">Indfarvet glatpuds</option></select><small>Vælg mellem 285 farver</small>
 <label for="area">Antal kvadratmeter</label>
-<div class="meters"><input id="area" type="number" step="0.01" min="0.01" value="100" required inputmode="decimal"><span>m²</span></div>
-<button class="btn" type="submit">Beregn pris{icon("arrow")}</button>
-</form>
-<div class="estimate">{tag('Prisoverslag')}<h2>Din pris ekskl. moms</h2>
-<output form="estimate" aria-live="polite">80.000 kr.</output>
-<div class="breakdown"><span>100 m²</span><span>800 kr. / m²</span></div>
-<div class="vat"><span>Inkl. 25 % moms</span><strong>100.000 kr.</strong></div>
-<p>Prisen er vejledende og ekskl. moms. Beregningen sker på din enhed. Vi modtager ingen oplysninger.</p>
-{link('kontakt','Få et tilbud','btn inverse','diagonal')}</div></section>'''
+<div class="meters"><input id="area" name="area" type="number" step="0.01" min="0.01" max="100000" value="100" required inputmode="decimal"><span>m²</span></div>
+</fieldset>
+<div class="estimate">
+<div id="pending" role="status">{tag('Prisoverslag')}<h2>Få en pris på din facade</h2>
+<p>Prisberegneren er midlertidigt lukket. Ring til os, så hjælper vi dig med et overslag.</p>
+<a class="btn inverse" href="{phone}">Ring 40 93 53 00{icon("arrow")}</a></div>
+<div id="request-panel" hidden>
+{tag('Prisoverslag')}
+<fieldset class="contact-fields"><legend>Dine kontaktoplysninger</legend>
+<label for="full-name">Navn</label>
+<input id="full-name" name="fullName" autocomplete="name" required minlength="2" maxlength="100">
+<label for="customer-email">E-mail</label>
+<input id="customer-email" name="email" type="email" autocomplete="email" required maxlength="200">
+<label for="customer-phone">Telefonnummer</label>
+<input id="customer-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required maxlength="24">
+<div hidden><label for="company-site">Hjemmeside</label><input id="company-site" name="website" autocomplete="off" tabindex="-1"></div>
+</fieldset>
+<p>Du får et vejledende prisoverslag her på siden. Boligenergi modtager dine kontaktoplysninger og din beregning, så vi kan følge op på din forespørgsel. <a href="{href('privatliv')}" target="_blank" rel="noopener">Læs om persondata</a>.</p>
+<button class="btn inverse" type="submit" disabled><span>Vis min pris</span>{icon("arrow")}</button>
+<div class="request-status" role="status" aria-live="polite"></div>
+<noscript>Slå JavaScript til for at bruge beregneren, eller ring på 40 93 53 00.</noscript>
+</div>
+<section id="quote-result" hidden tabindex="-1" aria-labelledby="price-title">
+{tag('Prisoverslag')}<h2 id="price-title">Din pris ekskl. moms</h2>
+<output></output>
+<div class="breakdown"><span></span><span></span></div>
+<div class="vat"><span>Inkl. 25 % moms</span><strong></strong></div>
+<p>Tak for din forespørgsel. Prisen er vejledende. Kontakt os, hvis du ønsker et konkret tilbud.</p>
+<button type="button" class="btn inverse" id="edit-request">Ret beregning{icon("back")}</button>
+</section>
+</div></form></section>'''
+
 def cases(d):
     groups={}
     top=''
@@ -359,6 +384,13 @@ def subpage(slug):
     d=page(slug)
     label=pages[slug][1]
     if slug=='privatliv':
+        paragraph=d.xpath('.//p[contains(., "Prisberegneren sender ingen oplysninger")]')[0]
+        paragraph.getparent().replace(paragraph,html.fromstring('''<div>
+<p><strong>Prisberegneren på Wutborg</strong></p>
+<p>Når du vælger »Vis min pris«, sender vi dit navn, din e-mailadresse, dit telefonnummer og oplysningerne om din facade og dit prisoverslag til Boligenergis administrator. Vi bruger oplysningerne til at behandle din forespørgsel og kontakte dig om opgaven.</p>
+<p>Wutborg gemmer forespørgslen krypteret hos Cloudflare. Administratoren kan åbne den med sin personlige nøgle i 30 dage. Udløbne forespørgsler slettes ved næste prisforespørgsel. FormSubmit sender et link på mail og modtager ingen af dine indtastede oplysninger. Vi begrænser misbrug med en pseudonymiseret tæller pr. IP-adresse i intervaller på ti minutter.</p>
+<p>Du kan kontakte Boligenergi på <a href="mailto:boligenergi@mail.dk">boligenergi@mail.dk</a>, hvis du har spørgsmål om dine oplysninger.</p>
+<p>Boligenergi bruger ikke analyse- eller markedsføringscookies på Wutborg. Nedenfor kan du læse virksomhedens politik for den oprindelige hjemmeside. Afsnit om bl.a. Google Analytics, køb og de oprindelige kontaktformularer gælder ikke denne version på Wutborg.</p></div>'''))
         title=d.find('.//h2')
         title.drop_tree()
         return f'<div class="wrap privacy">{tag("Boligenergi")}<h1>Information om sidens cookies og persondatapolitik</h1></div>'+article(slug,d)

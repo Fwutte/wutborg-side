@@ -136,7 +136,7 @@ details .i-plus { margin-left:auto; transition:transform var(--speed) }
 details[open] .i-plus { transform:rotate(45deg) }
 .service[open] summary { padding-bottom:14px }
 .service>div { margin:0 6% 27px 43px }
-.service p,.project p,.intro p,.price-head p,.quote form p { color:var(--muted); line-height:1.65; text-wrap:pretty }
+.service p,.project p,.intro p,.price-head p,.project-fields p { color:var(--muted); line-height:1.65; text-wrap:pretty }
 .service .line { margin-top:18px }
 .service summary:hover, .more summary:hover { color:var(--brand-red) }
 .split { display:grid; grid-template-columns:1fr 1fr; gap:clamp(40px,7vw,125px); align-items:center }
@@ -247,11 +247,11 @@ figcaption { font-size:14px; margin-top:7px; color:var(--muted) }
 
 /* Estimator */
 .quote { display:grid; grid-template-columns:1.15fr 1fr; gap:7vw; align-items:start; padding-block:56px var(--space); border-bottom:1px solid var(--rule) }
-.quote h2 { font-size:clamp(29px,2.4vw,47px) }
-.quote form p { margin:18px 0 }
+.project-fields>legend { padding:0; line-height:1.13; letter-spacing:-.03em }
+.project-fields p { margin:18px 0 }
 .quote label,legend,.case-top label { font-size:16px; font-weight:620; display:block; padding:0 }
 fieldset { min-width:0 }
-.quote form>label,fieldset { margin-top:23px }
+.project-fields>label,.project-fields>fieldset { margin-top:23px }
 .thickness { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:9px }
 .thickness label { cursor:pointer; position:relative }
 .thickness span { display:block; padding:12px 0; border:1px solid #c6b8b2; border-radius:var(--round); text-align:center; font-weight:540 }
@@ -268,7 +268,21 @@ select,.meters { width:100%; min-width:0; display:block; background:white; borde
 .estimate output { display:block; font-size:clamp(38px,4.2vw,80px); font-weight:560; line-height:1.1; margin:15px 0 34px; letter-spacing:-.045em; overflow-wrap:anywhere }
 .estimate p { font-size:15px; color:#ffede5; margin:20px 0 28px }
 .breakdown,.vat { display:flex; justify-content:space-between; border-bottom:1px solid #ffffff44; padding:14px 0; font-size:16px; flex-wrap:wrap }
-.estimate.flash output { color:#ffe2d9 }
+#estimate { margin-top:0 }
+.estimate { padding:clamp(26px,3vw,54px) }
+.estimate .tag { margin-bottom:16px }
+.contact-fields legend { font-size:clamp(24px,2.1vw,36px); letter-spacing:-.03em; line-height:1.2 }
+.contact-fields label { margin:16px 0 6px; font-size:15px; font-weight:550 }
+.contact-fields input { display:block; width:100%; min-width:0; border:0; border-radius:var(--round); padding:11px 14px; background:white; color:var(--ink); font-size:16px }
+.contact-fields input:focus-visible { outline-offset:3px }
+.contact-fields input:user-invalid { box-shadow:inset 0 0 0 3px var(--terracotta) }
+.estimate a { text-decoration:underline; text-underline-offset:3px }
+.estimate button { margin:0 }
+.estimate button:disabled { opacity:.7; cursor:wait; transform:none }
+.estimate .request-status:not(:empty) { margin-top:18px; font-size:16px; font-weight:580 }
+#quote-result { scroll-margin-block:50px }
+#quote-result:focus { outline:none }
+#estimate .project-fields>legend { font-size:clamp(29px,2.4vw,47px) }
 /* Closing */
 .call { background:var(--brand-red); color:#fff; overflow:hidden }
 .call>.wrap { padding-block:clamp(62px,7vw,138px); position:relative }
@@ -333,7 +347,7 @@ footer .brand { color:white }
   .write { grid-column:1/-1 }
   .write a { font-size:25px }
   .quote { gap:4vw; grid-template-columns:1fr 1fr }
-  .quote form,.case-top>* { min-width:0 }
+  .quote,.case-top>* { min-width:0 }
   .quote label { font-size:14px }
   .case .gallery:has(>figure:nth-child(5)) { grid-template-columns:repeat(2,minmax(0,1fr)) }
 }
