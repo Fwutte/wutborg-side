@@ -27,7 +27,7 @@ const mail=[];
 let accepted=true;
 globalThis.fetch=async (url,options)=>{
   mail.push({url,options});
-  return Response.json({success:accepted?"true":"false"});
+  return Response.json({success:accepted});
 };
 async function submit(data,extra={},status=200) {
   const request=new Request(origin+"/nyboligenergi.dk/prisforespoergsel", {
@@ -51,21 +51,32 @@ async function decrypt(packet,id,privateJwk=owner) {
 }
 function readId(){
   const {url,options}=mail.at(-1);
-  assert.equal(url,"https://formsubmit.co/ajax/admin@example.com");
+  assert.equal(url,"https://api.web3forms.com/submit");
   assert.equal(options.redirect,"manual");
-  const link=new URL(JSON.parse(options.body).Link);
+  const fields=JSON.parse(options.body);
+  assert.deepEqual(Object.keys(fields).sort(),["access_key","from_name","message","subject"]);
+  assert.equal(fields.access_key,accessKey);
+  const link=new URL(fields.message.split("\n").at(-1));
   assert.equal(link.origin+link.pathname,origin+"/nyboligenergi.dk/forespoergsel/");
   return link.hash.slice(1);
 }
+const accessKey=crypto.randomUUID();
 const lead={fullName:"Prøve Eksemplar",email:"sample@example.org",phone:"+45 00000000",area:"100.25",mm:"150",finish:"glat"};
 assert.equal((await submit({mode:"status"})).ready,false);
 await submit(lead,{},503);
 await submit({mode:"test"},{},403);
-await submit({mode:"resend",receipt:"invalid"},{},403);
+await submit({mode:"setup",accessKey,receipt:"invalid"},{},403);
 assert.equal(mail.length,0);
 const {challenge}=await decrypt(await submit({mode:"challenge"}),"test");
-assert.equal((await submit({mode:"resend",receipt:challenge})).delivery,"accepted");
-assert.equal((await submit({mode:"test"},{"X-Quote-Setup":admin})).delivery,"accepted");
+const setup={mode:"setup",receipt:challenge,accessKey};
+assert.equal((await submit({...setup,accessKey:"bad"})).delivery,"check-key");
+assert.equal((await submit(setup)).delivery,"accepted");
+const oldId=readId();
+const previous=await decrypt(await submit({mode:"read",id:oldId}),oldId);
+assert.equal((await submit(setup)).delivery,"accepted");
+assert.ok(!db.prepare("SELECT wrapped FROM be_quote_web3forms").get().wrapped.includes(accessKey));
+await submit({mode:"confirm",id:oldId,receipt:previous.receipt},{},409);
+await submit(lead,{},503);
 const id=readId();
 const packet=await submit({mode:"read",id});
 const wrong=generateKeyPairSync("ec",{namedCurve:"prime256v1"}).privateKey.export({format:"jwk"});
@@ -75,6 +86,8 @@ const test=await decrypt(packet,id);
 await submit({mode:"confirm",id,receipt:"forged"},{},403);
 await submit({mode:"confirm",id,receipt:test.receipt});
 assert.equal((await submit({mode:"status"})).ready,true);
+await submit(setup,{},403);
+await submit({...lead,accessKey:crypto.randomUUID()},{},403);
 await submit(lead,{Origin:"https://example.net"},403);
 for(const field of Object.keys(lead)) await submit({...lead,[field]:""},{},400);
 await submit({...lead,website:"bot"},{},400);
@@ -95,19 +108,20 @@ for(let n=0;n<3;n++) await submit(lead,{},502);
 await submit(lead,{},429);
 db.exec("UPDATE be_quote_messages SET expires=0");
 await submit({mode:"read",id:leadId},{},404);
+db.exec("DELETE FROM be_quote_web3forms;DELETE FROM be_quote_limits");
 for(const failure of [504,524,"TimeoutError","AbortError"]) {
   globalThis.fetch=async ()=>{
     if(typeof failure==="number") return new Response("",{status:failure});
     throw new DOMException("Test timeout",failure);
   };
-  assert.equal((await submit({mode:"test"},{"X-Quote-Setup":admin})).delivery,"timeout");
+  assert.equal((await submit(setup)).delivery,"timeout");
 }
 let attempts=0;
 globalThis.fetch=async ()=>{
   attempts++;
   return Response.json({success:false},{status:429,headers:{"Retry-After":"120"}});
 };
-const limited=await submit({mode:"test"},{"X-Quote-Setup":admin});
+const limited=await submit(setup);
 assert.equal(limited.delivery,"limited");
 assert.ok(limited.retry>Math.floor(Date.now()/1000)+115);
 assert.deepEqual(await submit({mode:"status"}),{ready:false,retry:limited.retry});

@@ -12,13 +12,18 @@ const number = new Intl.NumberFormat("da-DK",{maximumFractionDigits:2});
 const money = v => number.format(v)+" kr.";
 const algo = {name:"ECDH",namedCurve:"P-256"};
 
-async function api(mode, receipt) {
+const setup = document.querySelector("#setup");
+const access = document.querySelector("#access");
+const send = document.querySelector("#send-test");
+const fileLabel = document.querySelector("#file-label");
+
+async function api(mode, receipt, accessKey) {
   const result = await fetch("/nyboligenergi.dk/prisforespoergsel", {
     method:"POST", headers:{"Content-Type":"application/json"}, credentials:"omit",
-    body:JSON.stringify({mode,id,receipt}), redirect:"error", signal:AbortSignal.timeout(mode==="resend" ? 70000 : 15000)
+    body:JSON.stringify({mode,id,receipt,accessKey}), redirect:"error", signal:AbortSignal.timeout(mode==="setup" ? 70000 : 15000)
   });
-  if (mode==="resend" && result.status===429) return {delivery:"too-many"};
-  if (mode==="resend" && result.status===503) {
+  if (mode==="setup" && result.status===429) return {delivery:"too-many"};
+  if (mode==="setup" && result.status===503) {
     const status=await api("status");
     if (status.retry) return status;
   }
@@ -42,6 +47,8 @@ function lock() {
   customer.textContent="";
   statusLine.textContent="";
   keyInput.value="";
+  access.value="";
+  fileLabel.textContent="Vælg nøglefil";
   details.hidden=true;
   unlock.hidden=false;
 }
@@ -62,18 +69,37 @@ function display(data) {
 }
 if (id==="test") {
   unlock.querySelector("h2").textContent="Aktivér prisberegneren";
-  unlock.querySelector("p").textContent="Vælg din nøglefil for at sende en testmail. Hvis du først får en aktiveringsmail fra FormSubmit, skal du klikke på »Activate Form« og derefter vælge nøglefilen her igen. Filen bliver i din browser.";
+  unlock.querySelector("p").textContent="Når du modtager testen på din administratoradresse, skal du åbne linket i mailen og vælge din nøglefil igen.";
+  setup.hidden=false;
+  send.hidden=false;
 } else if (!/^[0-9a-f-]{36}$/.test(id)) {
   unlock.hidden=true;
   statusLine.textContent="Brug hele linket i mailen, også delen efter #.";
 }
 let revision=0;
 function limited(retry) {
-  statusLine.textContent="FormSubmit har midlertidigt begrænset afsendelsen. Vælg nøglefilen igen efter "+new Date(retry*1000).toLocaleString("da-DK",{timeZone:"Europe/Copenhagen"})+" dansk tid.";
+  statusLine.textContent="Web3Forms har midlertidigt begrænset afsendelsen. Send en ny test efter "+new Date(retry*1000).toLocaleString("da-DK",{timeZone:"Europe/Copenhagen"})+" dansk tid.";
 }
-keyInput.addEventListener("change",async()=>{
+keyInput.addEventListener("change",()=>{
+  if (id!=="test") return openRequest();
+  fileLabel.textContent=keyInput.files.length ? "Fil valgt · Skift fil" : "Vælg nøglefil";
+  statusLine.textContent="";
+});
+send.addEventListener("click",openRequest);
+async function openRequest(){
   const file=keyInput.files[0];
-  if (!file) return;
+  const accessKey=id==="test" ? access.value.trim() : undefined;
+  if (id==="test" && !/^[a-zA-Z0-9_-]{16,160}$/.test(accessKey)) {
+    statusLine.textContent="Indsæt formularens Access Key fra Web3Forms i det første felt.";
+    access.focus();
+    return;
+  }
+  if (!file) {
+    statusLine.textContent="Vælg først din personlige nøglefil.";
+    return;
+  }
+  access.disabled=true;
+  send.disabled=true;
   const session=++revision;
   keyInput.disabled=true;
   statusLine.textContent=id==="test" ? "Kontrollerer din nøgle …" : "Åbner …";
@@ -90,6 +116,7 @@ keyInput.addEventListener("change",async()=>{
     }
     const packet=await api(id==="test" ? "challenge" : "read");
     error="Nøglen passer ikke til denne forespørgsel. Vælg din originale nøglefil.";
+    if (session!==revision) return;
     if(file.size>2048) throw new Error();
     const privateKey=await crypto.subtle.importKey("jwk",JSON.parse(await file.text()),algo,false,["deriveKey"]);
     const publicKey=await crypto.subtle.importKey("raw",decode(packet.ephemeral),algo,false,[]);
@@ -99,26 +126,27 @@ keyInput.addEventListener("change",async()=>{
     const data=JSON.parse(new TextDecoder().decode(decrypted));
     if (session!==revision) return;
     if (id==="test") {
-      statusLine.textContent="Nøglen er godkendt. Venter på svar fra FormSubmit. Det kan tage op til et minut.";
-      error="Nøglen er godkendt. Forbindelsen til Wutborg blev afbrudt. Se efter mailen i din indbakke og i uønsket mail, før du sender en ny test.";
-      const {delivery,retry}=await api("resend",data.challenge);
+      statusLine.textContent="Din nøglefil virker. Venter på svar fra Web3Forms …";
+      error="Wutborg kunne ikke bekræfte afsendelsen. Kontrollér forbindelsen, og prøv igen.";
+      const {delivery,retry}=await api("setup",data.challenge,accessKey);
       if (session!==revision) return;
       if (retry) return limited(retry);
       if (delivery==="accepted") {
-        statusLine.textContent="FormSubmit har modtaget testen. Åbn linket i testmailen med din nøglefil for at starte prisberegneren.";
-      } else if (delivery==="activation") {
-        statusLine.textContent="Tjek indbakken og uønsket mail. Klik på aktiveringslinket fra FormSubmit, og vælg derefter filen igen.";
-      } else if (delivery==="timeout" || delivery==="unconfirmed") {
-        statusLine.textContent="Nøglen er godkendt. FormSubmit har ikke bekræftet afsendelsen. Tjek indbakken og uønsket mail. Hvis mailen mangler, er aktiveringen stadig afventende.";
+        statusLine.textContent="Web3Forms har modtaget testen. Åbn linket i den nyeste testmail på din administratoradresse, og vælg nøglefilen igen. Tjek også uønsket mail.";
+        access.value="";
+        keyInput.value="";
+        unlock.hidden=true;
+      } else if (delivery==="check-key") {
+        statusLine.textContent="Web3Forms afviste testen. Kontrollér din Access Key og formularens indstillinger hos Web3Forms.";
       } else if (delivery==="too-many") {
-        statusLine.textContent="Der er foretaget flere forsøg på kort tid. Vent ti minutter, før du sender en ny test.";
+        statusLine.textContent="Vent ti minutter, før du sender en ny test.";
       } else {
-        statusLine.textContent="Nøglen er godkendt. FormSubmit afviste afsendelsen. Prisberegneren er fortsat lukket.";
+        statusLine.textContent="Web3Forms kunne ikke bekræfte testen. Prisberegneren er stadig lukket. Prøv igen senere.";
       }
       return;
     }
     if(data.receipt) {
-      error="Nøglen virker, men aktiveringen kunne ikke bekræftes. Prøv igen.";
+      error="Testen kan ikke aktivere beregneren. Brug linket i den nyeste testmail fra Web3Forms.";
       if (!(await api("confirm",data.receipt)).ready) throw new Error();
       if (session!==revision) return;
       statusLine.textContent="Mail og nøgle er bekræftet. Prisberegneren er aktiv. Oplysningerne nedenfor er testdata.";
@@ -128,9 +156,11 @@ keyInput.addEventListener("change",async()=>{
     if(session===revision) statusLine.textContent=error;
   } finally {
     keyInput.disabled=false;
-    keyInput.value="";
+    send.disabled=false;
+    access.disabled=false;
+    if (id!=="test") keyInput.value="";
   }
-});
+}
 document.querySelector("#lock").onclick=lock;
 window.addEventListener("pagehide",()=>{revision++;lock();});
 window.addEventListener("hashchange",()=>location.reload());

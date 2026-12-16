@@ -388,7 +388,7 @@ def subpage(slug):
         paragraph.getparent().replace(paragraph,html.fromstring('''<div>
 <p><strong>Prisberegneren på Wutborg</strong></p>
 <p>Når du vælger »Vis min pris«, sender vi dit navn, din e-mailadresse, dit telefonnummer og oplysningerne om din facade og dit prisoverslag til Boligenergis administrator. Vi bruger oplysningerne til at behandle din forespørgsel og kontakte dig om opgaven.</p>
-<p>Wutborg gemmer forespørgslen krypteret hos Cloudflare. Administratoren kan åbne den med sin personlige nøgle i 30 dage. Udløbne forespørgsler slettes ved næste prisforespørgsel. FormSubmit sender et link på mail og modtager ingen af dine indtastede oplysninger. Vi begrænser misbrug med en pseudonymiseret tæller pr. IP-adresse i intervaller på ti minutter.</p>
+<p>Wutborg gemmer forespørgslen krypteret hos Cloudflare. Administratoren kan åbne den med sin personlige nøgle i 30 dage. Udløbne forespørgsler slettes ved næste prisforespørgsel. Web3Forms sender et link på mail og modtager ingen af dine indtastede oplysninger. Vi begrænser misbrug med en pseudonymiseret tæller pr. IP-adresse i intervaller på ti minutter.</p>
 <p>Du kan kontakte Boligenergi på <a href="mailto:boligenergi@mail.dk">boligenergi@mail.dk</a>, hvis du har spørgsmål om dine oplysninger.</p>
 <p>Boligenergi bruger ikke analyse- eller markedsføringscookies på Wutborg. Nedenfor kan du læse virksomhedens politik for den oprindelige hjemmeside. Afsnit om bl.a. Google Analytics, køb og de oprindelige kontaktformularer gælder ikke denne version på Wutborg.</p></div>'''))
         title=d.find('.//h2')

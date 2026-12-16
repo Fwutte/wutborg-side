@@ -4,9 +4,18 @@ h2 { font-size:clamp(29px,4vw,40px); margin:1.2em 0 .6em; overflow-wrap:anywhere
 p { margin:20px 0 }
 label { cursor:pointer; position:relative }
 label:focus-within { outline:3px solid var(--brand-red); outline-offset:4px }
-input { position:absolute; inset:0; width:100%; opacity:0; cursor:pointer }
+#key { position:absolute; inset:0; width:100%; opacity:0; cursor:pointer }
 #status { font-weight:600; color:var(--brand-red) }
 dl { margin-bottom:30px }
 dt { border-top:1px solid var(--rule); padding-top:10px; font-size:14px; color:var(--muted) }
 dd { margin:0 0 10px; font-weight:600; overflow-wrap:anywhere }
 dd a { text-decoration:underline }
+#setup label { display:block; font-weight:650; margin-top:1.6em }
+#setup p { font-size:16px; margin:6px 0 14px }
+#setup a { text-decoration:underline; text-underline-offset:3px; color:var(--brand-red) }
+#access { display:block; border:1px solid #aa9388; border-radius:var(--round); width:100%; padding:14px; font-size:16px; background:white }
+#setup:not([hidden]) + label { background:white; border:1px solid var(--brand-red); color:var(--brand-red); width:100% }
+#send-test { width:100%; margin-top:18px }
+#send-test:disabled { opacity:.65; cursor:wait }
+#status:empty { margin:0 }
+@media(max-width:480px) { body { padding:18px 4vw } main { padding:24px 20px } h2 { margin-top:24px } }

@@ -10,8 +10,8 @@
 <title>Prisforespørgsel · Boligenergi</title>
 <link rel="icon" type="image/svg+xml" href="/nyboligenergi/mark.svg?v=red">
 <link rel="stylesheet" href="/nyboligenergi/design.css?v=quote">
-<link rel="stylesheet" href="/nyboligenergi/forespoergsel/owner.css">
-<script defer src="/nyboligenergi/forespoergsel/owner.js?v=2"></script>
+<link rel="stylesheet" href="/nyboligenergi/forespoergsel/owner.css?v=3">
+<script defer src="/nyboligenergi/forespoergsel/owner.js?v=3"></script>
 </head>
 <body>
 <main>
@@ -19,7 +19,15 @@
 <section id="unlock">
 <h2>Åbn prisforespørgslen</h2>
 <p>Vælg din personlige nøglefil. Nøglen bruges kun i denne browser og sendes ikke til Wutborg.</p>
-<label class="btn" for="key">Vælg nøglefil<input id="key" type="file" accept=".txt,.json"></label>
+<div id="setup" hidden>
+<label for="access">1. Web3Forms Access Key</label>
+<p>Opret en gratis formular hos <a href="https://web3forms.com/" target="_blank" rel="noopener noreferrer">Web3Forms</a> med din administratoradresse. Kopiér formularens Access Key hertil.</p>
+<input id="access" type="password" maxlength="160" autocomplete="off" spellcheck="false" placeholder="Indsæt Access Key" required>
+<label for="key">2. Din personlige nøglefil</label>
+<p>Brug Boligenergi-noegle.txt. Filen bliver på din enhed.</p>
+</div>
+<label class="btn" for="key"><span id="file-label">Vælg nøglefil</span><input id="key" type="file" accept=".txt,.json"></label>
+<button id="send-test" type="button" class="btn" hidden>Send testmail</button>
 </section>
 <p role="status" id="status"></p>
 <section hidden id="details">

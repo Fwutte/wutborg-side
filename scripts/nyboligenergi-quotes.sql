@@ -12,3 +12,10 @@ CREATE TABLE IF NOT EXISTS be_quote_settings (
   id INTEGER PRIMARY KEY CHECK(id=1), ready INTEGER NOT NULL DEFAULT 0
 );
 INSERT OR IGNORE INTO be_quote_settings(id, ready) VALUES (1, 0);
+-- Only a verified Web3Forms test can activate the matching encrypted access key.
+CREATE TABLE IF NOT EXISTS be_quote_web3forms (
+  id INTEGER PRIMARY KEY CHECK(id=1),
+  test_id TEXT NOT NULL,
+  wrapped TEXT NOT NULL,
+  confirmed INTEGER NOT NULL DEFAULT 0
+);

@@ -60,36 +60,43 @@ async function reserve(db, secret, ip, now) {
   return results[2].meta.changes===1;
 }
 
-// Exact allowlist of fields. Never pass customer values or caller headers to the mail provider.
-async function notify(to, id, test, db) {
+// The Web3Forms access key is encrypted separately from the owner's messages.
+async function providerKey(admin, testId, input, decrypt=false) {
+  const decode = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const secret = decode(await sign(admin,"web3forms:encryption:v1"));
+  const key = await crypto.subtle.importKey("raw",secret,"AES-GCM",false,["encrypt","decrypt"]);
+  const packet = decrypt ? JSON.parse(input) : null;
+  const iv = decrypt ? decode(packet.iv) : crypto.getRandomValues(new Uint8Array(12));
+  const algo = {name:"AES-GCM",iv,additionalData:encoder.encode(testId)};
+  if (decrypt) return new TextDecoder().decode(await crypto.subtle.decrypt(algo,key,decode(packet.body)));
+  const body = await crypto.subtle.encrypt(algo,key,encoder.encode(input));
+  return JSON.stringify({iv:encode(iv),body:encode(body)});
+}
+
+// Explicit fields only. No contact data, quote values or browser headers.
+async function notify(accessKey, id, test, db) {
   const subject = test ? "Test af prisberegner – Boligenergi" : "Ny prisforespørgsel – Boligenergi";
-  const link = inbox + "#" + id;
-  const fields = {
-    _subject:subject, _captcha:"false", _template:"table", _url:formUrl,
-    Besked: test ? "Test med fiktive data. Åbn linket med din personlige nøgle for at bekræfte modtagelsen." :
-      "Der er kommet en ny forespørgsel om facadeisolering. Åbn linket på Wutborg med din personlige nøgle inden 30 dage.",
-    Link:link
-  };
-  const response = await fetch("https://formsubmit.co/ajax/"+to, {
+  const instructions = test
+    ? "Test med fiktive data. Åbn linket med din personlige nøglefil for at aktivere prisberegneren."
+    : "Der er kommet en ny forespørgsel om facadeisolering. Åbn linket på Wutborg med din personlige nøglefil inden 30 dage.";
+  const response = await fetch("https://api.web3forms.com/submit", {
     method:"POST", redirect:"manual", signal:AbortSignal.timeout(55000),
     headers:{"Content-Type":"application/json","Accept":"application/json","Origin":origin,"Referer":formUrl},
-    body:JSON.stringify(fields)
+    body:JSON.stringify({access_key:accessKey, from_name:"Boligenergi", subject, message:instructions+"\n\n"+inbox+"#"+id})
   });
-  if(response.status>=300 && response.status<400) return "redirect-"+response.status;
   const result = await response.json().catch(()=>null);
   if ([408,504,524].includes(response.status)) return "timeout";
   if (response.status===429) {
-    const now = Math.floor(Date.now()/1000);
-    const retry = response.headers.get("Retry-After") || "";
-    const delay = /^\d+$/.test(retry) ? Number(retry) : Math.ceil(Date.parse(retry)/1000)-now;
-    const daily = /per day|daily|24 hours/i.test(result?.message || "");
-    const until = now + (Number.isSafeInteger(delay) && delay>0 ? delay : daily ? 86400 : 600);
-    await db.prepare("INSERT INTO be_quote_limits (bucket, attempts, expires) VALUES ('provider',1,?) ON CONFLICT(bucket) DO UPDATE SET expires=max(expires,excluded.expires)").bind(until).run();
+    const now=Math.floor(Date.now()/1000);
+    const retry=response.headers.get("Retry-After") || "";
+    const delay=/^\d+$/.test(retry) ? Number(retry) : Math.ceil(Date.parse(retry)/1000)-now;
+    const until=now+(Number.isSafeInteger(delay) && delay>0 ? delay : 600);
+    await db.prepare("INSERT INTO be_quote_limits (bucket, attempts, expires) VALUES ('web3forms',1,?) ON CONFLICT(bucket) DO UPDATE SET expires=max(expires,excluded.expires)").bind(until).run();
     return "limited";
   }
-  if (/activat|confirm your email|verify your email/i.test(result?.message || "")) return "activation";
-  if (response.ok && (result?.success===true || result?.success==="true")) return "accepted";
-  return (result ? "rejected-" : "failed-")+response.status;
+  if (response.ok && result?.success===true) return "accepted";
+  if ([400,401,403,422].includes(response.status)) return "check-key";
+  return "failed";
 }
 
 async function handle({request, env}) {
@@ -104,38 +111,39 @@ async function handle({request, env}) {
   let data;
   try { data=JSON.parse(body); } catch { return reply({},400); }
   if (!env.BOLIGENERGI_QUOTE || !db) return reply({},503);
-  const {to, pub, admin} = JSON.parse(env.BOLIGENERGI_QUOTE);
-  if (!to || !pub || !admin) return reply({},503);
+  const {pub, admin} = JSON.parse(env.BOLIGENERGI_QUOTE);
+  if (!pub || !admin) return reply({},503);
 
   if (data?.mode==="read" || data?.mode==="confirm") {
     if (!/^[0-9a-f-]{36}$/.test(data.id)) return reply({},400);
     const row = await db.prepare("SELECT payload FROM be_quote_messages WHERE id=? AND expires>?").bind(data.id,now).first();
     if (!row) return reply({},404);
     if (data.mode==="read") return reply(JSON.parse(row.payload));
-    // The test receipt is only available after decrypting the synthetic test.
-    if (data.receipt!==await sign(admin,"test:"+data.id)) return reply({},403);
-    await db.prepare("UPDATE be_quote_settings SET ready=1 WHERE id=1").run();
+    // Only the most recent successfully sent Web3Forms test can activate its own key.
+    if (data.receipt!==await sign(admin,"web3forms:test:"+data.id)) return reply({},403);
+    const result=await db.prepare("UPDATE be_quote_web3forms SET confirmed=1 WHERE id=1 AND test_id=?").bind(data.id).run();
+    if (result.meta.changes!==1) return reply({},409);
     return reply({ready:true});
   }
-  const settings=await db.prepare("SELECT ready, (SELECT expires FROM be_quote_limits WHERE bucket='provider') AS retry FROM be_quote_settings WHERE id=1").first();
-  const ready=settings?.ready===1;
-  const retry=settings?.retry>now ? settings.retry : 0;
+  const settings=await db.prepare("SELECT confirmed,test_id,wrapped FROM be_quote_web3forms WHERE id=1").first();
+  const ready=settings?.confirmed===1;
+  const limit=await db.prepare("SELECT expires FROM be_quote_limits WHERE bucket='web3forms'").first();
+  const retry=limit?.expires>now ? limit.expires : 0;
   if (data?.mode==="status") return reply({ready:ready && !retry,retry});
-  if (retry) return data?.mode==="test" && request.headers.get("X-Quote-Setup")===admin
-     ? reply({delivery:"limited",retry}) : reply({},503);
-  // An owner can request the test again after clicking FormSubmit's activation link.
-  // Only the private key can recover this short-lived challenge. Bind to the setup view.
+  if (retry) return reply({},503);
   const minute=Math.floor(now/60);
   if (!ready && data?.mode==="challenge") {
-    const challenge=await sign(admin,"resend:"+minute);
+    const challenge=await sign(admin,"web3forms:setup:"+minute);
     return reply(JSON.parse(await seal(pub,{challenge},"test")));
   }
-  let test = data?.mode==="test" && request.headers.get("X-Quote-Setup")===admin;
-  if (!ready && data?.mode==="resend" && typeof data.receipt==="string") {
-    test = data.receipt===await sign(admin,"resend:"+minute) || data.receipt===await sign(admin,"resend:"+(minute-1));
-    if (test && !await reserve(db,admin,"resend",now)) return reply({},429);
-  }
-  if (data?.mode && !test) return reply({},403);
+  const test=data?.mode==="setup";
+  if (test) {
+    if (ready || typeof data.receipt!=="string" ||
+        (data.receipt!==await sign(admin,"web3forms:setup:"+minute) &&
+         data.receipt!==await sign(admin,"web3forms:setup:"+(minute-1)))) return reply({},403);
+    if (typeof data.accessKey!=="string" || !/^[a-zA-Z0-9_-]{16,160}$/.test(data.accessKey)) return reply({delivery:"check-key"});
+    if (!await reserve(db,admin,"web3forms:setup",now)) return reply({},429);
+  } else if (data?.mode || data?.accessKey!==undefined) return reply({},403);
   const details=parse(test ? {
     fullName:"Test af prisberegner",email:"test@example.com",phone:"00000000",
     mm:"100",finish:"silikone",area:"100"
@@ -145,25 +153,32 @@ async function handle({request, env}) {
     if (!ready) return reply({},503);
     if (!await reserve(db,admin,request.headers.get("CF-Connecting-IP") || "unknown",now)) return reply({},429);
   }
+  const accessKey=test ? data.accessKey : await providerKey(admin,settings.test_id,settings.wrapped,true);
   const id=crypto.randomUUID();
   const message={...details,created:new Date().toISOString()};
-  if (test) message.receipt=await sign(admin,"test:"+id);
+  if (test) message.receipt=await sign(admin,"web3forms:test:"+id);
   const payload=await seal(pub,message,id);
   await db.prepare("INSERT INTO be_quote_messages (id,payload,expires) VALUES (?,?,?)").bind(id,payload,now+30*86400).run();
   let delivery;
-  try { delivery=await notify(to,id,test,db); } catch (error) {
+  try { delivery=await notify(accessKey,id,test,db); } catch (error) {
     delivery=["TimeoutError","AbortError"].includes(error.name) ? "timeout" : "unconfirmed";
   }
-  if (delivery==="limited") {
-    await db.prepare("DELETE FROM be_quote_messages WHERE id=?").bind(id).run();
-    if (test) {
-      const limit=await db.prepare("SELECT expires FROM be_quote_limits WHERE bucket='provider'").first();
-      return reply({delivery,retry:limit.expires});
+  if (delivery!=="accepted") {
+    if (test || !["timeout","unconfirmed"].includes(delivery)) {
+      await db.prepare("DELETE FROM be_quote_messages WHERE id=?").bind(id).run();
     }
-    return reply({},503);
+    if (!test) return reply({},delivery==="limited" ? 503 : 502);
+    if (delivery==="limited") {
+      const row=await db.prepare("SELECT expires FROM be_quote_limits WHERE bucket='web3forms'").first();
+      return reply({delivery,retry:row.expires});
+    }
+    return reply({delivery});
   }
-  if (test) return reply({delivery});
-  if (delivery!=="accepted") return reply({},502);
+  if (test) {
+    const wrapped=await providerKey(admin,id,accessKey);
+    const result=await db.prepare("INSERT INTO be_quote_web3forms (id,test_id,wrapped,confirmed) VALUES (1,?,?,0) ON CONFLICT(id) DO UPDATE SET test_id=excluded.test_id,wrapped=excluded.wrapped WHERE confirmed=0").bind(id,wrapped).run();
+    return result.meta.changes===1 ? reply({delivery}) : reply({},409);
+  }
   return reply(details.quote);
 }
 
