@@ -289,6 +289,11 @@ const donutPlainsOpeningRoute = [
   [106, 32], [182, 32], [312, 14], [454, 14], [620, 22], [924, 22],
 ];
 
+// Unlike 2-1, this recorded route holds run from the start.
+const worldTwoSecondRoute = [
+  [122, 14], [182, 14], [234, 14], [372, 14], [404, 14], [486, 22], [670, 22],
+];
+
 function replayCampaignOpening(controlMode) {
   const { InputManager } = game.testHooks;
   const { FIXED_STEP } = game.constants;
@@ -337,7 +342,10 @@ function replayCampaignOpening(controlMode) {
         replayWindow.emit(held ? "keydown" : "keyup", { code: ["ArrowRight", "Space", "ShiftLeft", "ArrowLeft"][index] });
       }
     };
-    function playRoute(jumpSchedule, levelId, reached = () => activeGame.state === "complete") {
+    function playRoute(jumpSchedule, levelId, {
+      reached = () => activeGame.state === "complete",
+      sprint = false,
+    } = {}) {
       const presses = new Set(jumpSchedule.map(([start]) => start));
       const releases = new Set(jumpSchedule.map(([start, duration]) => start + duration));
       let heldRight = false;
@@ -346,6 +354,7 @@ function replayCampaignOpening(controlMode) {
       for (let frame = 0; frame < 1500 && !reached(); frame += 1) {
         if (activeGame.state === "playing" && !heldRight) {
           setControl("right", true);
+          if (sprint) setControl("run", true);
           heldRight = true;
         }
         if (presses.has(frame)) setControl("jump", true);
@@ -397,7 +406,7 @@ function replayCampaignOpening(controlMode) {
     screens.get("next-level-button").emit("click");
     const boss = activeGame.level.enemies.find(enemy => enemy.isBoss);
     assert.ok(boss && !boss.awake, "Slotsherren starter uden for synsfeltet");
-    playRoute(castleApproach, "1-4", () => boss.awake);
+    playRoute(castleApproach, "1-4", { reached: () => boss.awake });
     assert.ok(activeGame.level.checkpoints.some(mark => mark.active), "Ruten til slotsherren når et checkpoint");
     assert.equal(activeGame.state, "playing", "At vække bossen afslutter ikke banen");
     assert.equal(boss.hitsRemaining, 4);
@@ -478,8 +487,19 @@ function replayCampaignOpening(controlMode) {
     const worldTwoSave = JSON.parse(storage.get("route-regression"));
     assert.deepEqual(worldTwoSave.completed, [...saved.completed, "2-1"]);
     assert.equal(worldTwoSave.unlocked, 5, "2-2 er låst op og gemt");
+    seed = 1;
     screens.get("next-level-button").emit("click");
-    assert.equal(activeGame.level.definition.id, "2-2");
+    playRoute(worldTwoSecondRoute, "2-2", { sprint: true });
+    assertNormalClear();
+    const laterCheckpoint = activeGame.level.checkpoints.at(-1);
+    assert.ok(laterCheckpoint?.active, "Ruten i 2-2 skal aktivere banens sidste checkpoint");
+    assert.equal(activeGame.respawnPoint.x, laterCheckpoint.x - 7);
+    assert.equal(activeGame.respawnPoint.y, laterCheckpoint.y + laterCheckpoint.h - game.constants.TILE);
+    const secondWorldSave = JSON.parse(storage.get("route-regression"));
+    assert.deepEqual(secondWorldSave.completed, [...worldTwoSave.completed, "2-2"]);
+    assert.equal(secondWorldSave.unlocked, 6, "2-3 er låst op og gemt");
+    screens.get("next-level-button").emit("click");
+    assert.equal(activeGame.level.definition.id, "2-3");
     assert.equal(activeGame.state, "ready");
   } finally {
     sandbox.window = previous.window;
