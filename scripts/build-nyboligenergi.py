@@ -68,7 +68,7 @@ def brand():
 <svg aria-hidden="true" viewBox="0 0 48 44" fill="currentColor">
 <path d="M1 17 24 1l23 16v8L24 9 1 25Z"/>
 <path d="M6 25 24 12.5 42 25v17H29V27H19v15H6Z"/>
-<path fill="var(--sun)" d="m22 28 8-5-.2 16-8 3Z"/></svg>Boligenergi</a>'''
+<path fill="var(--terracotta)" d="m22 28 8-5-.2 16-8 3Z"/></svg>Boligenergi</a>'''
 def header(slug):
     def item(k):
         current=' aria-current="page"' if k==slug else ''
@@ -109,12 +109,12 @@ def save(slug,body):
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#113c32">
+<meta name="theme-color" content="#9b3319">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'">
 <title>{name}</title>
-<link rel="icon" type="image/svg+xml" href="/nyboligenergi/mark.svg">
+<link rel="icon" type="image/svg+xml" href="/nyboligenergi/mark.svg?v=red">
 <link rel="preload" href="/nyboligenergi/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/nyboligenergi/design.css">
+<link rel="stylesheet" href="/nyboligenergi/design.css?v=red">
 <script src="/nyboligenergi/site.js" defer></script>
 </head>
 <body class="{slug or 'home'}">{header(slug)}
@@ -140,7 +140,7 @@ def hero():
 <div class="wrap claim">{tag(kicker)}
 <{level}>{title}</{level}>
 <p>{lead}</p>
-<div class="actions">{link(target,cta,'btn bright')}{film(video)}</div>
+<div class="actions">{link(target,cta,'btn')}{film(video)}</div>
 </div></div>'''
     return f'''<section class="hero" aria-label="Boligenergi" aria-roledescription="karrusel">
 {body}<div class="wrap control-anchor"><div class="controls">
@@ -195,7 +195,7 @@ def call():
     return f'''<section class="call"><div class="wrap">
 <div>{tag('Kontakt Boligenergi')}<h2>Skal vi hjælpe dig med at bo varmere og billigere?</h2>
 <p>Kontakt os i dag for en uforpligtende snak om energioptimering af din bolig.</p>
-<div class="actions">{link('kontakt','Kontakt os','btn bright','diagonal')}<a class="phone" href="{phone}">{icon("phone")}40 93 53 00</a></div></div>
+<div class="actions">{link('kontakt','Kontakt os','btn inverse','diagonal')}<a class="phone" href="{phone}">{icon("phone")}40 93 53 00</a></div></div>
 <svg viewBox="0 0 450 330" fill="none" stroke="currentColor" aria-hidden="true">
 <defs><pattern id="roof" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 0v12"/></pattern><g id="window"><path d="M0 0h44v73H0zM22 0v73M0 24h44M0 49h44M-3 74h50"/></g></defs>
 <circle cx="301" cy="131" r="105"/><path d="M7 162 122 42l112 120M12 170 122 55l107 115M122 42h197l111 120H234L122 42Z" fill="url(#roof)"/>
@@ -299,7 +299,7 @@ def calculator():
 <div class="breakdown"><span>100 m²</span><span>800 kr. / m²</span></div>
 <div class="vat"><span>Inkl. 25 % moms</span><strong>100.000 kr.</strong></div>
 <p>Prisen er vejledende og ekskl. moms. Beregningen sker på din enhed. Vi modtager ingen oplysninger.</p>
-{link('kontakt','Få et tilbud','btn bright','diagonal')}</div></section>'''
+{link('kontakt','Få et tilbud','btn inverse','diagonal')}</div></section>'''
 def cases(d):
     groups={}
     top=''

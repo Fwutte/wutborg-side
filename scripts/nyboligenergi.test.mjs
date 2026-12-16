@@ -22,6 +22,16 @@ function readPages(prefix) {
 const old = readPages('/boligenergi.dk');
 const pages = readPages(root);
 assert.equal(pages.size, old.size);
+// Keep Boligenergi's primary colour consistent across the two editions.
+const originalCSS = readFileSync(join(repo, 'boligenergi/site.css'), 'utf8');
+const brandRed = /--theme-primary-color:\s*(#[\da-f]{6});/i.exec(originalCSS)[1];
+const style = readFileSync(join(repo, 'nyboligenergi/design.css'), 'utf8');
+assert.equal(/--brand-red:\s*(#[\da-f]{6});/i.exec(style)[1], brandRed);
+assert.ok(readFileSync(join(repo, 'nyboligenergi/mark.svg'), 'utf8').includes(brandRed));
+for (const html of pages.values()) {
+  assert.ok(html.includes('name="theme-color" content="' + brandRed + '"'));
+}
+
 const reachable = new Set([root]);
 const media = new Set();
 for (const path of reachable) {
