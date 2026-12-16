@@ -1,11 +1,11 @@
-// Expose the film as one seekable MP4. Only read the parts requested by the player.
-export function video(length, partSize) {
+// Expose the film as one seekable video. Only read the parts requested by the player.
+export function video(length, partSize, prefix, type) {
   return async ({ request, env }) => {
     if (!['GET', 'HEAD'].includes(request.method)) {
       return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
     }
     const headers = new Headers({
-      'Content-Type': 'video/mp4',
+      'Content-Type': type,
       'Cache-Control': 'public, max-age=3600',
       'Accept-Ranges': 'bytes'
     });
@@ -32,7 +32,7 @@ export function video(length, partSize) {
     const data = new ReadableStream({
       async pull(controller) {
         const part = Math.floor(start / partSize);
-        const url = new URL('/boligenergi/videos/film-' + String(part).padStart(2, '0') + '.bin', request.url);
+        const url = new URL('/boligenergi/videos/' + prefix + '-' + String(part).padStart(2, '0') + '.bin', request.url);
         const response = await env.ASSETS.fetch(url.href);
         const bytes = new Uint8Array(await response.arrayBuffer());
         if (!response.ok || bytes.length !== Math.min(partSize, length - part * partSize)) {

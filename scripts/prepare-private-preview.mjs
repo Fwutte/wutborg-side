@@ -54,9 +54,9 @@ let copied = 0;
 for (const filename of tracked) {
   // Copy the existing public website and its Functions, never docs, sources or local files.
   const server = filename.startsWith('functions/');
-  const web = !filename.includes('/') && (filename.endsWith('.html') || ['_headers', '_redirects'].includes(filename)) || /^(assets|boligenergi|css|js|madplan)\//.test(filename);
+  const web = !filename.includes('/') && (filename.endsWith('.html') || ['_headers', '_redirects'].includes(filename)) || /^(assets|boligenergi(?:\.dk)?|css|js|madplan)\//.test(filename);
   if (!server && !web) continue;
-  if (filename === 'boligenergi/videos/Boligenergi.dk_.mp4') {
+  if (filename.startsWith('boligenergi/videos/') && (await fs.stat(path.join(repo, filename))).size > 4 * 1024 * 1024) {
     await publishVideo(path.join(repo, filename), output);
     continue;
   }
