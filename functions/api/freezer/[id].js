@@ -1,3 +1,4 @@
+import { freezerDates } from "./_dates.js";
 import {
   amountValue,
   bad,
@@ -18,7 +19,7 @@ export const onRequestPatch = withErrors(async ({ params, request, env }) => {
   if (!body) return bad("Body skal være gyldig JSON");
 
   const existing = await env.DB.prepare(
-    `SELECT drawer, name, amount, unit, notes
+    `SELECT drawer, name, amount, unit, notes, frozen_on, shelf_months
        FROM freezer_items
       WHERE id = ?`
   )
@@ -27,6 +28,8 @@ export const onRequestPatch = withErrors(async ({ params, request, env }) => {
 
   if (!existing) return bad("Tingen blev ikke fundet", 404);
 
+  const dates = freezerDates({ ...existing, ...body });
+  if (!dates) return bad("Ugyldig frysedato eller holdbarhed");
   const drawer = Object.hasOwn(body, "drawer")
     ? validateDrawer(body.drawer)
     : existing.drawer;
@@ -56,10 +59,12 @@ export const onRequestPatch = withErrors(async ({ params, request, env }) => {
             amount = ?,
             unit = ?,
             notes = ?,
+            frozen_on = ?,
+            shelf_months = ?,
             updated_at = datetime('now')
       WHERE id = ?`
   )
-    .bind(drawer, name, amount, unit, notes, id)
+    .bind(drawer, name, amount, unit, notes, dates.frozen_on, dates.shelf_months, id)
     .run();
 
   return json({ ok: true });
