@@ -71,12 +71,13 @@ async function notify(to, id, test, db) {
     Link:link
   };
   const response = await fetch("https://formsubmit.co/ajax/"+to, {
-    method:"POST", redirect:"manual", signal:AbortSignal.timeout(14000),
+    method:"POST", redirect:"manual", signal:AbortSignal.timeout(55000),
     headers:{"Content-Type":"application/json","Accept":"application/json","Origin":origin,"Referer":formUrl},
     body:JSON.stringify(fields)
   });
   if(response.status>=300 && response.status<400) return "redirect-"+response.status;
   const result = await response.json().catch(()=>null);
+  if ([408,504,524].includes(response.status)) return "timeout";
   if (response.status===429) {
     const now = Math.floor(Date.now()/1000);
     const retry = response.headers.get("Retry-After") || "";
@@ -151,7 +152,7 @@ async function handle({request, env}) {
   await db.prepare("INSERT INTO be_quote_messages (id,payload,expires) VALUES (?,?,?)").bind(id,payload,now+30*86400).run();
   let delivery;
   try { delivery=await notify(to,id,test,db); } catch (error) {
-    delivery=error.name==="TimeoutError" ? "timeout" : "unconfirmed";
+    delivery=["TimeoutError","AbortError"].includes(error.name) ? "timeout" : "unconfirmed";
   }
   if (delivery==="limited") {
     await db.prepare("DELETE FROM be_quote_messages WHERE id=?").bind(id).run();

@@ -116,7 +116,7 @@ def save(slug,body):
 <link rel="icon" type="image/svg+xml" href="/nyboligenergi/mark.svg?v=red">
 <link rel="preload" href="/nyboligenergi/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/nyboligenergi/design.css?v=quote">
-<script src="/nyboligenergi/site.js?v=quote" defer></script>
+<script src="/nyboligenergi/site.js?v=quote{"2" if slug=="prisberegner" else ""}" defer></script>
 </head>
 <body class="{slug or 'home'}">{header(slug)}
 <main id="indhold">{body}</main>

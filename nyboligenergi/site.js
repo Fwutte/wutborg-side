@@ -207,6 +207,9 @@ if (estimate) {
     send.disabled = true;
     fields.forEach(field => field.disabled = true);
     status.textContent = "Sender din forespørgsel …";
+    const delay = setTimeout(() => {
+      status.textContent = "Vi venter stadig på en bekræftelse. Lad siden stå åben et øjeblik.";
+    }, 8000);
     try {
       const response = await fetch("/nyboligenergi.dk/prisforespoergsel", {
         method: "POST",
@@ -214,7 +217,7 @@ if (estimate) {
         credentials: "omit",
         redirect: "error",
         body: JSON.stringify(data),
-        signal: AbortSignal.timeout(22000)
+        signal: AbortSignal.timeout(70000)
       });
       if (!response.ok) {
         if (response.status === 429) status.textContent = "Der er sendt flere forespørgsler på kort tid. Prøv igen senere, eller ring på 40 93 53 00.";
@@ -236,6 +239,7 @@ if (estimate) {
     } catch {
       status.textContent = "Vi kunne ikke bekræfte din forespørgsel. Prøv igen om lidt, eller ring til os på 40 93 53 00.";
     } finally {
+      clearTimeout(delay);
       fields.forEach(field => field.disabled = false);
       send.disabled = !result.hidden;
     }
