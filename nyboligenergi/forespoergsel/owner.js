@@ -16,11 +16,12 @@ const setup = document.querySelector("#setup");
 const access = document.querySelector("#access");
 const send = document.querySelector("#send-test");
 const fileLabel = document.querySelector("#file-label");
+const channels = document.querySelector("#channel");
 
-async function api(mode, receipt, accessKey) {
+async function api(mode, receipt, accessKey, channel) {
   const result = await fetch("/nyboligenergi.dk/prisforespoergsel", {
     method:"POST", headers:{"Content-Type":"application/json"}, credentials:"omit",
-    body:JSON.stringify({mode,id,receipt,accessKey}), redirect:"error", signal:AbortSignal.timeout(mode==="setup" ? 70000 : 15000)
+    body:JSON.stringify({mode,id,receipt,accessKey,channel}), redirect:"error", signal:AbortSignal.timeout(mode==="setup" ? 70000 : 15000)
   });
   if (mode==="setup" && result.status===429) return {delivery:"too-many"};
   if (mode==="setup" && result.status===503) {
@@ -71,19 +72,49 @@ if (id==="test") {
   unlock.querySelector("h2").textContent="Aktivér prisberegneren";
   unlock.querySelector("p").textContent="Når du modtager testen på din administratoradresse, skal du åbne linket i mailen og vælge din nøglefil igen.";
   setup.hidden=false;
+  channels.hidden=false;
   send.hidden=false;
 } else if (!/^[0-9a-f-]{36}$/.test(id)) {
   unlock.hidden=true;
   statusLine.textContent="Brug hele linket i mailen, også delen efter #.";
 }
 let revision=0;
+let blockedUntil=0;
+let resumeTimer;
 function limited(retry) {
-  statusLine.textContent="Web3Forms har midlertidigt begrænset afsendelsen. Send en ny test efter "+new Date(retry*1000).toLocaleString("da-DK",{timeZone:"Europe/Copenhagen"})+" dansk tid.";
+  blockedUntil=retry*1000;
+  clearTimeout(resumeTimer);
+  send.disabled=true;
+  statusLine.textContent="Web3Forms har afvist afsendelsen (429). Wutborg holder pause indtil "+new Date(blockedUntil).toLocaleString("da-DK",{timeZone:"Europe/Copenhagen"})+" dansk tid. Testen bliver ikke sendt automatisk.";
+  function resume() {
+    const remaining=blockedUntil-Date.now();
+    if (remaining>0) {
+      resumeTimer=setTimeout(resume, Math.min(remaining, 60000));
+      return;
+    }
+    send.disabled=false;
+    statusLine.textContent="Pausen er slut. Du kan nu sende en testmail.";
+  }
+  resume();
+}
+if (id==="test") {
+  const initialRevision=revision;
+  api("status").then(status=>{
+    if (initialRevision!==revision) return;
+    if (status.retry) limited(status.retry);
+    else if (status.ready) {
+      unlock.hidden=true;
+      statusLine.textContent="Prisberegneren er allerede aktiv.";
+    }
+  }).catch(()=>{ /* The submit action checks status again. */ });
 }
 keyInput.addEventListener("change",()=>{
   if (id!=="test") return openRequest();
   fileLabel.textContent=keyInput.files.length ? "Fil valgt · Skift fil" : "Vælg nøglefil";
-  statusLine.textContent="";
+  if (Date.now()>=blockedUntil) statusLine.textContent="";
+});
+channels.addEventListener("change",()=>{
+  if (Date.now()>=blockedUntil) statusLine.textContent="";
 });
 send.addEventListener("click",openRequest);
 async function openRequest(){
@@ -98,6 +129,13 @@ async function openRequest(){
     statusLine.textContent="Vælg først din personlige nøglefil.";
     return;
   }
+  const channel=channels.querySelector("input:checked")?.value;
+  if (id==="test" && !channel) {
+    statusLine.textContent="Vælg, om mailen skal sendes fra browseren eller fra serveren.";
+    channels.querySelector("input").focus();
+    return;
+  }
+  channels.disabled=true;
   access.disabled=true;
   send.disabled=true;
   const session=++revision;
@@ -128,7 +166,10 @@ async function openRequest(){
     if (id==="test") {
       statusLine.textContent="Din nøglefil virker. Venter på svar fra Web3Forms …";
       error="Wutborg kunne ikke bekræfte afsendelsen. Kontrollér forbindelsen, og prøv igen.";
-      const {delivery,retry}=await api("setup",data.challenge,accessKey);
+      const request=await api("setup",data.challenge,accessKey,channel);
+      if (session!==revision) return;
+      const {delivery,retry}=request.delivery==="browser" && channel==="browser"
+        ? await sendQuoteNotification(accessKey,request.id,true) : request;
       if (session!==revision) return;
       if (retry) return limited(retry);
       if (delivery==="accepted") {
@@ -140,6 +181,8 @@ async function openRequest(){
         statusLine.textContent="Web3Forms afviste testen. Kontrollér din Access Key og formularens indstillinger hos Web3Forms.";
       } else if (delivery==="too-many") {
         statusLine.textContent="Vent ti minutter, før du sender en ny test.";
+      } else if (delivery==="unconfirmed") {
+        statusLine.textContent="Browseren modtog ingen bekræftelse fra Web3Forms. Se efter testmailen i indbakken og i uønsket mail.";
       } else {
         statusLine.textContent="Web3Forms kunne ikke bekræfte testen. Prisberegneren er stadig lukket. Prøv igen senere.";
       }
@@ -156,7 +199,8 @@ async function openRequest(){
     if(session===revision) statusLine.textContent=error;
   } finally {
     keyInput.disabled=false;
-    send.disabled=false;
+    channels.disabled=false;
+    send.disabled=Date.now()<blockedUntil;
     access.disabled=false;
     if (id!=="test") keyInput.value="";
   }

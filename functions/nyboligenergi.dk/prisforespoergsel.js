@@ -119,7 +119,7 @@ async function handle({request, env}) {
     const row = await db.prepare("SELECT payload FROM be_quote_messages WHERE id=? AND expires>?").bind(data.id,now).first();
     if (!row) return reply({},404);
     if (data.mode==="read") return reply(JSON.parse(row.payload));
-    // Only the most recent successfully sent Web3Forms test can activate its own key.
+    // Only the latest test, opened with the owner's local key, can activate its own settings.
     if (data.receipt!==await sign(admin,"web3forms:test:"+data.id)) return reply({},403);
     const result=await db.prepare("UPDATE be_quote_web3forms SET confirmed=1 WHERE id=1 AND test_id=?").bind(data.id).run();
     if (result.meta.changes!==1) return reply({},409);
@@ -143,7 +143,7 @@ async function handle({request, env}) {
          data.receipt!==await sign(admin,"web3forms:setup:"+(minute-1)))) return reply({},403);
     if (typeof data.accessKey!=="string" || !/^[a-zA-Z0-9_-]{16,160}$/.test(data.accessKey)) return reply({delivery:"check-key"});
     if (!await reserve(db,admin,"web3forms:setup",now)) return reply({},429);
-  } else if (data?.mode || data?.accessKey!==undefined) return reply({},403);
+  } else if (data?.mode || data?.accessKey!==undefined || data?.channel!==undefined) return reply({},403);
   const details=parse(test ? {
     fullName:"Test af prisberegner",email:"test@example.com",phone:"00000000",
     mm:"100",finish:"silikone",area:"100"
@@ -153,17 +153,23 @@ async function handle({request, env}) {
     if (!ready) return reply({},503);
     if (!await reserve(db,admin,request.headers.get("CF-Connecting-IP") || "unknown",now)) return reply({},429);
   }
-  const accessKey=test ? data.accessKey : await providerKey(admin,settings.test_id,settings.wrapped,true);
+  // Only an authenticated setup can select browser delivery. Older configs default to server-only.
+  const config=test ? (data.channel==="browser" ? "browser:" : "")+data.accessKey
+    : await providerKey(admin,settings.test_id,settings.wrapped,true);
+  const browser=config.startsWith("browser:");
+  const accessKey=browser ? config.slice(8) : config;
+  if (browser && !test && data.supportsMail!==true) return reply({},409);
   const id=crypto.randomUUID();
   const message={...details,created:new Date().toISOString()};
   if (test) message.receipt=await sign(admin,"web3forms:test:"+id);
   const payload=await seal(pub,message,id);
   await db.prepare("INSERT INTO be_quote_messages (id,payload,expires) VALUES (?,?,?)").bind(id,payload,now+30*86400).run();
   let delivery;
-  try { delivery=await notify(accessKey,id,test,db); } catch (error) {
+  if (browser && !test) return reply({quote:details.quote,notification:{id,accessKey}});
+  try { delivery=browser ? "browser" : await notify(accessKey,id,test,db); } catch (error) {
     delivery=["TimeoutError","AbortError"].includes(error.name) ? "timeout" : "unconfirmed";
   }
-  if (delivery!=="accepted") {
+  if (delivery!=="accepted" && delivery!=="browser") {
     if (test || !["timeout","unconfirmed"].includes(delivery)) {
       await db.prepare("DELETE FROM be_quote_messages WHERE id=?").bind(id).run();
     }
@@ -175,9 +181,10 @@ async function handle({request, env}) {
     return reply({delivery});
   }
   if (test) {
-    const wrapped=await providerKey(admin,id,accessKey);
+    const wrapped=await providerKey(admin,id,config);
     const result=await db.prepare("INSERT INTO be_quote_web3forms (id,test_id,wrapped,confirmed) VALUES (1,?,?,0) ON CONFLICT(id) DO UPDATE SET test_id=excluded.test_id,wrapped=excluded.wrapped WHERE confirmed=0").bind(id,wrapped).run();
-    return result.meta.changes===1 ? reply({delivery}) : reply({},409);
+    if (result.meta.changes!==1) return reply({},409);
+    return reply(browser ? {delivery,id} : {delivery});
   }
   return reply(details.quote);
 }

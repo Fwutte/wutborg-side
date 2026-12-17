@@ -18,4 +18,9 @@ dd a { text-decoration:underline }
 #send-test { width:100%; margin-top:18px }
 #send-test:disabled { opacity:.65; cursor:wait }
 #status:empty { margin:0 }
+#channel { margin-top:26px }
+#channel legend { font-weight:650; font-size:17px }
+#channel label { display:flex; gap:10px; align-items:center; font-weight:650; margin:16px 0 4px }
+#channel input { width:20px; height:20px; accent-color:var(--brand-red) }
+#channel p { margin:0 0 0 30px; font-size:15px; line-height:1.45 }
 @media(max-width:480px) { body { padding:18px 4vw } main { padding:24px 20px } h2 { margin-top:24px } }

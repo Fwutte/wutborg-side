@@ -5,13 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="same-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self' https://api.web3forms.com/submit; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#9b3319">
 <title>Prisforespørgsel · Boligenergi</title>
 <link rel="icon" type="image/svg+xml" href="/nyboligenergi/mark.svg?v=red">
 <link rel="stylesheet" href="/nyboligenergi/design.css?v=quote">
-<link rel="stylesheet" href="/nyboligenergi/forespoergsel/owner.css?v=3">
-<script defer src="/nyboligenergi/forespoergsel/owner.js?v=3"></script>
+<link rel="stylesheet" href="/nyboligenergi/forespoergsel/owner.css?v=4">
+<script defer src="/nyboligenergi/notification.js?v=1"></script>
+<script defer src="/nyboligenergi/forespoergsel/owner.js?v=4"></script>
 </head>
 <body>
 <main>
@@ -27,6 +28,13 @@
 <p>Brug Boligenergi-noegle.txt. Filen bliver på din enhed.</p>
 </div>
 <label class="btn" for="key"><span id="file-label">Vælg nøglefil</span><input id="key" type="file" accept=".txt,.json"></label>
+<fieldset id="channel" hidden>
+<legend>3. Hvor skal mailen sendes fra?</legend>
+<label><input type="radio" name="channel" value="browser"><span>Fra browseren</span></label>
+<p>Web3Forms ser afsenderens IP-adresse. Kunder kan se formularens Access Key og bruge den til at sende beskeder. Den giver ingen adgang til kundeoplysninger.</p>
+<label><input type="radio" name="channel" value="server"><span>Fra Wutborgs server</span></label>
+<p>Access Key forbliver på serveren. Web3Forms har tidligere afvist kald herfra.</p>
+</fieldset>
 <button id="send-test" type="button" class="btn" hidden>Send testmail</button>
 </section>
 <p role="status" id="status"></p>
