@@ -294,6 +294,11 @@ const worldTwoSecondRoute = [
   [122, 14], [182, 14], [234, 14], [372, 14], [404, 14], [486, 22], [670, 22],
 ];
 
+// Take the upper ledges to clear the low ceiling and pipe before the later checkpoint.
+const worldTwoThirdRoute = [
+  [86, 22], [150, 22], [210, 22], [292, 14], [438, 45], [484, 14], [512, 32], [714, 22],
+];
+
 function replayCampaignOpening(controlMode) {
   const { InputManager } = game.testHooks;
   const { FIXED_STEP } = game.constants;
@@ -345,6 +350,7 @@ function replayCampaignOpening(controlMode) {
     function playRoute(jumpSchedule, levelId, {
       reached = () => activeGame.state === "complete",
       sprint = false,
+      expectedLives = 3,
     } = {}) {
       const presses = new Set(jumpSchedule.map(([start]) => start));
       const releases = new Set(jumpSchedule.map(([start, duration]) => start + duration));
@@ -366,7 +372,7 @@ function replayCampaignOpening(controlMode) {
         }
       }
       assert.ok(reached(), `${controlMode}: ${levelId} nåede ikke rutens slutpunkt`);
-      assert.equal(activeGame.lives, 3, "Ingen genstart eller tabte liv på ruten");
+      assert.equal(activeGame.lives, expectedLives, "Antallet af liv efter ruten skal stemme");
     }
 
     function assertNormalClear() {
@@ -498,8 +504,19 @@ function replayCampaignOpening(controlMode) {
     const secondWorldSave = JSON.parse(storage.get("route-regression"));
     assert.deepEqual(secondWorldSave.completed, [...worldTwoSave.completed, "2-2"]);
     assert.equal(secondWorldSave.unlocked, 6, "2-3 er låst op og gemt");
+    seed = 1;
     screens.get("next-level-button").emit("click");
-    assert.equal(activeGame.level.definition.id, "2-3");
+    playRoute(worldTwoThirdRoute, "2-3", { sprint: true, expectedLives: 4 });
+    assertNormalClear();
+    const thirdStageCheckpoint = activeGame.level.checkpoints.at(-1);
+    assert.ok(thirdStageCheckpoint?.active, "Den øvre rute skal aktivere sidste checkpoint i 2-3");
+    assert.equal(activeGame.respawnPoint.x, thirdStageCheckpoint.x - 7);
+    assert.equal(activeGame.respawnPoint.y, thirdStageCheckpoint.y + thirdStageCheckpoint.h - game.constants.TILE);
+    const thirdStageSave = JSON.parse(storage.get("route-regression"));
+    assert.deepEqual(thirdStageSave.completed, [...secondWorldSave.completed, "2-3"]);
+    assert.equal(thirdStageSave.unlocked, 7, "2-4 er låst op og gemt");
+    screens.get("next-level-button").emit("click");
+    assert.equal(activeGame.level.definition.id, "2-4");
     assert.equal(activeGame.state, "ready");
   } finally {
     sandbox.window = previous.window;
