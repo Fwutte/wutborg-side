@@ -83,6 +83,8 @@ const wrong=generateKeyPairSync("ec",{namedCurve:"prime256v1"}).privateKey.expor
 await assert.rejects(decrypt(packet,id,wrong));
 await assert.rejects(decrypt(packet,crypto.randomUUID()));
 const test=await decrypt(packet,id);
+assert.ok(!JSON.stringify(mail).includes(test.receipt));
+assert.ok(JSON.parse(mail.at(-1).options.body).message.includes("TEST · Fiktiv prisforespørgsel"));
 await submit({mode:"confirm",id,receipt:"forged"},{},403);
 await submit({mode:"confirm",id,receipt:test.receipt});
 assert.equal((await submit({mode:"status"})).ready,true);
@@ -92,6 +94,8 @@ await submit({...lead,channel:"browser"},{},403);
 await submit(lead,{Origin:"https://example.net"},403);
 for(const field of Object.keys(lead)) await submit({...lead,[field]:""},{},400);
 await submit({...lead,website:"bot"},{},400);
+await submit({...lead,fullName:"Navn\u2028Ugyldig linje"},{},400);
+await submit({...lead,fullName:"Navn\nUgyldig linje"},{},400);
 assert.equal(mail.length,2);
 const quote=await submit({...lead,supportsMail:true});
 assert.deepEqual(quote,{area:100.25,rate:890,total:89222.5,gross:111528.13});
@@ -100,8 +104,19 @@ const sealed=await submit({mode:"read",id:leadId});
 const decoded=await decrypt(sealed,leadId);
 assert.equal(decoded.email,lead.email);
 assert.deepEqual(decoded.quote,quote);
+function checkMessage(text,id) {
+  for (const value of [lead.fullName, lead.email, "+4500000000", "100,25 m²", "150 mm",
+       "Indfarvet glatpuds", "890,00 kr.", "89.222,50 kr.", "22.305,63 kr.", "111.528,13 kr."]) {
+    assert.ok(text.includes(value),"Missing mail detail "+value);
+  }
+  assert.match(text,/Modtaget .+ dansk tid/);
+  assert.ok(text.endsWith(origin+"/nyboligenergi.dk/forespoergsel/#"+id));
+  for (const secret of ["192.0.2.1",admin,owner.d,accessKey,test.receipt]) assert.ok(!text.includes(secret));
+}
+const notice=JSON.parse(mail.at(-1).options.body);
+checkMessage(notice.message,leadId);
 for (const value of [lead.fullName,lead.email,"4500000000",lead.area,"192.0.2.1",admin,owner.d]) {
-  assert.ok(!JSON.stringify([mail,sealed]).includes(value));
+  assert.ok(!JSON.stringify([notice.subject,sealed]).includes(value));
 }
 accepted=false;
 await submit(lead,{},502);
@@ -143,7 +158,8 @@ const browserQuote=await submit({...lead,supportsMail:true});
 assert.equal(browserQuote.notification.accessKey,accessKey);
 assert.deepEqual(browserQuote.quote,quote);
 assert.equal(attempts,1);
-assert.ok(!JSON.stringify(browserQuote).includes(lead.email));
+checkMessage(browserQuote.notification.text,browserQuote.notification.id);
+assert.ok(!pending.text.includes(verified.receipt));
 assert.ok(!db.prepare("SELECT wrapped FROM be_quote_web3forms").get().wrapped.includes(accessKey));
 const browserId=browserQuote.notification.id;
 assert.equal((await decrypt(await submit({mode:"read",id:browserId}),browserId)).email,lead.email);

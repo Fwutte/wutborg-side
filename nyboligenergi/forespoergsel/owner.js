@@ -179,7 +179,7 @@ async function openRequest(){
       const request=await api("setup",data.challenge,accessKey,channel);
       if (session!==revision) return;
       const {delivery,retry}=request.delivery==="browser" && channel==="browser"
-        ? await sendQuoteNotification(accessKey,request.id,true) : request;
+        ? await sendQuoteNotification(accessKey,request.id,request.text,true) : request;
       if (session!==revision) return;
       if (retry) return limited(retry);
       if (delivery==="accepted") {

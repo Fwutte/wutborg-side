@@ -103,7 +103,7 @@ def save(slug,body):
     folder=(root/'nyboligenergi.dk'/slug) if slug else out
     folder.mkdir(parents=True,exist_ok=True)
     name=pages[slug][1]+' · Boligenergi' if slug else 'Boligenergi · Isolering og energirenovering i hele Danmark'
-    mail_script = '<script src="/nyboligenergi/notification.js?v=1" defer></script>' if slug=='prisberegner' else ''
+    mail_script = '<script src="/nyboligenergi/notification.js?v=2" defer></script>' if slug=='prisberegner' else ''
     connect = "'self' https://api.web3forms.com/submit" if slug=='prisberegner' else "'none'"
     doc=f'''<!doctype html>
 <html lang="da">
@@ -117,7 +117,7 @@ def save(slug,body):
 <link rel="icon" type="image/svg+xml" href="/nyboligenergi/mark.svg?v=red">
 <link rel="preload" href="/nyboligenergi/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/nyboligenergi/design.css?v=quote">
-{mail_script}<script src="/nyboligenergi/site.js?v=quote{"3" if slug=="prisberegner" else ""}" defer></script>
+{mail_script}<script src="/nyboligenergi/site.js?v=quote{"4" if slug=="prisberegner" else ""}" defer></script>
 </head>
 <body class="{slug or 'home'}">{header(slug)}
 <main id="indhold">{body}</main>
@@ -311,7 +311,7 @@ def calculator():
 <input id="customer-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required maxlength="24">
 <div hidden><label for="company-site">Hjemmeside</label><input id="company-site" name="website" autocomplete="off" tabindex="-1"></div>
 </fieldset>
-<p>Du får et vejledende prisoverslag her på siden. Boligenergi modtager dine kontaktoplysninger og din beregning, så vi kan følge op på din forespørgsel. <a href="{href('privatliv')}" target="_blank" rel="noopener">Læs om persondata</a>.</p>
+<p>Du får et vejledende prisoverslag her på siden. Når du vælger »Vis min pris«, sender vi dine kontaktoplysninger, dine valg og prisoverslaget til Boligenergi på mail via Web3Forms, så vi kan følge op på din forespørgsel. <a href="{href('privatliv')}" target="_blank" rel="noopener">Læs om persondata</a>.</p>
 <button class="btn inverse" type="submit" disabled><span>Vis min pris</span>{icon("arrow")}</button>
 <div class="request-status" role="status" aria-live="polite"></div>
 <noscript>Slå JavaScript til for at bruge beregneren, eller ring på 40 93 53 00.</noscript>
@@ -389,7 +389,8 @@ def subpage(slug):
         paragraph.getparent().replace(paragraph,html.fromstring('''<div>
 <p><strong>Prisberegneren på Wutborg</strong></p>
 <p>Når du vælger »Vis min pris«, sender vi dit navn, din e-mailadresse, dit telefonnummer og oplysningerne om din facade og dit prisoverslag til Boligenergis administrator. Vi bruger oplysningerne til at behandle din forespørgsel og kontakte dig om opgaven.</p>
-<p>Wutborg gemmer forespørgslen krypteret hos Cloudflare. Administratoren kan åbne den med sin personlige nøgle i 30 dage. Udløbne forespørgsler slettes ved næste prisforespørgsel. Web3Forms sender et link på mail og modtager ingen af dine indtastede oplysninger. Når din browser sender beskeden direkte til Web3Forms, kan tjenesten se din IP-adresse og tekniske oplysninger om browseren. Vi begrænser misbrug med en pseudonymiseret tæller pr. IP-adresse i intervaller på ti minutter.</p>
+<p>Web3Forms sender hele forespørgslen på mail til Boligenergi. Web3Forms og modtagerens mailudbyder behandler oplysningerne i læsbar form. Når din browser sender beskeden direkte til Web3Forms, kan tjenesten se din IP-adresse og tekniske oplysninger om browseren.</p>
+<p>Wutborg gemmer desuden en krypteret kopi hos Cloudflare. Administratoren kan åbne kopien med sin personlige nøgle i 30 dage. Udløbne kopier slettes ved næste prisforespørgsel. Denne frist gælder kun kopien på Wutborg. Mailen slettes ikke automatisk efter 30 dage. Vi begrænser misbrug med en pseudonymiseret tæller pr. IP-adresse i intervaller på ti minutter.</p>
 <p>Du kan kontakte Boligenergi på <a href="mailto:boligenergi@mail.dk">boligenergi@mail.dk</a>, hvis du har spørgsmål om dine oplysninger.</p>
 <p>Boligenergi bruger ikke analyse- eller markedsføringscookies på Wutborg. Nedenfor kan du læse virksomhedens politik for den oprindelige hjemmeside. Afsnit om bl.a. Google Analytics, køb og de oprindelige kontaktformularer gælder ikke denne version på Wutborg.</p></div>'''))
         title=d.find('.//h2')

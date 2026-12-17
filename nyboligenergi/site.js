@@ -232,8 +232,8 @@ if (estimate) {
       }
       const request = await response.json();
       if (request.notification) {
-        const {accessKey,id}=request.notification;
-        const result=await sendQuoteNotification(accessKey,id);
+        const {accessKey,id,text}=request.notification;
+        const result=await sendQuoteNotification(accessKey,id,text);
         if (result.retry) {
           retryAfter=result.retry*1000;
           status.textContent="Afsendelsen er midlertidigt begrænset. Prøv senere, eller ring på 40 93 53 00.";

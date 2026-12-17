@@ -20,7 +20,7 @@ function parse(data) {
   const fullName = data.fullName.trim();
   const phone = data.phone.replace(/[\s().-]/g, "");
   const email = data.email.trim();
-  if (fullName.length<2 || fullName.length>100 || !/\p{L}/u.test(fullName) || /[\p{C}<>]/u.test(fullName)) return null;
+  if (fullName.length<2 || fullName.length>100 || !/\p{L}/u.test(fullName) || /[\p{C}\p{Zl}\p{Zp}<>]/u.test(fullName)) return null;
   if (data.phone.length>24 || !/^\+?\d{8,15}$/.test(phone)) return null;
   if (email.length>200 || !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email) || /\p{C}/u.test(email)) return null;
   if (!/^\d{1,6}(?:\.\d{1,2})?$/.test(data.area)) return null;
@@ -73,16 +73,48 @@ async function providerKey(admin, testId, input, decrypt=false) {
   return JSON.stringify({iv:encode(iv),body:encode(body)});
 }
 
-// Explicit fields only. No contact data, quote values or browser headers.
-async function notify(accessKey, id, test, db) {
+// Use the same validated values and VAT rounding as the encrypted copy and calculator.
+// Never serialize the raw request, private setup receipt or mail credentials into the text.
+function mailText({fullName, email, phone, created, mm, finish, quote}, id, test) {
+  const sent=new Date(created).toLocaleString("da-DK",{
+    timeZone:"Europe/Copenhagen",dateStyle:"short",timeStyle:"short"
+  });
+  const currency=new Intl.NumberFormat("da-DK",{minimumFractionDigits:2,maximumFractionDigits:2});
+  const amount=value=>currency.format(value)+" kr.";
+  const area=quote.area.toLocaleString("da-DK",{maximumFractionDigits:2});
+  const vat=(Math.round(quote.gross*100)-Math.round(quote.total*100))/100;
+  return [
+    test ? "TEST · Fiktiv prisforespørgsel" : "Prisforespørgsel om facadeisolering",
+    "Modtaget "+sent+" dansk tid",
+    "",
+    "KONTAKTOPLYSNINGER",
+    "Navn · "+fullName,
+    "Telefon · "+phone,
+    "E-mail · "+email,
+    "",
+    "FACADEISOLERING",
+    "Areal · "+area+" m²",
+    "Isoleringstykkelse · "+mm+" mm",
+    "Slutpuds · "+finish,
+    "",
+    "VEJLEDENDE PRISOVERSLAG",
+    "Pris pr. m² ekskl. moms · "+amount(quote.rate),
+    "I alt ekskl. moms · "+amount(quote.total),
+    "Moms (25 %) · "+amount(vat),
+    "I alt inkl. moms · "+amount(quote.gross),
+    "",
+    test ? "Åbn linket med din nøglefil for at aktivere prisberegneren." :
+      "Åbn den krypterede kopi på Wutborg med din nøglefil inden 30 dage.",
+    inbox+"#"+id
+  ].join("\n");
+}
+
+async function notify(accessKey, message, test, db) {
   const subject = test ? "Test af prisberegner – Boligenergi" : "Ny prisforespørgsel – Boligenergi";
-  const instructions = test
-    ? "Test med fiktive data. Åbn linket med din personlige nøglefil for at aktivere prisberegneren."
-    : "Der er kommet en ny forespørgsel om facadeisolering. Åbn linket på Wutborg med din personlige nøglefil inden 30 dage.";
   const response = await fetch("https://api.web3forms.com/submit", {
     method:"POST", redirect:"manual", signal:AbortSignal.timeout(55000),
     headers:{"Content-Type":"application/json","Accept":"application/json","Origin":origin,"Referer":formUrl},
-    body:JSON.stringify({access_key:accessKey, from_name:"Boligenergi", subject, message:instructions+"\n\n"+inbox+"#"+id})
+    body:JSON.stringify({access_key:accessKey, from_name:"Boligenergi", subject, message})
   });
   const result = await response.json().catch(()=>null);
   if ([408,504,524].includes(response.status)) return "timeout";
@@ -161,12 +193,13 @@ async function handle({request, env}) {
   if (browser && !test && data.supportsMail!==true) return reply({},409);
   const id=crypto.randomUUID();
   const message={...details,created:new Date().toISOString()};
+  const text=mailText(message,id,test);
   if (test) message.receipt=await sign(admin,"web3forms:test:"+id);
   const payload=await seal(pub,message,id);
   await db.prepare("INSERT INTO be_quote_messages (id,payload,expires) VALUES (?,?,?)").bind(id,payload,now+30*86400).run();
   let delivery;
-  if (browser && !test) return reply({quote:details.quote,notification:{id,accessKey}});
-  try { delivery=browser ? "browser" : await notify(accessKey,id,test,db); } catch (error) {
+  if (browser && !test) return reply({quote:details.quote,notification:{id,accessKey,text}});
+  try { delivery=browser ? "browser" : await notify(accessKey,text,test,db); } catch (error) {
     delivery=["TimeoutError","AbortError"].includes(error.name) ? "timeout" : "unconfirmed";
   }
   if (delivery!=="accepted" && delivery!=="browser") {
@@ -184,7 +217,7 @@ async function handle({request, env}) {
     const wrapped=await providerKey(admin,id,config);
     const result=await db.prepare("INSERT INTO be_quote_web3forms (id,test_id,wrapped,confirmed) VALUES (1,?,?,0) ON CONFLICT(id) DO UPDATE SET test_id=excluded.test_id,wrapped=excluded.wrapped WHERE confirmed=0").bind(id,wrapped).run();
     if (result.meta.changes!==1) return reply({},409);
-    return reply(browser ? {delivery,id} : {delivery});
+    return reply(browser ? {delivery,id,text} : {delivery});
   }
   return reply(details.quote);
 }

@@ -1,16 +1,14 @@
 "use strict";
 
-// Only called when the owner explicitly selected browser delivery. Never pass a form
-// or a quote object to Web3Forms. The link needs the owner's separate private key.
-async function sendQuoteNotification(accessKey, messageId, test=false) {
+// Use the prepared message from Wutborg. Never forward the form or the key file.
+async function sendQuoteNotification(accessKey, messageId, message, test=false) {
   if (!/^[\w-]{16,160}$/.test(accessKey) || !/^[0-9a-f-]{36}$/.test(messageId)) {
     return {delivery:"check-key"};
   }
   const subject = test ? "Test af prisberegner – Boligenergi" : "Ny prisforespørgsel – Boligenergi";
-  const instructions = test
-    ? "Test med fiktive data. Åbn linket med din personlige nøglefil for at aktivere prisberegneren."
-    : "Der er kommet en ny forespørgsel om facadeisolering. Åbn linket på Wutborg med din personlige nøglefil inden 30 dage.";
-  const message = instructions+"\n\nhttps://wutborg.dk/nyboligenergi.dk/forespoergsel/#"+messageId;
+  if (typeof message!=="string" || !message.endsWith("https://wutborg.dk/nyboligenergi.dk/forespoergsel/#"+messageId)) {
+    return {delivery:"failed"};
+  }
   try {
     const response=await fetch("https://api.web3forms.com/submit", {
       method:"POST", credentials:"omit", redirect:"error", referrerPolicy:"origin",
