@@ -68,9 +68,18 @@ function display(data) {
   details.hidden=false;
   unlock.hidden=true;
 }
+function updateSendLabel(){
+  const channel=channels.querySelector("input:checked")?.value;
+  send.textContent=channel==="browser" ? "Send test fra browseren" :
+    channel==="server" ? "Send test fra serveren" : "Send testmail";
+}
 if (id==="test") {
   unlock.querySelector("h2").textContent="Aktivér prisberegneren";
-  unlock.querySelector("p").textContent="Når du modtager testen på din administratoradresse, skal du åbne linket i mailen og vælge din nøglefil igen.";
+  unlock.querySelector("p").textContent="Send en test, og åbn linket i mailen med din nøglefil.";
+  if (new URLSearchParams(location.search).get("fra")==="browser") {
+    channels.querySelector('[value="browser"]').checked=true;
+  }
+  updateSendLabel();
   setup.hidden=false;
   channels.hidden=false;
   send.hidden=false;
@@ -85,7 +94,7 @@ function limited(retry) {
   blockedUntil=retry*1000;
   clearTimeout(resumeTimer);
   send.disabled=true;
-  statusLine.textContent="Web3Forms har afvist afsendelsen (429). Wutborg holder pause indtil "+new Date(blockedUntil).toLocaleString("da-DK",{timeZone:"Europe/Copenhagen"})+" dansk tid. Testen bliver ikke sendt automatisk.";
+  statusLine.textContent="Web3Forms har afvist afsendelsen (429). Du kan sende en ny test efter kl. "+new Date(blockedUntil).toLocaleTimeString("da-DK",{timeZone:"Europe/Copenhagen"})+" dansk tid. Testen bliver ikke sendt automatisk.";
   function resume() {
     const remaining=blockedUntil-Date.now();
     if (remaining>0) {
@@ -114,6 +123,7 @@ keyInput.addEventListener("change",()=>{
   if (Date.now()>=blockedUntil) statusLine.textContent="";
 });
 channels.addEventListener("change",()=>{
+  updateSendLabel();
   if (Date.now()>=blockedUntil) statusLine.textContent="";
 });
 send.addEventListener("click",openRequest);
