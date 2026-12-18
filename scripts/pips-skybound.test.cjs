@@ -299,6 +299,11 @@ const worldTwoThirdRoute = [
   [86, 22], [150, 22], [210, 22], [292, 14], [438, 45], [484, 14], [512, 32], [714, 22],
 ];
 
+// Sprint and use the ledge above the first wide gap on the way to the second castle boss.
+const worldTwoCastleApproach = [
+  [92, 22], [160, 35], [210, 14], [260, 14], [348, 14], [426, 14], [544, 14], [576, 14], [790, 40],
+];
+
 function replayCampaignOpening(controlMode) {
   const { InputManager } = game.testHooks;
   const { FIXED_STEP } = game.constants;
@@ -515,9 +520,46 @@ function replayCampaignOpening(controlMode) {
     const thirdStageSave = JSON.parse(storage.get("route-regression"));
     assert.deepEqual(thirdStageSave.completed, [...secondWorldSave.completed, "2-3"]);
     assert.equal(thirdStageSave.unlocked, 7, "2-4 er låst op og gemt");
+    seed = 1;
     screens.get("next-level-button").emit("click");
-    assert.equal(activeGame.level.definition.id, "2-4");
-    assert.equal(activeGame.state, "ready");
+    const secondBoss = activeGame.level.enemies.find(enemy => enemy.isBoss);
+    assert.ok(secondBoss && !secondBoss.awake);
+    playRoute(worldTwoCastleApproach, "2-4", {
+      reached: () => secondBoss.awake,
+      sprint: true,
+      expectedLives: 4,
+    });
+    const castleCheckpoint = activeGame.level.checkpoints.at(-1);
+    assert.ok(castleCheckpoint?.active, "Ruten skal aktivere sidste checkpoint i 2-4");
+    assert.equal(activeGame.respawnPoint.x, castleCheckpoint.x - 7);
+    assert.equal(activeGame.respawnPoint.y, castleCheckpoint.y + castleCheckpoint.h - game.constants.TILE);
+    assert.equal(secondBoss.hitsRemaining, 4);
+    assert.equal(activeGame.progress.unlocked, 7, "Verden 3 må ikke åbne, når bossen vågner");
+
+    input.releaseAll();
+    let secondBossWarned = false;
+    for (let frame = 0; frame < 150 && activeGame.level.enemyShots.length === 0; frame += 1) {
+      activeGame.update(FIXED_STEP);
+      input.endFrame();
+      secondBossWarned ||= secondBoss.warning > 0;
+      assert.notEqual(activeGame.transitionKind, "death", "Spilleren skal kunne se første angreb i 2-4");
+    }
+    assert.ok(secondBossWarned, "Første salve i 2-4 skal varsles");
+    const openingShots = activeGame.level.enemyShots;
+    assert.ok(openingShots.length > 0, "Første fase skal afgive en salve");
+    assert.ok(openingShots.every(shot => !shot.wave && shot.vx < 0));
+    assert.ok(openingShots.some(shot => shot.vy < 0), "Det første angreb er en luftsalve");
+    // From the ledge, wait for the next wind-up and alternating ground attack.
+    let groundAttackWarned = false;
+    for (let frame = 0; frame < 190 && !activeGame.level.enemyShots.some(shot => shot.wave); frame += 1) {
+      activeGame.update(FIXED_STEP);
+      input.endFrame();
+      groundAttackWarned ||= secondBoss.warning > 0;
+      assert.notEqual(activeGame.transitionKind, "death", "Afsatsen skal give plads til at se jordangrebet");
+    }
+    assert.ok(groundAttackWarned, "Jordangrebet skal også varsles");
+    assert.ok(activeGame.level.enemyShots.some(shot => shot.wave && shot.vx < 0 && shot.vy === 0));
+    assert.equal(activeGame.lives, 4);
   } finally {
     sandbox.window = previous.window;
     sandbox.document = previous.document;
