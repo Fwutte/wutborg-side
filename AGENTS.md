@@ -1,5 +1,16 @@
 # Production publishing
 
+Use the latest GitHub main of Fwutte/wutborg-side as the shared baseline.
+Before editing, inspect git status, fetch origin/main and integrate it safely.
+Preserve pending work and other branches. Keep both Boligenergi sites, the
+quote function, games and Madplan in the combined package. Files under
+previews/ are standalone archives and must stay outside the production web root.
+
+Only tracked site files are packaged. Review and commit intended changes,
+run npm run deploy:check, and sync approved changes to GitHub main before
+production publication. Never force-push. Keep secrets, private keys, live
+customer data and the separate private checkout outside the public repository.
+
 The live Pages project includes a protected online CMS at `/oenskelandet`.
 Ordinary Git/root deployments omit that application and replace its bindings.
 Automatic GitHub production deployments are disabled to prevent recurrence.

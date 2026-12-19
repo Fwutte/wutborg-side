@@ -7,6 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { initializeCms } from './cms-storage.mjs';
 import { protectProductionDeployments } from './deployment-guard.mjs';
 import { migrateOnlineModel } from './migrate-online-model.mjs';
+import { checkPackage } from './check-package.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const publish = process.argv.includes('--publish');
@@ -23,6 +24,18 @@ function run(command, args, cwd = repo, quiet = false) {
   if (!quiet) process.stdout.write(result.stdout);
   return result.stdout;
 }
+function checkPublishedSource(startingHead) {
+  const head = run('git', ['rev-parse', 'HEAD'], repo, true).trim();
+  const main = run('git', ['ls-remote', '--exit-code', 'origin', 'refs/heads/main'], repo, true).split(/\s/)[0];
+  const pending = run('git', ['status', '--porcelain', '--untracked-files=no'], repo, true);
+  const untracked = run('git', ['ls-files', '--others', '--exclude-standard', '-z'], repo, true)
+    .split('\0').some(file => /^(?:[^/]+\.html$|_headers$|_redirects$|(?:assets|css|js|madplan|functions|(?:ny)?boligenergi(?:\.dk)?)\/)/.test(file));
+  if (head !== main || (startingHead && head !== startingHead) || pending || untracked) {
+    throw new Error('Production requires a clean site checkout at the latest GitHub main. Preserve changes and sync before publishing.');
+  }
+  return head;
+}
+const startingHead = publish && checkPublishedSource();
 await checkSource();
 await fs.access(wrangler);
 await cloudflareToken();
@@ -53,6 +66,10 @@ const production = { ...settings, ...settings.env?.production };
 if (!production.d1_databases?.some(db => db.binding === 'DB' && db.database_id === '24fdff5f-cf6a-4cfb-a5c3-534cbde42592')) throw new Error('Existing database binding differs; deployment stopped.');
 const prepared = JSON.parse(run(process.execPath, ['scripts/prepare-private-preview.mjs', '--online'], repo, true));
 const output = prepared.output;
+await checkPackage(repo, output);
+for (const test of ['boligenergi', 'nyboligenergi', 'nyboligenergi-quotes']) {
+  run(process.execPath, ['scripts/' + test + '.test.mjs']);
+}
 settings.pages_build_output_dir = './public';
 const vars = { PRIVATE_PREVIEW_ISSUER: issuer, PRIVATE_PREVIEW_AUDIENCE: audience, PRIVATE_PREVIEW_EMAILS: production.vars?.PRIVATE_PREVIEW_EMAILS || 'Frederik.wutborg@live.dk', OENSKELANDET_ADMIN_EMAILS: 'Frederik.wutborg@live.dk' };
 settings.vars = { ...settings.vars, ...vars };
@@ -75,6 +92,7 @@ await migrateOnlineModel(output);
 run(process.execPath, [wrangler, 'pages', 'functions', 'build', 'functions', '--outdir', './compiled-check', '--build-output-directory', './public'], output);
 console.log(JSON.stringify({ publishedPages: prepared.publishedPages, protectedFiles: prepared.protectedFiles, productionVariablesPreserved: Object.keys(production.vars || {}).length, databasePreserved: true, readyToPublish: true }));
 if (publish) {
+  checkPublishedSource(startingHead);
   await protectProductionDeployments();
   await initializeCms(output);
   const deployed = run(process.execPath, [wrangler, 'pages', 'deploy', './public', '--project-name', 'wutborg-side', '--branch', 'main', '--commit-dirty=true', '--commit-message', 'Publish website with protected online administration'], output);
