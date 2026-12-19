@@ -1,0 +1,50 @@
+.hero-section-type-img {
+  height: auto;
+  min-height: 550px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  background: #333;
+}
+.hero-section-type-img .hero-section-content { position: relative; }
+.hero-section-inner, .content-right-side-inner > *, .acf-innerblocks-container { min-width: 0; }
+.hero-section h1, .entry-content, .direkte { overflow-wrap: anywhere; }
+.wp-block-video video { display: block; width: 100%; height: auto; }
+.has-highlight-color-background-color { background: #199c71 !important; }
+.lokalkort img { margin-inline: auto; max-width: 100%; height: auto; }
+.lokalkort figcaption { text-align: center; }
+.direkte, #Prisberegner { scroll-margin-top: 120px; }
+.direkte .kontatkform-form-row { border-radius: 0 0 10px 10px; text-align: center; }
+.direkte a { display: block; font-weight: bold; color: #fff; padding: 5px 0; }
+#beregner { margin: 0; }
+#beregner .kontaktform-info { padding: 20px; margin: 0; }
+#beregner .kontaktform-rows { display: block; }
+#beregner .kontatkform-form-row { border-radius: 0 0 10px 10px; }
+#beregner label { background: transparent; padding: 0; pointer-events: auto; display: block; position: static; transform: none; color: #fff; opacity: 1; margin: 0 0 6px; }
+#beregner select, #beregner input[type="number"] { color: #222; max-width: 100%; background: white; }
+#beregner input[type="submit"] { padding-inline: 3rem; }
+#beregner .price.has-value { display: block; color: #222; margin-top: 15px; }
+.lightbox-dialog { margin: 0; }
+.lightbox-dialog::backdrop { background: #000c; }
+.lightbox-dialog button:is(.arrow, .dialog-close) {
+  display: grid;
+  place-items: center;
+  font: 32px/1 Lato, sans-serif;
+  color: #fff;
+  background: #151515d9;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  opacity: 1;
+  text-decoration: none;
+  z-index: 1;
+}
+.lightbox-dialog button:focus-visible { outline: 3px solid white; }
+.lightbox-dialog .dialog-alt { pointer-events: none; }
+.lightbox-dialog .dialog-alt-p { font-size: 15px; }
+@media (max-width: 767px) {
+  .hero-section-type-img { min-height: 400px; }
+  .hero-section-type-img .hero-section-content { padding-top: 4rem; }
+  .hero-section h1.wp-block-heading { font-size: clamp(29px, 7.6vw, 40px); }
+  .right-side-elements__element { padding: 2rem; }
+}

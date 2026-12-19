@@ -2157,7 +2157,7 @@
         this.restartCurrentLevel();
       });
       document.getElementById("retry-button").addEventListener("click", () => {
-        this.startNewGame(this.selectedLevel);
+        this.startNewGame(this.levelIndex);
       });
       document.getElementById("next-level-button").addEventListener("click", () => {
         if (this.levelIndex < TOTAL_LEVELS - 1) {
@@ -2240,8 +2240,7 @@
         button.disabled = worldIndex * 4 > this.progress.unlocked;
         button.classList.toggle("active", worldIndex === this.selectedWorld);
         button.addEventListener("click", () => {
-          this.selectedWorld = worldIndex;
-          this.populateCampaignPicker();
+          if (worldIndex !== this.selectedWorld) this.selectLevel(worldIndex * 4);
         });
         worldPicker.append(button);
       });
@@ -2294,6 +2293,7 @@
       this.totalCoins = 0;
       this.score = 0;
       this.loadLevel(levelIndex);
+      this.runStartLevel = this.levelIndex;
       this.beginLevelIntro();
     }
 
@@ -2335,22 +2335,10 @@
         level: this.level,
         respawnPoint: { ...this.respawnPoint },
         pipe,
-        playerState: {
-          powered: this.player.powered,
-          fire: this.player.fire,
-          cape: this.player.cape,
-          starTimer: this.player.starTimer,
-        },
       };
       this.level = new Level(destination, this);
       this.respawnPoint = { ...this.level.spawn };
-      this.player = new Player(this.respawnPoint.x, this.respawnPoint.y);
-      this.player.powered = this.subareaContext.playerState.powered;
-      this.player.fire = this.subareaContext.playerState.fire;
-      this.player.cape = this.subareaContext.playerState.cape;
-      this.player.starTimer = this.subareaContext.playerState.starTimer;
-      this.camera.reset(this.player.x + this.player.w / 2 - VIEW_WIDTH * 0.42);
-      this.pipeCooldown = 0.7;
+      this.movePlayerBetweenAreas(this.respawnPoint.x, this.respawnPoint.y);
       this.showToast("Bonusrum!");
     }
 
@@ -2359,17 +2347,16 @@
       if (!context) return;
       this.level = context.level;
       this.respawnPoint = context.respawnPoint;
-      const exitX = context.pipe.x + context.pipe.w + 8;
-      const exitY = context.pipe.y + TILE;
-      this.player = new Player(exitX, exitY);
-      this.player.powered = context.playerState.powered;
-      this.player.fire = context.playerState.fire;
-      this.player.cape = context.playerState.cape;
-      this.player.starTimer = context.playerState.starTimer;
-      this.camera.reset(this.player.x + this.player.w / 2 - VIEW_WIDTH * 0.42);
       this.subareaContext = null;
-      this.pipeCooldown = 0.7;
+      this.movePlayerBetweenAreas(context.pipe.x + context.pipe.w + 8, context.pipe.y + TILE);
       this.showToast("Tilbage på banen");
+    }
+
+    movePlayerBetweenAreas(x, y) {
+      const { powered, fire, cape, starTimer, invincible } = this.player;
+      this.player = Object.assign(new Player(x, y), { powered, fire, cape, starTimer, invincible });
+      this.camera.reset(this.player.x + this.player.w / 2 - VIEW_WIDTH * 0.42);
+      this.pipeCooldown = 0.7;
     }
 
     restartCurrentLevel() {
@@ -2469,8 +2456,8 @@
         this.audio.play("gameOver");
         this.ui.showOnly("gameOver");
       } else {
+        const savedRespawn = { ...(this.subareaContext?.respawnPoint ?? this.respawnPoint) };
         this.subareaContext = null;
-        const savedRespawn = { ...this.respawnPoint };
         this.level = new Level(LEVEL_DEFINITIONS[this.levelIndex], this);
         this.respawnPoint = savedRespawn;
         this.level.checkpoints.forEach((checkpoint) => {
@@ -2522,7 +2509,7 @@
       document.getElementById("next-level-button").textContent = finalLevel
         ? "Til hovedmenu"
         : "Næste bane";
-      if (finalLevel && this.selectedLevel === 0) {
+      if (finalLevel && this.runStartLevel === 0) {
         void window.WutborgHighscores?.submit({
           gameKey: "pips-skybound",
           gameTitle: "Super Mario World",
@@ -2532,7 +2519,7 @@
             coins: this.totalCoins,
             lives: this.lives,
             timeLeft: this.completedTime,
-            startLevel: this.selectedLevel + 1
+            startLevel: this.runStartLevel + 1
           }
         });
       }

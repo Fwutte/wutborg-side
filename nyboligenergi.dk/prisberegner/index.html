@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#9b3319">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.web3forms.com/submit; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'">
+<title>Prisberegner · Boligenergi</title>
+<link rel="icon" type="image/svg+xml" href="/nyboligenergi/mark.svg?v=red">
+<link rel="preload" href="/nyboligenergi/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/nyboligenergi/design.css?v=quote">
+<script src="/nyboligenergi/notification.js?v=2" defer></script><script src="/nyboligenergi/site.js?v=quote4" defer></script>
+</head>
+<body class="prisberegner"><a class="skip" href="#indhold">Gå til indhold</a>
+<header id="top"><div class="wrap bar">
+<a href="/nyboligenergi.dk" class="brand" aria-label="Boligenergi – forside">
+<svg aria-hidden="true" viewBox="0 0 48 44" fill="currentColor">
+<path d="M1 17 24 1l23 16v8L24 9 1 25Z"/>
+<path d="M6 25 24 12.5 42 25v17H29V27H19v15H6Z"/>
+<path fill="var(--terracotta)" d="m22 28 8-5-.2 16-8 3Z"/></svg>Boligenergi</a>
+<nav aria-label="Hovedmenu" id="nav">
+<details id="services"><summary>Ydelser<svg aria-hidden="true" class="i i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></summary><div class="choices"><a href="/nyboligenergi.dk/facadeisolering/">Facadeisolering</a><a href="/nyboligenergi.dk/efterisolering/">Efterisolering</a><a href="/nyboligenergi.dk/gulvvarme/">Gulvvarme</a><a href="/nyboligenergi.dk/totalrenovering/">Totalrenovering</a><a href="/nyboligenergi.dk/asbestarbejde/">Asbestarbejde</a></div></details>
+<a href="/nyboligenergi.dk/referencer/">Referencer</a><a href="/nyboligenergi.dk/om-os/">Om os</a><a href="/nyboligenergi.dk/prisberegner/" aria-current="page">Prisberegner</a>
+</nav>
+<div class="reach"><a class="phone" aria-label="Ring på 40 93 53 00" href="tel:+4540935300"><svg aria-hidden="true" class="i i-phone" viewBox="0 0 24 24"><path d="M7.6 3H4.4A1.5 1.5 0 0 0 3 4.7 18.3 18.3 0 0 0 19.3 21a1.5 1.5 0 0 0 1.7-1.4v-3.1a1.5 1.5 0 0 0-1.2-1.5l-3.5-.8a1.5 1.5 0 0 0-1.5.5l-1.5 1.6a15 15 0 0 1-5.6-5.6l1.6-1.5a1.5 1.5 0 0 0 .5-1.5L9 4.2A1.5 1.5 0 0 0 7.6 3Z"/></svg><span>40 93 53 00</span></a>
+<a class="btn" href="/nyboligenergi.dk/kontakt/">Kontakt os<svg aria-hidden="true" class="i i-diagonal" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
+<button class="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu"><span></span><span></span></button>
+</div></header>
+<main id="indhold"><div class="wrap price-head"><div class="trail"><a href="/nyboligenergi.dk">Forside</a><span>/</span>Prisberegner</div><h1>Få et skrædersyet overslag</h1><p>Udfyld vores prisberegner herunder og vi vil kunne give dig et overslag som passer til netop din bolig.</p></div><section id="beregner" class="wrap">
+<form id="estimate" method="post" class="quote">
+<fieldset class="project-fields">
+<legend>Hvad koster facadeisolering?</legend>
+<p>Vælg isoleringstykkelse og slutpuds. Indtast det antal kvadratmeter, der skal isoleres, uden vinduer og døre.</p>
+<fieldset><legend>Facadeisolering</legend><div class="thickness">
+<label><input type="radio" name="mm" value="50"  required><span>50 mm</span></label><label><input type="radio" name="mm" value="100" checked required><span>100 mm</span></label><label><input type="radio" name="mm" value="150"  required><span>150 mm</span></label><label><input type="radio" name="mm" value="200"  required><span>200 mm</span></label>
+</div></fieldset>
+<label for="finish">Slutpuds</label>
+<select id="finish" name="finish" required><option value="silikone">1,5 mm. indfarvet silikone slutpuds</option><option value="glat">Indfarvet glatpuds</option></select><small>Vælg mellem 285 farver</small>
+<label for="area">Antal kvadratmeter</label>
+<div class="meters"><input id="area" name="area" type="number" step="0.01" min="0.01" max="100000" value="100" required inputmode="decimal"><span>m²</span></div>
+</fieldset>
+<div class="estimate">
+<div id="pending" role="status"><div class="tag">Prisoverslag</div><h2>Få en pris på din facade</h2>
+<p>Prisberegneren er midlertidigt lukket. Ring til os, så hjælper vi dig med et overslag.</p>
+<a class="btn inverse" href="tel:+4540935300">Ring 40 93 53 00<svg aria-hidden="true" class="i i-arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div>
+<div id="request-panel" hidden>
+<div class="tag">Prisoverslag</div>
+<fieldset class="contact-fields"><legend>Dine kontaktoplysninger</legend>
+<label for="full-name">Navn</label>
+<input id="full-name" name="fullName" autocomplete="name" required minlength="2" maxlength="100">
+<label for="customer-email">E-mail</label>
+<input id="customer-email" name="email" type="email" autocomplete="email" required maxlength="200">
+<label for="customer-phone">Telefonnummer</label>
+<input id="customer-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required maxlength="24">
+<div hidden><label for="company-site">Hjemmeside</label><input id="company-site" name="website" autocomplete="off" tabindex="-1"></div>
+</fieldset>
+<p>Du får et vejledende prisoverslag her på siden. Når du vælger »Vis min pris«, sender vi dine kontaktoplysninger, dine valg og prisoverslaget til Boligenergi på mail via Web3Forms, så vi kan følge op på din forespørgsel. <a href="/nyboligenergi.dk/privatliv/" target="_blank" rel="noopener">Læs om persondata</a>.</p>
+<button class="btn inverse" type="submit" disabled><span>Vis min pris</span><svg aria-hidden="true" class="i i-arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
+<div class="request-status" role="status" aria-live="polite"></div>
+<noscript>Slå JavaScript til for at bruge beregneren, eller ring på 40 93 53 00.</noscript>
+</div>
+<section id="quote-result" hidden tabindex="-1" aria-labelledby="price-title">
+<div class="tag">Prisoverslag</div><h2 id="price-title">Din pris ekskl. moms</h2>
+<output></output>
+<div class="breakdown"><span></span><span></span></div>
+<div class="vat"><span>Inkl. 25 % moms</span><strong></strong></div>
+<p>Tak for din forespørgsel. Prisen er vejledende. Kontakt os, hvis du ønsker et konkret tilbud.</p>
+<button type="button" class="btn inverse" id="edit-request">Ret beregning<svg aria-hidden="true" class="i i-back" viewBox="0 0 24 24"><path d="M21 12H4m7-7-7 7 7 7"/></svg></button>
+</section>
+</div></form></section><div class="wrap reading"><aside><nav aria-label="Indholdsfortegnelse"><a class="btn" href="/nyboligenergi.dk/kontakt/">Kontakt os<svg aria-hidden="true" class="i i-diagonal" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></nav></aside><div class="prose"><article><h2 id="del-1">Få et hurtigt prisoverslag på facadeisolering med Boligenergis prisberegner</h2><p>Overvejer du at forbedre komforten og energieffektiviteten i din bolig? Hos <strong>Boligenergi</strong> gør vi det nemt for dig at komme i gang med <strong>facadeisolering</strong>. Med vores brugervenlige <strong>prisberegner</strong> kan du på få minutter få et realistisk overslag over, hvad efterisolering af dit hus vil koste. Vores beregner tager højde for dine specifikke behov og boligtype, så du får et skræddersyet estimat.</p><h3>Fordele ved facadeisolering</h3><p>En korrekt udført <strong>facadeisolering</strong> giver dig:</p><ul> <li><strong>Lavere varmeregning</strong>: Reducer dit energiforbrug betydeligt og spar penge på opvarmning.</li> <li><strong>Bedre indeklima</strong>: Oplev et mere stabilt og behageligt indeklima året rundt.</li> <li><strong>Miljøvenlig løsning</strong>: Mindsk din boligs CO₂-udledning og bidrag til en grønnere fremtid.</li> </ul><p>Uanset om du bor i Jylland, på Fyn eller Sjælland, står vi klar til at rådgive dig om de bedste løsninger inden for <strong>energioptimering</strong> og <strong>efterisolering af hus</strong> <a href="/nyboligenergi.dk/facadeisolering/">LÆS MERE HER.</a></p></article></div></div><section class="wrap more"><div><div class="tag">Mere fra Boligenergi</div></div><div class="prose"><details><summary>Boligenergi – Bedre indeklima, lavere forbrug, grønnere fremtid<svg aria-hidden="true" class="i i-plus" viewBox="0 0 24 24"><path d="M3 12h18M12 3v18"/></svg></summary><div><div> <figure class="media"><a href="/boligenergi/media/2023/08/logo-boligenergi.png" class="zoom" aria-label="Vis billede i fuld størrelse"><img src="/boligenergi/media/2023/08/logo-boligenergi.png" alt="" loading="lazy" width="356" height="113"></a></figure> </div><p>Drømmer du om et sundere hjem og lavere varmeregninger? </p><p>Med vores <strong><a href="/nyboligenergi.dk/facadeisolering/">facadeisolering</a></strong> får du ikke bare en smukkere bolig, men også et bedre indeklima og en mere energieffektiv hverdag. </p><p>Vi hjælper dig med at reducere varmetab, forbedre komforten og tage et grønt skridt mod en mere bæredygtig bolig.</p><p>Lad os optimere din bolig – både for din komfort og for klimaet.</p><div class="text-links"> <a href="tel:+4540935300" class="line">40 93 53 00</a> <a href="/nyboligenergi.dk/kontakt/" class="line">Tag kontakt</a> </div></div></details><details><summary>Det siger vores kunder<svg aria-hidden="true" class="i i-plus" viewBox="0 0 24 24"><path d="M3 12h18M12 3v18"/></svg></summary><div><p>“Vi har været fuldt ud tilfredse med det udførte arbejde, og kan kun anbefale Benny og hans medarbejdere, og vi kan jo mærke på dem, at de sætter en stor ære i at udføre et godt og grundigt håndværksarbejde.”</p><p><strong>Line og Jesper<br></strong>Ringsted</p></div></details><details><summary>Danmarks billigste Facadeisolering<svg aria-hidden="true" class="i i-plus" viewBox="0 0 24 24"><path d="M3 12h18M12 3v18"/></svg></summary><div><p>Som eksperter inden for facadeisolering sikrer vi ikke bare betydelige besparelser på din varmeregning, men også et sundt hjem uden fugtproblemer. Invester i kvalitet og ekspertise!</p><figure class="media"><a href="/boligenergi/images/loft.jpg" class="zoom" aria-label="Vis billede i fuld størrelse"><img src="/boligenergi/images/loft.jpg" alt="Isolering efterisolering energifornyelse" loading="lazy" width="1920" height="1280"></a></figure></div></details></div></section><section class="call"><div class="wrap">
+<div><div class="tag">Kontakt Boligenergi</div><h2>Skal vi hjælpe dig med at bo varmere og billigere?</h2>
+<p>Kontakt os i dag for en uforpligtende snak om energioptimering af din bolig.</p>
+<div class="actions"><a class="btn inverse" href="/nyboligenergi.dk/kontakt/">Kontakt os<svg aria-hidden="true" class="i i-diagonal" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a class="phone" href="tel:+4540935300"><svg aria-hidden="true" class="i i-phone" viewBox="0 0 24 24"><path d="M7.6 3H4.4A1.5 1.5 0 0 0 3 4.7 18.3 18.3 0 0 0 19.3 21a1.5 1.5 0 0 0 1.7-1.4v-3.1a1.5 1.5 0 0 0-1.2-1.5l-3.5-.8a1.5 1.5 0 0 0-1.5.5l-1.5 1.6a15 15 0 0 1-5.6-5.6l1.6-1.5a1.5 1.5 0 0 0 .5-1.5L9 4.2A1.5 1.5 0 0 0 7.6 3Z"/></svg>40 93 53 00</a></div></div>
+<svg viewBox="0 0 450 330" fill="none" stroke="currentColor" aria-hidden="true">
+<defs><pattern id="roof" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 0v12"/></pattern><g id="window"><path d="M0 0h44v73H0zM22 0v73M0 24h44M0 49h44M-3 74h50"/></g></defs>
+<circle cx="301" cy="131" r="105"/><path d="M7 162 122 42l112 120M12 170 122 55l107 115M122 42h197l111 120H234L122 42Z" fill="url(#roof)"/>
+<path d="M27 154v147h184V154m0 147h204V162M0 302h450M0 307h450M43 125V55h30v39M41 55h34v-6H41zM0 162h450M24 290h391M55 302v-10m337 10v-10"/>
+<use href="#window" x="100" y="106"/><use href="#window" x="52" y="199"/><use href="#window" x="144" y="199"/><use href="#window" x="240" y="199"/><use href="#window" x="345" y="199"/><path d="M295 295V194h40v101m-45 0h49m-51 4h53"/>
+</svg></div></section></main>
+<footer>
+<div class="wrap"><div class="foot-top"><a href="/nyboligenergi.dk" class="brand" aria-label="Boligenergi – forside">
+<svg aria-hidden="true" viewBox="0 0 48 44" fill="currentColor">
+<path d="M1 17 24 1l23 16v8L24 9 1 25Z"/>
+<path d="M6 25 24 12.5 42 25v17H29V27H19v15H6Z"/>
+<path fill="var(--terracotta)" d="m22 28 8-5-.2 16-8 3Z"/></svg>Boligenergi</a><a class="up" href="#top">Til toppen <svg aria-hidden="true" class="i i-arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div>
+<div class="foot-content">
+<div class="address"><h3>Boligenergi ApS</h3><p>Vellingvej 18<br>8654 Bryrup</p><p>CVR 35650296</p></div>
+<div><h3>Ydelser</h3><a href="/nyboligenergi.dk/facadeisolering/">Facadeisolering</a><a href="/nyboligenergi.dk/efterisolering/">Efterisolering</a><a href="/nyboligenergi.dk/gulvvarme/">Gulvvarme</a><a href="/nyboligenergi.dk/totalrenovering/">Totalrenovering</a><a href="/nyboligenergi.dk/asbestarbejde/">Asbestarbejde</a></div>
+<div><h3>Boligenergi</h3><a href="/nyboligenergi.dk/om-os/">Om os</a><a href="/nyboligenergi.dk/referencer/">Referencer</a><a href="/nyboligenergi.dk/prisberegner/">Prisberegner</a><a href="/nyboligenergi.dk/kontakt/">Kontakt</a></div>
+<div class="write"><h3>Kontakt os</h3><a href="tel:+4540935300">40 93 53 00</a><a href="mailto:boligenergi@mail.dk">boligenergi@mail.dk</a></div>
+</div><div class="legal"><span>© Boligenergi ApS</span><a href="/nyboligenergi.dk/privatliv/">Cookies og persondatapolitik</a></div></div></footer>
+<dialog id="viewer" aria-label="Medievisning">
+<button class="dismiss circle" aria-label="Luk"><svg aria-hidden="true" class="i i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg></button>
+<div class="screen"></div>
+<div class="viewer-nav"><button class="prev circle" aria-label="Forrige billede"><svg aria-hidden="true" class="i i-back" viewBox="0 0 24 24"><path d="M21 12H4m7-7-7 7 7 7"/></svg></button>
+<span aria-live="polite"></span><button class="next circle" aria-label="Næste billede"><svg aria-hidden="true" class="i i-arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button></div>
+</dialog>
+</body></html>

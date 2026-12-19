@@ -2,7 +2,7 @@ import * as THREE from "./vendor/three/three.module.js";
 import { mergeGeometries } from "./vendor/three/addons/utils/BufferGeometryUtils.js";
 import { GLTFLoader } from "./vendor/three/addons/loaders/GLTFLoader.js";
 
-import { SCALE, world, material, createLandscape } from "./kart-racer-world.js?v=20260911-art";
+import { SCALE, world, material, createLandscape, createBoulevard } from "./kart-racer-world.js?v=20261215-kart14";
 import { reflectionEnvironment, glowTexture, softSprite, energyShieldMaterial } from "./game-art-3d.js?v=20260911-art";
 const TAU=Math.PI*2;
 const yaw=h=>Math.PI/2-h;
@@ -17,7 +17,7 @@ const rng=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4
 
 // Load once before the first scene. A missing model keeps the procedural karts.
 export async function loadKartModel(){
-  const response=await fetch(new URL("../assets/kart/blender/wutborg-sprint.glb?v=20261026",import.meta.url),{signal:AbortSignal.timeout(8000)});
+  const response=await fetch(new URL("../assets/kart/blender/wutborg-sprint.glb?v=20261215-pilot",import.meta.url),{signal:AbortSignal.timeout(8000)});
   if(!response.ok)throw new Error(`Kart model HTTP ${response.status}`);
   const gltf=await new GLTFLoader().parseAsync(await response.arrayBuffer(),"");
   for(const name of ["Chassis","Wheel_FL","Wheel_FR","Wheel_RL","Wheel_RR"]){
@@ -26,18 +26,63 @@ export async function loadKartModel(){
   return gltf.scene;
 }
 
+// One transparent draw, limited to narrow wedges along the screen edges.
+// The middle of the frame stays clear of trails even during a corner.
+function speedTrails(){
+  const random=rng(281),vertices=[],seeds=[],indices=[];
+  for(let i=0;i<52;i++){
+    const side=i%2?1:-1,y=(Math.floor(i/2)+random())/13-1;
+    const phase=random(),length=.1+random()*.23,rate=.7+random()*.55;
+    for(const [u,v] of [[0,0],[1,-1],[1,1]]){
+      vertices.push(side,y,u);seeds.push(v,phase,length,rate);
+    }
+    indices.push(3*i,3*i+1,3*i+2);
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
+  geo.setAttribute("seed",new THREE.Float32BufferAttribute(seeds,4));
+  geo.setIndex(indices);
+  const mat=new THREE.ShaderMaterial({
+    uniforms:{travel:{value:0},strength:{value:0},turn:{value:0}},
+    side:THREE.DoubleSide,transparent:true,depthTest:false,depthWrite:false,
+    vertexShader:`
+      attribute vec4 seed;
+      uniform float travel, strength, turn;
+      varying float alpha;
+      void main(){
+        float t=fract(travel*seed.w+seed.y);
+        float tip=.71+.68*t*t;
+        float radius=tip-(1.-position.z)*seed.z*(.25+.75*strength);
+        vec2 point=mix(vec2(turn,.16),position.xy,radius);
+        point.y+=seed.x*(.002+.004*strength)*radius;
+        alpha=position.z*strength*smoothstep(0.,.32,t)*(.28+seed.z);
+        gl_Position=vec4(point,0.,1.);
+      }`,
+    fragmentShader:`
+      varying float alpha;
+      void main(){gl_FragColor=vec4(.76,.94,1.,alpha);}`
+  });
+  mat.forceSinglePass=true;
+  const mesh=new THREE.Mesh(geo,mat);
+  mesh.frustumCulled=false;mesh.renderOrder=100;mesh.visible=false;
+  return mesh;
+}
+
 export class KartRacer3DRenderer {
   constructor(canvas,kartModel=null){
     this.kartModel=kartModel;
     this.canvas=canvas;this.compact=matchMedia("(pointer:coarse), (max-width:760px)").matches;
     this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:"high-performance"});
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,this.compact?1.4:1.75));
+    this.maxPixel=Math.min(devicePixelRatio||1,this.compact?1.4:1.75);
+    this.renderer.setPixelRatio(this.maxPixel);this.frameTime=0;this.frames=0;
     this.renderer.outputColorSpace=THREE.SRGBColorSpace;
     this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.03;
-    this.renderer.shadowMap.enabled=!this.compact;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.enabled=!this.compact;this.renderer.shadowMap.type=THREE.PCFShadowMap;
     this.camera=new THREE.PerspectiveCamera(62,1,.1,420);
     this.scene=null;this.currentRace=null;this.previewDriver=null;this.time=0;this.cameraReady=false;
     this.cameraHeading=0;this.target=new THREE.Vector3();this.scratch=new THREE.Object3D();
+    this.reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
+    this.bank=0;this.lastAnchor=new THREE.Vector3();
     this.contextLost=false;
     canvas.addEventListener("webglcontextlost",e=>{
       e.preventDefault();this.contextLost=true;
@@ -84,10 +129,12 @@ export class KartRacer3DRenderer {
   }
   ribbon(track,left,right,height,mat,alternating=false){
     const pos=[],colors=[],uv=[],color=new THREE.Color();
+    // Keep each verge a fixed distance from the local asphalt edge.
+    const edge=(s,offset)=>world(track.at(s,offset+Math.sign(offset)*(track.widthAt(s)-track.halfWidth)),height);
     for(let i=0;i<track.samples.length;i++){
       const s=i*track.step;
-      const a=world(track.at(s,left),height),b=world(track.at(s,right),height);
-      const c=world(track.at(s+track.step,left),height),d=world(track.at(s+track.step,right),height);
+      const a=edge(s,left),b=edge(s,right);
+      const c=edge(s+track.step,left),d=edge(s+track.step,right);
       const vertices=[a,b,c,b,d,c];
       color.set(alternating?(Math.floor(i/3)%2?track.palette.edge:track.palette.accent):"#ffffff");
       vertices.forEach(v=>{pos.push(v.x,v.y,v.z);colors.push(color.r,color.g,color.b);});
@@ -122,51 +169,109 @@ export class KartRacer3DRenderer {
     const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
     return new THREE.Mesh(new THREE.PlaneGeometry(width,height),new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide}));
   }
-  createScene(race,driver){
-    this.disposeScene();this.scene=new THREE.Scene();this.scene.background=new THREE.Color(race.track.palette.sky);
-    this.scene.fog=new THREE.Fog(race.track.palette.fog,85,230);
-    this.environmentTarget=reflectionEnvironment(this.renderer);this.scene.environment=this.environmentTarget.texture;this.scene.environmentIntensity=.65;
-    this.artGlow=glowTexture();
-    this.currentRace=race;this.previewDriver=driver?.id;this.cameraReady=false;
-    this.balloons=[];this.rotors=[];this.waterTime={value:0};
-    this.karts=[];this.itemMeshes=[];this.coinMeshes=[];this.trapMeshes=[];this.shellMeshes=[];
-    const track=race.track,night=track.theme==="night";
-    this.scene.add(new THREE.HemisphereLight(night?0xb5cdff:0xe3f7ff,night?0x38476e:0x627752,night?1.5:1.2));
-    const sun=new THREE.DirectionalLight(night?0xc2ceff:0xfff0d5,night?2.2:3.4);
-    sun.position.set(-25,55,-35);sun.castShadow=!this.compact;
-    sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-32;sun.shadow.camera.right=32;sun.shadow.camera.top=32;sun.shadow.camera.bottom=-32;
-    sun.shadow.camera.near=.1;sun.shadow.camera.far=150;sun.shadow.bias=-.0003;sun.shadow.normalBias=.06;this.scene.add(sun);this.scene.add(sun.target);this.sun=sun;
+  createRoad(track,night){
     this.ribbon(track,-track.halfWidth-62,track.halfWidth+62,.01,material(track.palette.grassDark));
     this.ribbon(track,-track.halfWidth-18,track.halfWidth+18,.03,material(track.palette.edge));
     const asphaltCanvas=document.createElement("canvas");asphaltCanvas.width=128;asphaltCanvas.height=128;
     const ac=asphaltCanvas.getContext("2d");ac.fillStyle=track.palette.road;ac.fillRect(0,0,128,128);
     const random=rng(14);
     for(let i=0;i<2200;i++){ac.fillStyle=random()>.5?"rgba(255,255,255,.055)":"rgba(0,0,0,.055)";ac.fillRect(random()*128,random()*128,1,1);}
+    // Polished wheel paths and aggregate, tiled at a constant longitudinal scale.
+    for(const lane of [21,42,64,86,107])for(const x of [lane-4,lane+4]){
+      const wear=ac.createLinearGradient(x-3,0,x+3,0);
+      wear.addColorStop(0,"#14203900");wear.addColorStop(.5,"#14203925");wear.addColorStop(1,"#14203900");
+      ac.fillStyle=wear;ac.fillRect(x-3,0,6,128);
+    }
     const asphalt=new THREE.CanvasTexture(asphaltCanvas);asphalt.wrapS=asphalt.wrapT=THREE.RepeatWrapping;asphalt.colorSpace=THREE.SRGBColorSpace;asphalt.anisotropy=4;
     this.ribbon(track,-track.halfWidth,track.halfWidth,.048,material("#ffffff",{map:asphalt,roughness:track.theme==="frost"?.23:.82,metalness:track.theme==="frost"?.25:.03,bumpMap:asphalt,bumpScale:.018}));
     const curb=material("#ffffff",{vertexColors:true});
     this.ribbon(track,-track.halfWidth-18,-track.halfWidth,.055,curb,true);
     this.ribbon(track,track.halfWidth,track.halfWidth+18,.055,curb,true);
+    const marks=[];
+    for(let s=0;s<track.length;s+=185){
+      const p=track.at(s),v=world(p,.065);
+      marks.push({...v,rx:-Math.atan(p.slope),ry:yaw(p.heading)});
+    }
+    this.instance(new THREE.BoxGeometry(.21,.009,2.4),material(track.palette.edge),marks).castShadow=false;
     const dashes=[];
     for(let s=0;s<track.length;s+=90){
-      for(const offset of [-track.halfWidth+9,track.halfWidth-9]){
+      for(const offset of [-track.widthAt(s)+9,track.widthAt(s)-9]){
         const p=track.at(s,offset),v=world(p,.06);
         dashes.push({x:v.x,y:v.y,z:v.z,rx:-Math.atan(p.slope),ry:yaw(p.heading)});
       }
     }
-    const dash=this.instance(new THREE.BoxGeometry(.04,.008,.95),new THREE.MeshBasicMaterial({color:night?"#a1dfea":"#dedfd2"}),dashes);dash.castShadow=false;
+    const dash=this.instance(new THREE.BoxGeometry(.11,.008,1.42),new THREE.MeshBasicMaterial({color:night?"#a1dfea":"#dedfd2"}),dashes);dash.castShadow=false;
+  }
+  createScene(race,driver){
+    this.disposeScene();this.scene=new THREE.Scene();this.scene.background=new THREE.Color(race.track.palette.sky);
+    this.scene.fog=new THREE.Fog(race.track.palette.fog,race.track.theme==="coast"?32:85,230);
+    this.environmentTarget=reflectionEnvironment(this.renderer);this.scene.environment=this.environmentTarget.texture;this.scene.environmentIntensity=.65;
+    this.artGlow=glowTexture();
+    this.trails=speedTrails();this.scene.add(this.trails);
+    this.splitTrails=[{travel:0,strength:0},{travel:0,strength:0}];this.secondView=null;this.currentRace=race;this.previewDriver=driver?.id;this.cameraReady=false;
+    this.balloons=[];this.rotors=[];this.pierWheel=null;this.routeMotion=null;this.waterTime={value:0};
+    this.karts=[];this.itemMeshes=[];this.coinMeshes=[];this.trapMeshes=[];this.shellMeshes=[];
+    const track=race.track,night=track.theme==="night";
+    this.scene.add(new THREE.HemisphereLight(night?0xb5cdff:0xe3f7ff,night?0x38476e:0x627752,night?1.5:1.2));
+    const sun=new THREE.DirectionalLight(night?0xc2ceff:0xfff0d5,night?2.2:3.4);
+    sun.position.set(-25,55,-35);sun.castShadow=!this.compact;
+    sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-32;sun.shadow.camera.right=32;sun.shadow.camera.top=32;sun.shadow.camera.bottom=-32;
+    sun.shadow.camera.near=.1;sun.shadow.camera.far=150;sun.shadow.bias=-.0003;sun.shadow.radius=2;sun.shadow.normalBias=.04;this.scene.add(sun);this.scene.add(sun.target);this.sun=sun;
+    if(track.theme==="coast")createBoulevard(this,track);
+    else this.createRoad(track,night);
+    if(track.zone){
+      const features=new THREE.Group(),paint=material(track.palette.accent,{emissive:track.palette.accent,emissiveIntensity:.42});
+      const glass=new THREE.MeshStandardMaterial({color:"#21d7e6",transparent:true,opacity:.32,side:THREE.DoubleSide,depthWrite:false});
+      for(let j=0;j<=32;j++){
+        const s=(.17+.13*j/32)*track.length,p=track.at(s),span=track.widthAt(s)*SCALE;
+        if(track.zone==="water"){
+          const arch=this.mesh(new THREE.CylinderGeometry(span+2,span+2,5,32,1,true,0,Math.PI).rotateY(-Math.PI/2),glass,features);
+          arch.rotation.set(-Math.PI/2,yaw(p.heading),0,"YXZ");arch.position.copy(world(p));
+        }
+        if(j%4===0)for(const side of [-1,1]){
+          const marker=track.at(s,(track.widthAt(s)+32)*side);
+          const light=this.mesh(new THREE.OctahedronGeometry(.66),paint,features);
+          light.position.copy(world(marker,2));light.scale.y=2.3;
+        }
+      }
+      if(track.zone==="water"){
+        const bubbles=[],random=rng(331);
+        for(let i=0;i<300;i++){
+          const s=(.17+.13*random())*track.length;
+          const pos=world(track.at(s,(i%2?-1:1)*track.widthAt(s)*(.63+random()*.38)),.5+random()*9);
+          const size=.04+.17*random();
+          bubbles.push({...pos,sx:size,sy:size,sz:size});
+        }
+        this.instance(new THREE.SphereGeometry(1,8,6),material("#a7fffb",{roughness:.1,transparent:true,opacity:.48}),bubbles).castShadow=false;
+      }
+      this.scene.add(features);
+    }
     this.createStart(track);this.createScenery(track);this.createCourseFeatures(track);
     for(const pad of track.boostPads){
-      const g=new THREE.Group(),m=material("#42dec9",{emissive:"#13775e",emissiveIntensity:1});
-      this.box(g,m,0,.075,0,2.35,.07,1.8);
+      const g=new THREE.Group(),m=material(pad.quay?"#239bff":"#42dec9",{emissive:pad.quay?"#105bc3":"#13775e",emissiveIntensity:1});
+      this.box(g,m,0,.112,0,2.35,.07,1.8);
       const arrowMat=new THREE.MeshBasicMaterial({color:"#faffbb"});
       for(let j=-1;j<=1;j++)for(const side of [-1,1]){
-        const bar=this.box(g,arrowMat,side*.34,.125,j*.47,.82,.02,.12);bar.rotation.y=side*Math.PI/6;
+        const bar=this.box(g,arrowMat,side*.34,.168,j*.47,.82,.02,.12);bar.rotation.y=side*Math.PI/6;
       }
-      const baked=this.bake(g);baked.position.copy(world(pad));baked.rotation.set(-Math.atan(pad.slope),yaw(pad.heading),0,"YXZ");this.scene.add(baked);
+      const baked=this.bake(g);baked.position.copy(world(pad));baked.rotation.set(-Math.atan(pad.slope),yaw(pad.heading),pad.bank||0,"YXZ");this.scene.add(baked);
     }
-    const preview=race.karts.length?race.karts:[{driver:driver||window.WutborgKartData.DRIVERS[0],...track.at(-70,-25),speed:0}];
-    preview.forEach(k=>{const visual=this.createKart(k.driver);this.karts.push(visual);this.scene.add(visual.group);});
+    const preview=race.karts.length?race.karts:[{driver:driver||window.WutborgKartData.DRIVERS[0],speed:0}];
+    preview.forEach(k=>{const visual=this.createKart(k.driver);const hologram=new THREE.Group(),holo=new THREE.MeshBasicMaterial({color:"#94dfff",transparent:true,opacity:.43,wireframe:true});
+      this.box(hologram,holo,0,.4,0,1.65,.66,2.4);
+      this.mesh(new THREE.SphereGeometry(.48,8,6),holo,hologram,0,1.14,0);
+      hologram.position.z=-2.7;visual.group.add(hologram);
+      if(track.zone==="glide"){
+        const wings=new THREE.Group();
+        for(const side of [-1,1]){
+          const wing=this.box(wings,material(k.driver.accent),side*1.52,1.08,-.24,2.52,.1,.76);
+          wing.rotation.set(0,side*.26,side*.16);
+          this.box(wings,material(k.driver.color),side*2.7,1.36,-.54,.12,.43,.67);
+        }
+        visual.wings=wings;visual.body.add(wings);
+      }
+      visual.hologram=hologram;
+      this.karts.push(visual);this.scene.add(visual.group);});
     this.ghostMesh=null;
     if(race.ghost?.saved){
       const group=new THREE.Group(),mat=new THREE.MeshBasicMaterial({color:"#a5efff",transparent:true,opacity:.32,depthWrite:false});
@@ -177,7 +282,8 @@ export class KartRacer3DRenderer {
       }
       this.ghostMesh=this.bake(group);this.ghostMesh.traverse(mesh=>{mesh.castShadow=false;mesh.receiveShadow=false;});this.scene.add(this.ghostMesh);
     }
-    const boxMat=material("#8af6eb",{emissive:"#36bdb4",emissiveIntensity:.35,metalness:.4,roughness:.14});
+    const bay=track.theme==="coast";
+    const boxMat=material(bay?"#007bea":"#8af6eb",{emissive:"#36bdb4",emissiveIntensity:.35,metalness:.4,roughness:.14});
     const boxFrame=material("#efffb8",{emissive:"#8bf4cd",emissiveIntensity:.6});
     const doubleFrame=material("#fff0a2",{emissive:"#ffbf49",emissiveIntensity:.75});
     for(const box of race.itemBoxes.length?race.itemBoxes:race.state==="ready"?track.itemBoxes:[]){
@@ -185,7 +291,7 @@ export class KartRacer3DRenderer {
       for(const x of [-.52,.52])for(const y of [-.52,.52])this.box(g,boxFrame,x,y,0,.055,.055,1.09);
       for(const x of [-.52,.52])for(const z of [-.52,.52])this.box(g,boxFrame,x,0,z,.055,1.09,.055);
       for(const y of [-.52,.52])for(const z of [-.52,.52])this.box(g,boxFrame,0,y,z,1.09,.055,.055);
-      const q=this.sign("?","#77e5ef","#154858",.66,.66);q.position.z=.483;g.add(q);
+      const q=bay?this.sign("?","#0352aa","#ffffff",.8,.8):this.sign("?","#77e5ef","#154858",.66,.66);q.position.z=.483;g.add(q);
       for(let side=1;side<4;side++){const face=q.clone();face.rotation.y=side*Math.PI/2;face.position.set(Math.sin(side*Math.PI/2)*.483,0,Math.cos(side*Math.PI/2)*.483);g.add(face);}
       g.userData.baseY=(box.elevation||0)*SCALE;
       const baked=this.bake(g);baked.userData.baseY=g.userData.baseY;
@@ -225,24 +331,125 @@ export class KartRacer3DRenderer {
   }
   createCourseFeatures(track){
     this.obstacleMeshes=[];
-    for(const ramp of track.ramps){
-      const g=new THREE.Group(),board=this.box(g,material("#ef9950"),0,.22,0,3.8,.16,2.9);board.rotation.x=-.2;
-      for(const z of [-.8,0,.8]){const stripe=this.box(g,material("#fff1b0"),0,.26+z*.2,z,3.6,.04,.18);stripe.rotation.x=-.2;}
-      const sign=this.sign("HOP", "#293c50", "#ffe69a",1.7,.65);sign.position.set(-2.5,1.4,0);g.add(sign);
-      g.position.copy(world(ramp));g.rotation.y=yaw(ramp.heading);this.scene.add(this.bake(g));
+    const parts=new THREE.Group(),paint=color=>new THREE.MeshBasicMaterial({color});
+    const mint=paint("#70ffbf"),yellow=paint("#ffef91"),orange=paint("#ff6927"),frame=material("#203247");
+    const place=(point,h=0)=>{
+      const g=new THREE.Group();
+      g.position.copy(world(point,h));g.rotation.set(-Math.atan(point.slope),yaw(point.heading),0,"YXZ");
+      parts.add(g);return g;
+    };
+    const arrows=(group,mat,w)=>{
+      for(const side of [-1,1])this.box(group,mat,side*w*.5,0,0,w*1.22,.025,.21).rotation.y=side*.53;
+    };
+    // Sweep the turbo lane over the kerb, including its tapered approaches.
+    const lane=(left,right,mat)=>{
+      const positions=[];
+      for(const p of track.shortcutPath){
+        for(const offset of [left,right]){
+          const v=world(track.at(p.s,track.shortcutOffset(p.s)+offset),.089);
+          positions.push(v.x,v.y,v.z);
+        }
+      }
+      const indices=[];
+      for(let i=0;i<track.shortcutPath.length-1;i++){
+        const a=i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);
+      }
+      const geo=new THREE.BufferGeometry();
+      geo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));geo.setIndex(indices);
+      this.mesh(geo,mat,this.scene).castShadow=false;
+    };
+    lane(-23,23,paint("#117b71"));lane(-26,-23,mint);lane(23,26,mint);
+    for(let i=2;i<track.shortcutPath.length-1;i+=4){
+      const p=track.shortcutPath[i],next=track.shortcutPath[i+1];
+      arrows(place({...p,heading:Math.atan2(next.y-p.y,next.x-p.x)},.118),mint,.58);
     }
-    if(track.shortcut){
-      const entries=[];
-      for(let s=track.shortcut[0]*track.length;s<track.shortcut[1]*track.length;s+=26){const p=track.at(s,-track.halfWidth-30),v=world(p,.07);entries.push({x:v.x,y:v.y,z:v.z,ry:yaw(p.heading),rx:-Math.atan(p.slope)});}
-      this.instance(new THREE.BoxGeometry(1.5,.045,.86),material("#b9b575"),entries);
-      for(const f of track.shortcut){const p=track.at(f*track.length,-track.halfWidth-35),sign=this.sign("GENVEJ →", "#283d37", "#ffee8b",2.9,.65);sign.position.copy(world(p,1.3));sign.rotation.y=yaw(p.heading)+Math.PI;this.scene.add(sign);}
+    const entry=track.shortcutPath[0];
+    const marker=place(track.at(entry.s-90,-track.widthAt(entry.s-90)-70));
+    this.box(marker,frame,0,.98,0,.13,1.96,.13);
+    const sign=this.sign("GENVEJ","#10564e","#92ffd2",2.5,.74);
+    sign.position.y=2.3;sign.rotation.y=Math.PI;marker.add(sign);
+    for(const ramp of track.ramps){
+      const big=ramp.launch>160;
+      const board=place(ramp,.27);
+      board.rotation.x-=.21;
+      this.box(board,frame,0,-.04,0,3.55,.18,3.26);
+      this.box(board,big?orange:material("#d68a36"),0,.066,0,3.34,.055,3.23);
+      for(const side of [-1,1])this.box(board,yellow,side*1.59,.103,0,.09,.04,3.17);
+      for(const z of [-.96,0,.96]){
+        const row=new THREE.Group();row.position.set(0,.122,z);board.add(row);arrows(row,yellow,1.19);
+      }
+      if(!big)continue;
+      // Twin masts mark the long jump. The high arch frames the landing zone.
+      const gate=place(track.at(ramp.s+190));
+      const width=(track.widthAt(ramp.s+190)+80)*SCALE;
+      for(const side of [-1,1]){
+        const mast=place(track.at(ramp.s,side*(track.widthAt(ramp.s)+69)));
+        this.box(mast,frame,0,2.55,0,.47,5.1,.56);
+        for(let i=0;i<5;i++)this.box(mast,i%2?orange:yellow,0,2+i*.62,0,.55,.42,.65);
+        this.box(gate,frame,side*width,2,0,.48,5,.65);
+      }
+      for(const [radius,thickness,mat] of [[width,.34,frame],[width-.22,.15,orange],[width+.24,.15,yellow]]){
+        this.mesh(new THREE.TorusGeometry(radius,thickness,6,32,Math.PI),mat,gate,0,4,0).scale.y=.91;
+      }
     }
     for(const obstacle of track.obstacles){
-      const g=new THREE.Group(),mat=material(obstacle.kind==="snowball"?"#f1fbff":obstacle.kind==="log"?"#795439":"#614c52");
-      const geo=obstacle.kind==="log"?new THREE.CylinderGeometry(.48,.48,2,10):new THREE.DodecahedronGeometry(.74,1);
-      const mesh=this.mesh(geo,mat,g,0,.7,0);if(obstacle.kind==="log")mesh.rotation.z=Math.PI/2;
-      const ring=this.mesh(new THREE.RingGeometry(.85,1.0,24),new THREE.MeshBasicMaterial({color:"#ffc96b",transparent:true,opacity:.7,side:THREE.DoubleSide}),g,0,.09,0);ring.rotation.x=-Math.PI/2;
+      const g=new THREE.Group(),moving=new THREE.Group(),kind=obstacle.kind;
+      if(kind==="van"){
+        const paintwork=material(track.palette.accent),glass=material("#183342");
+        this.box(moving,paintwork,0,0,0,1.9,.8,1.1);
+        this.box(moving,glass,0,.62,0,1.45,.57,1.04);
+        this.box(moving,yellow,0,.94,0,1.55,.09,1.1);
+        for(const x of [-.62,.62])for(const z of [-.55,.55])
+          this.mesh(new THREE.CylinderGeometry(.28,.28,.16,10),frame,moving,x,-.36,z).rotation.x=Math.PI/2;
+      }else if(kind==="ball"){
+        const colors=["#ff5635","#ffefbf","#00b5c7","#ffefbf","#ffb822","#ffefbf"];
+        colors.forEach((c,i)=>this.mesh(new THREE.SphereGeometry(.74,6,14,i*TAU/6,TAU/6),material(c),moving));
+      }else if(kind==="drone"){
+        const metal=material("#412767",{metalness:.45}),led=paint("#ff467b");
+        this.mesh(new THREE.IcosahedronGeometry(.55,1),metal,moving).scale.y=.8;
+        for(const side of [-1,1]){
+          this.box(moving,led,.19*side,.07,-.49,.28,.11,.13).rotation.z=side*.32;
+          this.box(moving,metal,.48*side,0,0,.54,.11,.16);
+          this.mesh(new THREE.CylinderGeometry(.29,.23,.17,12),metal,moving,.72*side,.07,0);
+          this.mesh(new THREE.TorusGeometry(.29,.052,6,16),led,moving,.72*side,.165,0).rotation.x=Math.PI/2;
+        }
+      }else if(kind==="log"){
+        this.mesh(new THREE.CylinderGeometry(.56,.56,1.75,10),material("#693923"),moving).rotation.x=Math.PI/2;
+        for(const side of [-1,1]){
+          this.mesh(new THREE.CylinderGeometry(.46,.46,.03,10),material("#efb66c"),moving,0,0,side*.88).rotation.x=Math.PI/2;
+          this.mesh(new THREE.TorusGeometry(.28,.035,5,12),frame,moving,0,0,side*.902);
+        }
+      }else{
+        this.mesh(new THREE.DodecahedronGeometry(.74,1),material(kind==="snowball"?"#ebfaff":"#60414d",{flatShading:true}),moving);
+        if(kind==="boulder")this.mesh(new THREE.TorusGeometry(.73,.05,5,14),orange,moving).rotation.y=.52;
+      }
+      const mesh=this.bake(moving);g.add(mesh);
+      const ring=this.mesh(new THREE.RingGeometry(.86,1.02,24),orange,g,0,.1,0);ring.rotation.x=-Math.PI/2;
+      for(const side of [-1,1]){
+        if(track.inFork(obstacle.s-110,side))continue;
+        const warning=place(track.at(obstacle.s-110,side*(track.widthAt(obstacle.s-110)+69)));
+        this.box(warning,frame,0,1,0,.14,2,.14);
+        this.box(warning,yellow,0,2,0,.98,.98,.19).rotation.z=Math.PI/4;
+        this.box(warning,frame,0,2.12,-.11,.14,.45,.04);
+        this.box(warning,frame,0,1.74,-.11,.15,.15,.04);
+      }
       this.scene.add(g);this.obstacleMeshes.push({group:g,mesh,obstacle});
+    }
+    this.scene.add(this.bake(parts));
+    this.fans=[];
+    for(const side of [-1,1]){
+      const group=new THREE.Group(),start=track.at(245,side*(track.widthAt(245)+96));
+      for(let j=0;j<20;j++){
+        const z=j*1.05-10,shirt=[orange,mint,yellow][j%3];
+        this.box(group,shirt,0,1.07, z,.55,.73,.6);
+        this.mesh(new THREE.SphereGeometry(.31,8,6),frame,group,0,1.72,z);
+        if(j%4===0){
+          this.box(group,frame,0,2,z+.4,.05,2,.05);
+          this.box(group,shirt,0,2.88,z+.88,.07,.63,1);
+        }
+      }
+      const crowd=this.bake(group);crowd.position.copy(world(start));crowd.rotation.y=yaw(start.heading);
+      this.scene.add(crowd);this.fans.push([crowd,crowd.position.y]);
     }
     const positions=[];for(let i=0;i<130;i++)positions.push((i*17%60)-30,2+i*13%18,(i*23%60)-30);
     const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
@@ -251,13 +458,13 @@ export class KartRacer3DRenderer {
   }
   createStart(track){
     const root=new THREE.Group(),dark=material("#253a48"),accent=material(track.palette.accent),cream=material("#f5f0d8");
-    const width=track.halfWidth*2*SCALE;
+    const width=track.widthAt(0)*2*SCALE;
     for(const side of [-1,1]){
-      this.box(root,dark,side*(width/2+.45),2.2,0,.4,4.4,.55);
+      this.box(root,dark,side*(width/2+.45),3.65,0,.54,7.3,.65);
       this.box(root,accent,side*(width/2+.45),.7,0,.65,1.4,.85);
     }
-    this.box(root,dark,0,4.3,0,width+1.7,.85,.55);
-    const banner=this.sign("WUTBORG  /  KART","#223a43","#eeffb8",width+.8,.72);banner.position.set(0,4.32,-.29);banner.rotation.y=Math.PI;root.add(banner);
+    this.box(root,dark,0,7.3,0,width+1.7,1.58,.55);
+    const banner=this.sign("WUTBORG  /  KART","#223a43","#eeffb8",14,1.35);banner.position.set(0,7.32,-.29);banner.rotation.y=Math.PI;root.add(banner);
     const front=banner.clone();front.position.z=.29;front.rotation.y=0;root.add(front);
     for(let row=0;row<2;row++)for(let col=0;col<12;col++){
       this.box(root,(row+col)%2?dark:cream,-width/2+(col+.5)*width/12,.065,(row-.5)*.38,width/12,.035,.38);
@@ -265,7 +472,7 @@ export class KartRacer3DRenderer {
     root.position.copy(world(track.start));root.rotation.y=yaw(track.heading);this.scene.add(root);
     const grids=[];
     for(let i=0;i<8;i++){
-      const p=track.at(-38-Math.floor(i/2)*65,i%2?38:-38),v=world(p,.06);
+      const {s,offset}=window.WutborgKartData.gridSlot(track,i),p=track.at(s,offset),v=world(p,.06);
       grids.push({x:v.x,y:v.y,z:v.z,rx:-Math.atan(p.slope),ry:yaw(p.heading)});
     }
     const grid=this.instance(new THREE.BoxGeometry(1.5,.01,.07),new THREE.MeshBasicMaterial({color:"#dae0d6"}),grids);grid.castShadow=false;
@@ -345,6 +552,7 @@ export class KartRacer3DRenderer {
     // Every scene owns its GPU resources; rebuilding a course cannot dispose the
     // template or another kart's geometry/materials. Reuse within this one kart.
     const geometries=new Map(),materials=new Map();
+    let tailLamps;
     asset.traverse(mesh=>{
       if(!mesh.isMesh)return;
       if(!geometries.has(mesh.geometry))geometries.set(mesh.geometry,mesh.geometry.clone());
@@ -352,6 +560,7 @@ export class KartRacer3DRenderer {
       const source=mesh.material;
       if(!materials.has(source)){
         const mat=source.clone();
+        if(source.name==="TailLamps")tailLamps=mat;
         if(source.name==="Paint")mat.color.set(driver.color);
         if(source.name==="Accent")mat.color.set(driver.accent);
         materials.set(source,mat);
@@ -366,9 +575,34 @@ export class KartRacer3DRenderer {
       pivot.add(wheel);return {pivot,wheel,front:name.startsWith("F"),radius:.342};
     });
     const number=String(window.WutborgKartData.DRIVERS.indexOf(driver)+1).padStart(2,"0");
-    const plate=this.sign(number,driver.color,"#ffffff",.27,.18);
-    plate.position.set(0,.72,-.696);plate.rotation.y=Math.PI;body.add(plate);
-    return this.addKartEffects({group,body,wheels});
+    // Match the slopes of the bonnet and airfoil in build-kart-model.py.
+    const plate=this.sign(number,"#13202d",driver.accent,.275,.36);
+    plate.rotation.x=-Math.atan2(.66,.264);
+    plate.position.set(0,.691,.87);
+    const wing=this.sign(driver.name.toUpperCase()+"  "+number,"#13202d",driver.accent,1.08,.285);
+    wing.rotation.order="YXZ";
+    wing.rotation.y=Math.PI;
+    wing.rotation.x=-Math.atan2(.24,.18);
+    wing.position.set(0,1.106,-1.245);
+    body.add(plate,wing);
+    const [head,torso,left,right]=["Head","Body","Left","Right"].map(n=>asset.getObjectByName("Pilot"+n));
+    if(head){
+      torso.attach(head);torso.attach(left);torso.attach(right);
+      const trim=material(driver.accent,{metalness:.32,roughness:.36});
+      // Individual racing crests attached in helmet space.
+      const crest=(geometry,x,y,z,lean=0)=>{this.mesh(geometry,trim,head,x,y,z).rotation.z=lean;};
+      switch(driver.id){
+        case "max":for(const side of [-1,1])crest(new THREE.BoxGeometry(.06,.17,.36),side*.16,.62,0,-side*.28);break;
+        case "luna":crest(new THREE.TorusGeometry(.24,.044,6,18,4.6),0,.72,0,.84);break;
+        case "freja":for(const side of [-1,1])crest(new THREE.ConeGeometry(.15,.32,4),side*.26,.61,0,-side*.35);break;
+        case "otto":crest(new THREE.BoxGeometry(.78,.075,.19),0,.54,-.27);break;
+        case "nova":crest(new THREE.OctahedronGeometry(.2),0,.78,0);break;
+        case "bjorn":for(const side of [-1,1])crest(new THREE.SphereGeometry(.15,10,7),side*.32,.56,0);break;
+        case "alma":for(let i=-2;i<=2;i++)crest(new THREE.SphereGeometry(.1,8,6),i*.13,.71-i*i*.028,0);break;
+        case "storm":for(let i=-1;i<=1;i++)crest(new THREE.ConeGeometry(.115,.34,5),0,.7,i*.18);break;
+      }
+    }
+    return {...this.addKartEffects({group,body,wheels}),tailLamps,pilot:head&&{head,torso,left,right}};
   }
   addKartEffects({group,body,wheels}){
     const flames=[];
@@ -384,7 +618,46 @@ export class KartRacer3DRenderer {
     const held=this.mesh(new THREE.DodecahedronGeometry(.30,1),material("#89efbb",{metalness:.3,emissive:"#335847",emissiveIntensity:.5}),guard);held.castShadow=false;
     const halo=this.mesh(new THREE.TorusGeometry(.43,.025,5,24),new THREE.MeshBasicMaterial({color:"#b2ffe4"}),guard);halo.rotation.x=Math.PI/2;halo.castShadow=false;
     const wave=this.mesh(new THREE.TorusGeometry(1,.018,5,48),new THREE.MeshBasicMaterial({color:"#ffb1e7",transparent:true,opacity:.7,depthWrite:false}),group,0,.2,0);wave.rotation.x=Math.PI/2;wave.castShadow=false;wave.visible=false;
-    return {group,body,wheels,flames,shield,guard,held,wave};
+    // A single instanced draw per sliding kart. Local contacts also follow the magnetic wall.
+    const sparks=new THREE.InstancedMesh(new THREE.OctahedronGeometry(1),
+      new THREE.MeshBasicMaterial({toneMapped:false,transparent:true,depthWrite:false}),24);
+    sparks.frustumCulled=false;sparks.visible=false;sparks.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    const hubs=[-1,1].map(side=>{
+      const glow=softSprite(this.artGlow,"#ffffff",1.3,.76);
+      glow.position.set(side*.91,.22,-1.03);glow.visible=false;group.add(glow);return glow;
+    });
+    group.add(sparks);
+    return {group,body,wheels,flames,shield,guard,held,wave,sparks,hubs};
+  }
+  updateSparks(e,k,time){
+    const {driftStages,driftLevel}=window.WutborgKartData;
+    const level=k.drifting&&!k.airHeight&&!k.offroad?driftLevel(k.driftTimer):0;
+    const stage=driftStages[level];
+    for(const glow of e.hubs){
+      glow.visible=level>0;
+      if(level){
+        glow.material.color.set(stage.color);
+        const size=.95+level*.32;
+        glow.scale.set(size,size*.72,1);
+      }
+    }
+    const sparks=e.sparks;
+    sparks.visible=level>0&&!this.reducedMotion.matches;
+    if(!sparks.visible)return;
+    const dummy=this.scratch;
+    sparks.material.color.set(stage.color);
+    sparks.count=6+level*6;
+    for(let i=0;i<sparks.count;i++){
+      const side=i%2?1:-1,phase=(time*3.9+i*.618)%1,spread=.32+.27*Math.sin(i*42);
+      const length=phase*(.92+.32*level);
+      const outward=side*spread-(k.slipAngle||0);
+      dummy.position.set(side*.88+outward*length,.14+phase*(1-phase)*(.66+Math.cos(i)*.46),-.94-length);
+      dummy.rotation.set((.5-phase)*.82,-Math.atan(outward),0,"YXZ");
+      const size=.04*(1-phase*.82);
+      dummy.scale.set(size,size,.09+size*4);dummy.updateMatrix();
+      sparks.setMatrixAt(i,dummy.matrix);
+    }
+    sparks.instanceMatrix.needsUpdate=true;
   }
   emitParticle(position,color,vx=0,vz=0){
     const p=this.particleState[this.particleCursor++%this.particleState.length];
@@ -397,37 +670,65 @@ export class KartRacer3DRenderer {
       this.ghostMesh.visible=Boolean(pose);
       if(pose){this.ghostMesh.position.copy(world(pose,.04+pose.airHeight*SCALE));this.ghostMesh.rotation.set(0,yaw(pose.heading),0);}
     }
-    this.obstacleMeshes?.forEach(({group,mesh,obstacle})=>{group.position.copy(world(race.track.obstacleAt(obstacle,race.elapsed)));mesh.rotation.x=t*2;});
+    this.obstacleMeshes.forEach(({group,mesh,obstacle})=>{
+      const p=race.track.obstacleAt(obstacle,race.elapsed);
+      group.position.copy(world(p));group.rotation.set(-Math.atan(p.slope),yaw(p.heading),0,"YXZ");
+      const drone=obstacle.kind==="drone",radius=obstacle.kind==="log"?.56:.74;
+      mesh.position.y=drone?1.06+Math.sin(race.elapsed*4)*.13:radius+.055;
+      mesh.rotation.z=obstacle.kind==="van"?0:drone?Math.sin(race.elapsed*2)*.18:race.track.obstacleOffset(obstacle,race.elapsed)*SCALE/radius;
+    });
     if(this.weather){this.weather.position.copy(world(race.player||race.track.start));const pos=this.weather.geometry.attributes.position;for(let i=0;i<pos.count;i++)pos.setY(i,2+(i*13+t*(race.track.theme==="volcano"?1.4:-1.2)+2000)%18);pos.needsUpdate=true;}
-    this.waterTime.value=t;
+    for(const [i,[group,y]] of this.fans.entries())group.position.y=y+(this.reducedMotion.matches?0:.18*Math.abs(Math.sin(race.elapsed*4+i)));
+    this.waterTime.value=t;this.routeMotion?.(this.reducedMotion.matches?0:t);
     this.balloons.forEach((b,i)=>{b.group.position.y=b.y+Math.sin(t*.55+i)*.45;b.group.rotation.z=Math.sin(t*.3+i)*.03;});
     this.rotors.forEach((g,i)=>g.rotation.z=t*.55+i);
-    const list=preview?[{driver:options.driver,...race.track.at(-70,-25),speed:0,visualSteer:0}]:race.karts;
+    this.pierWheel?.(t*.16);
+    const list=preview?[{driver:options.driver,...race.track.at(64,24),speed:0,visualSteer:0}]:race.karts;
     list.forEach((k,i)=>{
       const e=this.karts[i];if(!e)return;
       const pose=renderPose(k,options.alpha);
       e.group.position.copy(world(pose,.04+(pose.airHeight||0)*SCALE));
-      e.group.rotation.set(-Math.atan(k.slope||0),yaw(pose.heading),0,"YXZ");
+      if(e.wings)e.wings.visible=Boolean(k.gliding);
+      const bank=k.road?.bank||0;
+      if(bank){
+        const {normal}=race.track.frameAt(k.road.s,k.road.lateral);
+        const up=new THREE.Vector3(...normal),front=new THREE.Vector3(Math.cos(pose.heading),0,Math.sin(pose.heading));
+        front.projectOnPlane(up).normalize();
+        e.group.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(up,front),up,front));
+      }else e.group.rotation.set(-Math.atan(k.slope||0),yaw(pose.heading),0,"YXZ");
       e.body.rotation.y=k.spinTimer>0?Math.sin(k.spinTimer*16)*Math.PI:0;
       e.body.rotation.x=damp(e.body.rotation.x,THREE.MathUtils.clamp((k.longitudinalAcceleration||0)/440,-1,1)*.065,8,dt);
       e.body.userData.roll=damp(e.body.userData.roll||0,-THREE.MathUtils.clamp((k.lateralAcceleration||0)/760,-1,1)*.12,8,dt);
       e.body.rotation.z=e.body.userData.roll+(k.trickTimer>0&&k.airHeight>0?(1-k.trickTimer/.8)*TAU:0);
       e.body.position.y=(k.hop>0?Math.sin(k.hop/.25*Math.PI)*.25:0)+Math.sin(t*17+i)*Math.min(k.speed/18000,.02)-(k.landingTimer>0?Math.sin(k.landingTimer/.32*Math.PI)*.045:0);
+      if(e.pilot){
+        const {head,torso,left,right}=e.pilot,turn=k.steer||0;
+        const jump=Math.min(1,(k.airHeight||0)/60),hit=k.spinTimer||k.impactTimer?1:0;
+        const cheer=k.finished&&k.rank===1?1:Math.sin(Math.PI*(k.passTimer||0)/.55)*.54;
+        const pose=(part,axis,value)=>part.rotation[axis]=damp(part.rotation[axis],value,11,dt);
+        pose(torso,"z",turn*.13);pose(torso,"x",hit*.28-jump*.13);
+        pose(head,"y",-.46*turn+.52*cheer);pose(head,"x",.22*hit-.2*jump);
+        pose(left,"x",turn*.19-1.85*cheer);pose(right,"x",-turn*.19-jump*.46);
+      }
+      if(k.kerbTimer&&!this.reducedMotion.matches)e.body.position.y+=Math.sin(t*56)*.023;
+      e.hologram.visible=k.decoyTimer>0;
       e.guard.visible=Boolean(k.defending);e.held.rotation.set(t*2,t*3,0);e.held.material.color.set(k.item==="banana"?"#c798ff":k.item==="redShell"?"#ff8072":"#8cf1af");
       e.wave.visible=k.waveTimer>0;e.wave.scale.setScalar(Math.max(.1,(1-(k.waveTimer||0)/.55)*240*SCALE));e.wave.material.opacity=(k.waveTimer||0)*1.3;
       e.wheels.forEach(w=>{if(w.front)w.pivot.rotation.y=-(k.steeringAngle||0);w.wheel.rotation.x=(k.wheelTravel||0)*SCALE/(w.radius||.26);});
+      this.updateSparks(e,k,t);
+      if(e.tailLamps)e.tailLamps.emissiveIntensity=k.braking?3.5:.45;
       e.flames.forEach(f=>{f.visible=k.boostTimer>0;f.scale.y=1+Math.sin(t*38)*.22;});
       e.shield.visible=k.starTimer>0||k.invincibleTimer>0;e.shield.rotation.y=t;
       e.shield.material.color.set(k.starTimer>0?"#ffe88f":"#a3e6ff");
       e.shield.material.opacity=k.starTimer>0?.16:.07+Math.sin(t*12)*.035;
-      if(!options.paused&&k.speed>100&&(k.drifting||k.boostTimer>0||k.offroad)){
-        const color=k.offroad?race.track.palette.grass:k.boostTimer>0?"#79e5ff":k.driftTimer>=1.8?"#d99cff":k.driftTimer>=1.05?"#ffbd58":"#72deff";
+      if(!options.paused&&!k.airHeight&&k.speed>100&&(k.drifting||k.boostTimer>0||k.offroad)){
+        const color=k.offroad?race.track.palette.grass:k.boostTimer>0?"#79e5ff":window.WutborgKartData.driftStages[window.WutborgKartData.driftLevel(k.driftTimer)].color;
         for(const side of [-1,1]){
-          const p=new THREE.Vector3(side*.7,.20,-.8).applyAxisAngle(new THREE.Vector3(0,1,0),yaw(k.heading)).add(e.group.position);
+          const p=new THREE.Vector3(side*.83,.067,-.8).applyQuaternion(e.group.quaternion).add(e.group.position);
           this.emitParticle(p,color,-Math.cos(k.heading)*2,-Math.sin(k.heading)*2);
           if(k.drifting&&!k.offroad&&dt>0){
-            this.scratch.position.copy(p);this.scratch.position.y=e.group.position.y+.025;
-            this.scratch.rotation.set(-Math.atan(k.slope||0),yaw(k.velocityHeading),0,"YXZ");this.scratch.scale.set(1,1,Math.max(.5,k.speed*dt*SCALE/.32));this.scratch.updateMatrix();
+            this.scratch.position.copy(p);
+            this.scratch.rotation.set(-Math.atan(k.slope||0),yaw(k.velocityHeading),k.road?.bank||0,"YXZ");this.scratch.scale.set(1,1,Math.max(.5,k.speed*dt*SCALE/.32));this.scratch.updateMatrix();
             this.skids.setMatrixAt(this.skidCursor++%480,this.scratch.matrix);this.skids.instanceMatrix.needsUpdate=true;
           }
         }
@@ -472,35 +773,101 @@ export class KartRacer3DRenderer {
     if(this.cameraLookBack!==lookBack){this.cameraReady=false;this.cameraLookBack=lookBack;}
     let desired,look,fov;
     if(!p){
-      const anchor=race.track.at(-45),position=world(anchor);
-      const forward=new THREE.Vector3(Math.cos(anchor.heading),0,Math.sin(anchor.heading)),side=new THREE.Vector3(-forward.z,0,forward.x);
-      desired=position.clone().addScaledVector(forward,-10.5).addScaledVector(side,-6+Math.sin(this.time*.12)*.6);desired.y=position.y+7.3;
-      look=position.clone().addScaledVector(forward,4).addScaledVector(side,portrait?0:4.6);look.y=position.y+1;
-      fov=portrait?65:57;
+      // Frame the selected kart in the space below the title. Keep this
+      // projection offset out of the race and recalculate it on resize.
+      if(!this.cameraReady||!this.camera.view?.enabled){
+        const {width:w,height:h,left,top}=this.canvas.getBoundingClientRect();
+        const rect=document.querySelector(".menu-hero")?.getBoundingClientRect();
+        const box=rect?.width?rect:{width:w,height:h,left,top};
+        const x=box.left-left+box.width*.51,y=box.top-top+box.height*.581;
+        const scale=Math.min(box.width*.80/3.5,box.height*.53/2.25);
+        this.camera.setViewOffset(w,h,w/2-x,h/2-y,w,h);
+        this.menuFov=THREE.MathUtils.radToDeg(2*Math.atan(h/(2*scale*6)));
+      }
+      const kart=this.karts[0].group,angle=kart.rotation.y+.81+Math.sin(this.time*.26)*.18;
+      look=kart.position.clone();look.y+=.82;
+      desired=look.clone().add(new THREE.Vector3(Math.sin(angle)*5.7,1.875,Math.cos(angle)*5.7));
+      fov=this.menuFov;
     }else{
+      if(this.camera.view?.enabled)this.camera.clearViewOffset();
       const pose=renderPose(p,alpha),slip=window.WutborgKartData.angleDelta(p.heading,p.velocityHeading);
-      const followHeading=pose.heading+THREE.MathUtils.clamp(slip,-.65,.65)*.35;
+      const reduced=this.reducedMotion.matches;
+      const route=race.track.routeAt(p.road),ahead=p.road.s+Math.max(0,p.speed)*(portrait?.62:.87);
+      const preview=route&&ahead<route.finish?route.at(ahead):race.track.at(ahead);
+      const tangent=route?route.at(p.road.s).heading:p.road.heading;
+      const bend=THREE.MathUtils.clamp(window.WutborgKartData.angleDelta(tangent,preview.heading),-.65,.65);
+      const lead=lookBack||reduced||p.wrongWay||p.spinTimer?0:bend*(p.drifting?.23:.16);
+      const followHeading=pose.heading+THREE.MathUtils.clamp(slip,-.65,.65)*(p.drifting?.76:.35)+lead;
       const delta=window.WutborgKartData.angleDelta(this.cameraHeading,followHeading);
       if(this.cameraRecoveries!==p.recoveries){this.cameraReady=false;this.cameraRecoveries=p.recoveries;}
-      if(!this.cameraReady)this.cameraHeading=followHeading;else this.cameraHeading+=delta*(1-Math.exp(-(p.drifting?4.5:7)*dt));
+      if(!this.cameraReady)this.cameraHeading=followHeading;else this.cameraHeading+=delta*(1-Math.exp(-(p.drifting?8.5:7)*dt));
       const viewHeading=this.cameraHeading+(lookBack?Math.PI:0),direction=lookBack?-1:1;
       const forward=new THREE.Vector3(Math.cos(viewHeading),0,Math.sin(viewHeading)),position=world(pose);
-      const ratio=Math.min(1,Math.abs(p.speed)/400),boost=p.boostTimer>0;
-      desired=position.clone().addScaledVector(forward,-(portrait?7.3:6.5)-ratio*.65);
-      desired.y=position.y+(portrait?3.7:3.0)+ratio*.20;
-      const behind=race.track.at(p.road.s-290*direction);desired.y=Math.max(desired.y,behind.elevation*SCALE+2.5);
-      look=position.clone().addScaledVector(forward,portrait?6.5:8);look.y=race.track.elevationAt(p.road.s+200*direction)*SCALE+.75;
-      look.addScaledVector(new THREE.Vector3(-forward.z,0,forward.x),THREE.MathUtils.clamp(p.yawRate||0,-1.5,1.5)*.7);
-      fov=(portrait?66:57)+ratio*4+(boost?6:0);
+      const view=window.WutborgKartData.chaseView(p,portrait,reduced);
+      const air=(pose.airHeight||0)*SCALE;
+      // Follow the moving kart immediately. Ease the offset, so speed alone
+      // cannot pull the kart away from the player or hide it behind a crest.
+      if(this.cameraReady){
+        const travel=this.lastAnchor.sub(position);
+        this.camera.position.sub(travel);
+        this.target.sub(travel);
+      }
+      this.lastAnchor.copy(position);
+      desired=position.clone().addScaledVector(forward,-view.distance);
+      const landing=Math.sin(Math.PI*(p.landingTimer||0)/.32);
+      const jolt=Math.sin(Math.PI*(p.impactTimer||0)/.25);
+      desired.y+=view.height+air*.66-(reduced?0:landing*(portrait?.15:.26)+.13*jolt);
+      if(!reduced)desired.addScaledVector(forward,.4*jolt);
+      const behind=race.track.at(p.road.s-view.distance/SCALE*direction);
+      const lateral=p.road.lateral;
+      const roadY=s=>race.track.heightAt(s,lateral)*SCALE;
+      desired.y=Math.max(desired.y,roadY(behind.s)+2.25);
+      if(p.road.bank){
+        desired.addScaledVector(new THREE.Vector3(-forward.z,0,forward.x),direction*Math.sin(p.road.bank)*view.height*.72);
+      }
+      look=position.clone().addScaledVector(forward,view.aim);
+      look.y=roadY(p.road.s+200*direction)-Math.abs(p.road.bank||0)*2.1+(portrait?.75:-.55)+air*.48;
+      const turn=THREE.MathUtils.clamp(p.yawRate||0,-1.5,1.5);
+      look.addScaledVector(new THREE.Vector3(-forward.z,0,forward.x),turn*(reduced?.35:portrait?.58:.8));
+      fov=view.fov;
+      const bank=lookBack||reduced?0:view.bank-(p.road.bank||0)*.62;
+      this.bank=this.cameraReady&&!reduced?damp(this.bank,bank,7,dt):bank;
+      const uniforms=this.trails.material.uniforms;
+      const intensity=lookBack||race.state!=="racing"?0:view.streaks;
+      if(race.options?.mode==="split"){
+        const values=this.splitTrails[p.index];
+        uniforms.travel.value=values.travel;
+        uniforms.strength.value=values.strength;
+      }
+      uniforms.strength.value=this.cameraReady&&!reduced
+        ?damp(uniforms.strength.value,intensity,view.boost?17:6,dt):intensity;
+      uniforms.travel.value+=dt*Math.max(0,p.speed)/570*(1+view.boost*.45);
+      uniforms.turn.value=turn*.085;
+      if(race.options?.mode==="split")this.splitTrails[p.index]={travel:uniforms.travel.value,strength:uniforms.strength.value};
+      this.trails.visible=uniforms.strength.value>.005&&!lookBack&&!reduced;
     }
     if(!this.cameraReady){this.camera.position.copy(desired);this.target.copy(look);this.camera.fov=fov;this.cameraReady=true;}
     else{
       this.camera.position.lerp(desired,1-Math.exp(-10*dt));this.target.lerp(look,1-Math.exp(-14*dt));
     }
-    this.camera.lookAt(this.target);this.camera.fov=damp(this.camera.fov,fov,6,dt);this.camera.updateProjectionMatrix();
+    this.camera.lookAt(this.target);
+    if(p)this.camera.rotateZ(this.bank);
+    const burst=p&&fov>this.camera.fov&&(p.boostTimer>0||p.starTimer>0);
+    this.camera.fov=damp(this.camera.fov,fov,burst?15:6,dt);
+    this.camera.updateProjectionMatrix();
   }
   draw(race,dt=.016,options={}){
     if(this.contextLost)return;
+    if(race.state==="racing"&&!options.paused&&dt>0){
+      this.frameTime+=dt;
+      if(++this.frames>=90){
+        const mean=this.frameTime/this.frames,goal=this.compact?1/30:1/60;
+        const ratio=this.renderer.getPixelRatio();
+        const next=THREE.MathUtils.clamp(ratio+(mean>goal*1.14?-.15:mean<goal*1.03?.05:0),.7,this.maxPixel);
+        if(next!==ratio)this.renderer.setPixelRatio(next);
+        this.frameTime=this.frames=0;
+      }
+    }
     if(!options.paused)this.time+=dt;
     if(!this.scene||race!==this.currentRace||(!race.player&&options.driver?.id!==this.previewDriver))this.createScene(race,options.driver);
     const w=Math.max(1,this.canvas.clientWidth),h=Math.max(1,this.canvas.clientHeight),pixel=this.renderer.getPixelRatio();
@@ -508,6 +875,33 @@ export class KartRacer3DRenderer {
       this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.cameraReady=false;this.camera.updateProjectionMatrix();
     }
     this.sync(race,options.paused?0:dt,options);
+    if(!options.split){
+      this.camera.aspect=w/h;
+      this.renderView(race,dt,options);
+      return;
+    }
+    const half=Math.floor(h/2),renderer=this.renderer;
+    renderer.setScissorTest(true);
+    renderer.setScissor(0,half,w,h-half);renderer.setViewport(0,half,w,h-half);
+    this.camera.aspect=w/(h-half);
+    this.renderView(race,dt,options);
+    // Keep interpolation, FOV, roll and recovery state separate between seats.
+    this.secondView||={camera:new THREE.PerspectiveCamera(62,w/half,.1,420),target:new THREE.Vector3(),
+      lastAnchor:new THREE.Vector3(),cameraReady:false,cameraHeading:0,cameraRecoveries:0,cameraLookBack:false,bank:0};
+    const swap=()=>{for(const key of Object.keys(this.secondView))[this[key],this.secondView[key]]=[this.secondView[key],this[key]];};
+    swap();
+    try{
+      renderer.setScissor(0,0,w,half);renderer.setViewport(0,0,w,half);
+      this.camera.aspect=w/half;
+      this.renderView({...race,player:race.karts[1]},dt,{...options,lookBack:options.lookBack2});
+    }finally{
+      swap();renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);
+    }
+  }
+  renderView(race,dt,options){
+    const wet=race.player?.zone==="water";
+    this.scene.fog.color.set(wet?"#258cab":race.track.palette.fog);
+    this.scene.fog.far=wet?67:230;this.scene.fog.near=wet?4:race.track.theme==="coast"?32:85;
     this.updateCamera(race,options.paused?0:dt,options.alpha,Boolean(options.lookBack));
     this.sun.position.copy(this.target).add(new THREE.Vector3(-25,55,-35));this.sun.target.position.copy(this.target);
     this.renderer.render(this.scene,this.camera);

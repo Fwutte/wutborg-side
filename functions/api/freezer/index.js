@@ -1,3 +1,4 @@
+import { freezerDates } from "./_dates.js";
 import {
   amountValue,
   bad,
@@ -11,7 +12,7 @@ import {
 
 export const onRequestGet = withErrors(async ({ env }) => {
   const { results } = await env.DB.prepare(
-    `SELECT id, drawer, name, amount, unit, notes
+    `SELECT id, drawer, name, amount, unit, notes, created_at, frozen_on, shelf_months
        FROM freezer_items
       ORDER BY
         CASE drawer
@@ -35,6 +36,8 @@ export const onRequestPost = withErrors(async ({ request, env }) => {
   const body = await bodyJson(request);
   if (!body) return bad("Body skal være gyldig JSON");
 
+  const dates = freezerDates(body);
+  if (!dates) return bad("Ugyldig frysedato eller holdbarhed");
   const drawer = validateDrawer(body.drawer);
   if (!drawer) return bad("Ugyldig skuffe");
 
@@ -48,18 +51,20 @@ export const onRequestPost = withErrors(async ({ request, env }) => {
 
   const result = await env.DB.prepare(
     `INSERT INTO freezer_items
-       (drawer, name, amount, unit, notes, sort_order, updated_at)
+       (drawer, name, amount, unit, notes, frozen_on, shelf_months, sort_order, updated_at)
      VALUES (
        ?1,
        ?2,
        ?3,
        ?4,
        ?5,
+       ?6,
+       ?7,
        COALESCE((SELECT MAX(sort_order) + 10 FROM freezer_items WHERE drawer = ?1), 10),
        datetime('now')
      )`
   )
-    .bind(drawer, name, amount, unit, notes)
+    .bind(drawer, name, amount, unit, notes, dates.frozen_on, dates.shelf_months)
     .run();
 
   return json({
@@ -69,6 +74,7 @@ export const onRequestPost = withErrors(async ({ request, env }) => {
     amount,
     unit,
     notes,
+    ...dates,
   });
 });
 

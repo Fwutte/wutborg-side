@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { createRequire } from 'node:module';
+import { sourceRequire } from './runtime.mjs';
 import vm from 'node:vm';
 import { authorized } from './access.mjs';
 import { createHandler } from './handler.mjs';
@@ -74,7 +74,6 @@ try {
     check(/oenskeland|ønskeland/i.test(publicIndex), false);
     // Exercise the real presentation code against the exported CMS snapshot.
     // This is a DOM integration check, not a visual browser test.
-    const sourceRequire = createRequire('C:/Codex/oenskelandet/package.json');
     const { parseHTML } = await import(pathToFileURL(sourceRequire.resolve('linkedom')));
     const snapshot = JSON.parse(assets['api/content'].body);
     for (const page of snapshot.pages) for (const mobile of [false, true]) for (const legacy of [false, true]) {

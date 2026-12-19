@@ -1,3 +1,4 @@
+import { cloudflareToken, useEnvironmentProxy } from './runtime.mjs';
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -9,9 +10,8 @@ const prepared=JSON.parse(execFileSync(process.execPath,['scripts/prepare-privat
 let seed=JSON.parse(await fs.readFile(path.join(prepared.output,'cms-initial-state.json'),'utf8'));
 let liveRendering;
 if(process.argv.includes('--live-content')){
-  execFileSync(process.execPath,['C:/Users/lotte/AppData/Local/npm-cache/_npx/32026684e21afda6/node_modules/wrangler/bin/wrangler.js','whoami'],{encoding:'utf8',env:{...process.env,WRANGLER_SEND_METRICS:'false'}});
-  const config=await fs.readFile('C:/Users/lotte/AppData/Roaming/xdg.config/.wrangler/config/default.toml','utf8');
-  const token=config.match(/^oauth_token\s*=\s*"([^"\r\n]+)"/m)?.[1];
+  useEnvironmentProxy();
+  const token = await cloudflareToken();
   const response=await fetch('https://api.cloudflare.com/client/v4/accounts/98a6d302d1e0fdbc93ac71aeb0d6606c/d1/database/24fdff5f-cf6a-4cfb-a5c3-534cbde42592/query',{method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify({sql:'SELECT state_json,public_json FROM oenskelandet_cms_state WHERE id=1'})});
   const data=await response.json();if(!response.ok||!data.success)throw new Error('Content read failed (HTTP '+response.status+', codes '+(data.errors||[]).map(error=>error.code).join(',')+')');
   seed=JSON.parse(data.result[0].results[0].state_json);liveRendering=data.result[0].results[0].public_json;

@@ -1,3 +1,4 @@
+import { checkSource, cloudflareToken, python, useEnvironmentProxy, wrangler } from './runtime.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
@@ -6,10 +7,9 @@ import { spawnSync } from 'node:child_process';
 import { initializeCms } from './cms-storage.mjs';
 import { protectProductionDeployments } from './deployment-guard.mjs';
 import { migrateOnlineModel } from './migrate-online-model.mjs';
+import { checkPackage } from './check-package.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const wrangler = process.env.PRIVATE_PREVIEW_WRANGLER || 'C:/Users/lotte/AppData/Local/npm-cache/_npx/32026684e21afda6/node_modules/wrangler/bin/wrangler.js';
-const python = 'C:/Users/lotte/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe';
 const publish = process.argv.includes('--publish');
 const issuer = 'https://super-shadow-c7e6.cloudflareaccess.com';
 const audience = '5ba625328a13cdb9e9bde5b76debbea6948d2a5b9ae7672fb62c7a93947f6900';
@@ -24,6 +24,28 @@ function run(command, args, cwd = repo, quiet = false) {
   if (!quiet) process.stdout.write(result.stdout);
   return result.stdout;
 }
+function checkPublishedSource(startingHead) {
+  const head = run('git', ['rev-parse', 'HEAD'], repo, true).trim();
+  const main = run('git', ['ls-remote', '--exit-code', 'origin', 'refs/heads/main'], repo, true).split(/\s/)[0];
+  const pending = run('git', ['status', '--porcelain', '--untracked-files=no'], repo, true);
+  const untracked = run('git', ['ls-files', '--others', '--exclude-standard', '-z'], repo, true)
+    .split('\0').some(file => /^(?:[^/]+\.html$|_headers$|_redirects$|(?:assets|css|js|madplan|functions|(?:ny)?boligenergi(?:\.dk)?)\/)/.test(file));
+  if (head !== main || (startingHead && head !== startingHead) || pending || untracked) {
+    throw new Error('Production requires a clean site checkout at the latest GitHub main. Preserve changes and sync before publishing.');
+  }
+  return head;
+}
+const startingHead = publish && checkPublishedSource();
+await checkSource();
+await fs.access(wrangler);
+await cloudflareToken();
+useEnvironmentProxy();
+const account = '98a6d302d1e0fdbc93ac71aeb0d6606c';
+if (process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_ACCOUNT_ID !== account) {
+  throw new Error('Unexpected Cloudflare account.');
+}
+process.env.CLOUDFLARE_ACCOUNT_ID = account;
+
 // Confirm that the correct Access application protects every presentation endpoint.
 for (const pathname of ['/oenskelandet', '/oenskelandet/', '/oenskelandet/app.js', '/oenskelandet/api/content']) {
   const response = await fetch('https://wutborg.dk' + pathname, { redirect: 'manual', signal: AbortSignal.timeout(15000) });
@@ -44,6 +66,10 @@ const production = { ...settings, ...settings.env?.production };
 if (!production.d1_databases?.some(db => db.binding === 'DB' && db.database_id === '24fdff5f-cf6a-4cfb-a5c3-534cbde42592')) throw new Error('Existing database binding differs; deployment stopped.');
 const prepared = JSON.parse(run(process.execPath, ['scripts/prepare-private-preview.mjs', '--online'], repo, true));
 const output = prepared.output;
+await checkPackage(repo, output);
+for (const test of ['boligenergi', 'nyboligenergi', 'nyboligenergi-quotes']) {
+  run(process.execPath, ['scripts/' + test + '.test.mjs']);
+}
 settings.pages_build_output_dir = './public';
 const vars = { PRIVATE_PREVIEW_ISSUER: issuer, PRIVATE_PREVIEW_AUDIENCE: audience, PRIVATE_PREVIEW_EMAILS: production.vars?.PRIVATE_PREVIEW_EMAILS || 'Frederik.wutborg@live.dk', OENSKELANDET_ADMIN_EMAILS: 'Frederik.wutborg@live.dk' };
 settings.vars = { ...settings.vars, ...vars };
@@ -66,6 +92,7 @@ await migrateOnlineModel(output);
 run(process.execPath, [wrangler, 'pages', 'functions', 'build', 'functions', '--outdir', './compiled-check', '--build-output-directory', './public'], output);
 console.log(JSON.stringify({ publishedPages: prepared.publishedPages, protectedFiles: prepared.protectedFiles, productionVariablesPreserved: Object.keys(production.vars || {}).length, databasePreserved: true, readyToPublish: true }));
 if (publish) {
+  checkPublishedSource(startingHead);
   await protectProductionDeployments();
   await initializeCms(output);
   const deployed = run(process.execPath, [wrangler, 'pages', 'deploy', './public', '--project-name', 'wutborg-side', '--branch', 'main', '--commit-dirty=true', '--commit-message', 'Publish website with protected online administration'], output);

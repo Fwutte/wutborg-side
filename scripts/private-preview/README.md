@@ -1,5 +1,35 @@
 # Protected presentation preview
 
+## Codex Cloud publishing
+
+Use a trusted checkout of `wutborg-side` and a separate, access-restricted
+`oenskelandet-private` checkout beside it. Set `OENSKELANDET_SOURCE` to an
+absolute path if the private project has a different location. Keep both
+checkouts outside each other. The Windows defaults still support the original
+PC. The private checkout needs the original `index.html`, `app.js`, `styles.css`,
+`cms/model.mjs` and its local imports, npm manifest and lockfile, the migration
+fixture `data/content-state.json` and referenced files under `data/uploads/`.
+Keep credentials, unrelated drafts, backups, history and local sessions out
+of the private export. Live D1 remains authoritative.
+
+Use Node 24.22 or later, Python 3.11+ with tomllib and Git. Run
+`npm run deploy:setup` from the website checkout to install locked packages
+for Wrangler, the editor and the private source. The setup needs the npm
+registry. Use a dedicated Codex environment for trusted deployment tasks.
+
+Bind `CLOUDFLARE_API_TOKEN` through the environment's secret settings for
+`api.cloudflare.com`. Scope the token to the Wutborg account with Cloudflare
+Pages Edit and D1 Edit. The script selects the existing account and checks
+the database binding. Keep the token out of files and chat. Retain the package
+manager preset and allow HTTPS to `api.cloudflare.com`, `wutborg.dk`,
+`wutborg-side.pages.dev` and `*.wutborg-side.pages.dev` for verification.
+
+Run `npm run deploy:check` to verify access, packaging and CMS behavior.
+On an authorized production release run `npm run deploy` and check its final
+live verification. The Pages upload includes the tracked web files in the
+current checkout. Save changes to the intended Git branch before using a new
+Cloud task so that task can load the same code.
+
 Image sizing: selecting an image inside the rich-text editor exposes Lille (25%),
 Mellem (50%), Stor (75%) and Fuld bredde (100%) in the sticky editor footer.
 Automatisk clears the explicit sizing. Tiptap serializes the selected size as a

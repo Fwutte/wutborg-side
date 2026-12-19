@@ -1,0 +1,35 @@
+body { background:var(--paper); padding:6vh 5vw }
+main { margin:auto; max-width:680px; padding:clamp(22px,6vw,65px); background:white; border-top:5px solid var(--brand-red); border-radius:var(--round) }
+h2 { font-size:clamp(29px,4vw,40px); margin:1.2em 0 .6em; overflow-wrap:anywhere }
+p { margin:20px 0 }
+label { cursor:pointer; position:relative }
+label:focus-within { outline:3px solid var(--brand-red); outline-offset:4px }
+#key { position:absolute; inset:0; width:100%; opacity:0; cursor:pointer }
+#status { font-weight:600; color:var(--brand-red) }
+dl { margin-bottom:30px }
+dt { border-top:1px solid var(--rule); padding-top:10px; font-size:14px; color:var(--muted) }
+dd { margin:0 0 10px; font-weight:600; overflow-wrap:anywhere }
+dd a { text-decoration:underline }
+#setup label { display:block; font-weight:650; margin-top:1.6em }
+#setup p { font-size:16px; margin:6px 0 14px }
+#setup a { text-decoration:underline; text-underline-offset:3px; color:var(--brand-red) }
+#access { display:block; border:1px solid #aa9388; border-radius:var(--round); width:100%; padding:14px; font-size:16px; background:white; -webkit-text-security:disc }
+#access::placeholder { -webkit-text-security:none }
+@supports not (-webkit-text-security:disc) {
+  #access:not(:placeholder-shown) { color:transparent; caret-color:var(--ink); background:linear-gradient(90deg, var(--brand-red) 0 6em, transparent 6em) no-repeat 14px center / 100% 6px }
+}
+#setup:not([hidden]) + label { background:white; border:1px solid var(--brand-red); color:var(--brand-red); width:100% }
+#send-test { width:100%; margin-top:18px }
+#send-test:disabled { opacity:.65; cursor:wait }
+#status:empty { margin:0 }
+#channel { margin-top:26px }
+#channel legend { font-weight:650; font-size:17px }
+#channel label { display:grid; grid-template-columns:20px 1fr; gap:6px 10px; align-items:center; font-weight:650; margin-top:12px; padding:14px; border:1px solid #d6cec8; border-radius:var(--round); font-size:16px }
+#channel label:has(:checked) { border-color:var(--brand-red); background:#fff6f1; box-shadow:inset 0 0 0 1px var(--brand-red) }
+#channel label:focus-within { outline:none }
+#channel label:has(:focus-visible) { outline:2px solid var(--brand-red); outline-offset:3px }
+#channel small { color:var(--brand-red); font-weight:650; margin-left:4px; font-size:13px }
+#channel input { width:20px; height:20px; accent-color:var(--brand-red) }
+#channel span:last-child { grid-column:2; font-size:15px; line-height:1.4; font-weight:400 }
+#send-test { padding-inline:10px }
+@media(max-width:480px) { body { padding:18px 4vw } main { padding:24px 20px } h2 { margin-top:24px } }

@@ -1,12 +1,11 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { createRequire } from 'node:module';
+import { tooling as require } from './runtime.mjs';
 import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const require = createRequire('C:/Users/lotte/AppData/Local/npm-cache/_npx/32026684e21afda6/node_modules/wrangler/package.json');
 const { Miniflare } = require('miniflare');
 const esbuild = require('esbuild');
 let output = process.argv[2];
@@ -124,7 +123,7 @@ try {
   await db.prepare('UPDATE oenskelandet_cms_usage SET value = 500000 WHERE id = ?').bind('r2-read:' + new Date().toISOString().slice(0, 7)).run();
   check((await call(imagePath, { identity: viewer })).status, 429);
   await db.prepare('UPDATE oenskelandet_cms_usage SET value = 3 WHERE id = ?').bind('r2-read:' + new Date().toISOString().slice(0, 7)).run();
-  const { default: assets } = await import(new URL('file:///' + path.join(output, 'runtime-lib/assets.mjs').replaceAll('\\', '/')));
+  const { default: assets } = await import(pathToFileURL(path.join(output, 'runtime-lib/assets.mjs')));
   new vm.Script(assets['admin/admin.js'].body);
   check((await call('admin/frame.css')).status, 200);
   check((await call('admin/frame.css', { identity: viewer })).status, 403);

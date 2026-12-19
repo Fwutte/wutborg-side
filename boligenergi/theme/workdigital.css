@@ -1,0 +1,1738 @@
+/*
+ Theme Name:   WorkDigital Theme
+ Template:     twentytwenty
+ Version:      1.0.0
+ Text Domain:  workdigital-theme
+ Descripton:   This is a child theme of Wordpress' Twenty Twenty theme
+*/
+
+
+/*
+    ——————————
+    Variabler
+    ——————————
+*/
+
+:root {
+    --bold: 700;
+    --medium-font-size: calc(var(--body-font-size) * 1.25);
+    --large-font-size: calc(var(--body-font-size) * 2);
+    --huge-font-size: calc(var(--body-font-size) * 2.75);
+    --small-font-size: calc(var(--body-font-size) * 0.85);
+    --tiny-font-size: calc(var(--body-font-size) * 0.75);
+    --header-height: 80px;
+    --standard-transition: 225ms cubic-bezier(0.4, 0.0, 0.2, 1);
+    --slow-transition: 375ms cubic-bezier(0.4, 0.0, 0.2, 1);
+    --body-line-height: 1.3;
+    --theme-text-color: #363636;
+    --shadowlevel-1: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.24);
+    --shadowlevel-2: 0 3px 6px rgba(0,0,0,0.16), 0 3px 6px rgba(0,0,0,0.23);
+    --shadowlevel-3: 0 10px 20px rgba(0,0,0,0.19), 0 6px 6px rgba(0,0,0,0.23);
+    --shadowlevel-4: 0 14px 28px rgba(0,0,0,0.25), 0 10px 10px rgba(0,0,0,0.22);
+    --shadowlevel-5: 0 19px 38px rgba(0,0,0,0.30), 0 15px 12px rgba(0,0,0,0.22);
+}
+
+/*
+    ——————————
+    Styling til body
+    ——————————
+*/
+
+body {
+    color: var(--theme-text-color);
+    font-family: var(--primary-font-stack)!important;
+    font-size: var(--body-font-size);
+}
+
+html body *{
+    font-family: var(--primary-font-stack)!important;
+}
+
+main{
+    margin-top: 110px;
+}
+
+.custom-background.page-template {
+    background: var(--theme-bg-color);
+}
+
+body.custom-background.error404 {
+    background: var(--theme-primary-color);
+    color: #FFFFFF;
+}
+
+.entry-content {
+    font-family: var(--primary-font-stack)!important;
+    font-size: var(--body-font-size);
+}
+
+.entry-content p, .entry-content li {
+    line-height: var(--body-line-height);
+}
+
+
+/*
+    ——————————
+    Styling til UI-elementer
+    ——————————
+*/
+
+.btn {
+    background: var(--theme-primary-color);
+    text-decoration: none;
+    display: inline-block;
+    padding: 12px 30px;
+    color: var(--theme-bg-color);
+    text-align: center;
+    font-weight: var(--bold);
+}
+
+.btn-secondary {
+    background: var(--theme-bg-color);
+    color: var(--theme-primary-color);
+}
+
+.color-accent,
+.color-accent-hover:hover,
+.color-accent-hover:focus,
+:root .has-accent-color,
+.has-drop-cap:not(:focus)::first-letter,
+.wp-block-button.is-style-outline,
+a {
+    color: var(--theme-highlight-color);
+}
+
+ul,
+ol {
+    margin: 2.5rem 0 3rem 2ch;
+}
+
+li {
+    margin: 0.5rem 0 0 1.5ch;
+}
+
+
+/*
+    ——————————
+    Styling til plugins
+    ——————————
+*/
+
+/* GUTENSLIDER */
+
+.entry-content .wp-block-eedee-block-gutenslider .eedee-gutenslider-nav {
+    z-index: 1;
+}
+
+.entry-content .wp-block-eedee-block-gutenslider .eedee-gutenslider-pagination {
+    z-index: 1;
+}
+
+
+/*
+    ——————————
+    Styling til header og tilhørende elementer
+    ——————————
+*/
+
+.header-topper {
+    position: fixed;
+    width: 100%;
+    height: 32px;
+    top: 0;
+    left: 0;
+    background: var(--theme-primary-color-hover);
+    z-index: 2;
+    transition: all var(--standard-transition);
+    transition-property: background-color, transform;
+}
+
+.header-topper-inner {
+    position: relative;
+    width: calc(100% - 8rem);
+    max-width: 168rem;
+    height: 100%;
+    margin: 0 auto;
+    display: grid;
+    grid-auto-flow: column;
+    justify-items: end;
+    align-items: center;
+    justify-content: end;
+    grid-gap: 20px;
+    box-sizing: border-box;
+}
+
+.header-topper-element {
+    height: 100%;
+}
+
+.header-topper-link {
+    text-decoration: none;
+    color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    font-size: var(--tiny-font-size);
+    height: 100%;
+    transition: color var(--standard-transition);
+}
+
+.header-topper-link:hover {
+    color: var(--theme-highlight-color);
+}
+
+.header-topper-icon {
+    fill: #FFFFFF;
+    margin-right: 6px;
+    height: 22px;
+}
+
+.site-header {
+    position: fixed;
+    top: 32px;
+    left: 0;
+    height: var(--header-height);
+    width: 100%;
+    z-index: 2;
+    transition: height var(--standard-transition);
+    background: var(--theme-primary-color);
+}
+
+.footer-nav-widgets-wrapper,
+#site-footer,
+.menu-modal,
+.menu-modal-inner,
+.search-modal-inner,
+.archive-header,
+.singular
+.entry-header,
+.singular
+.featured-media::before,
+.wp-block-pullquote::before {
+    background: var(--theme-primary-color);
+}
+
+.site-header-color {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    width: 100%;
+    background: var(--theme-primary-color);
+    opacity: 0;
+    transition: opacity var(--standard-transition);
+}
+
+.site-header-inner {
+    padding: 0;
+    width: calc(100% - 8rem);
+    max-width: 168rem;
+    margin: 0 auto;
+    height: var(--header-height);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+}
+
+.site-header-logo {
+    height: 100%;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    text-decoration: none;
+}
+
+.site-header-logo-img {
+    max-height: calc(var(--header-height) - 40px);
+}
+
+span.text-logo {
+    font-size: 33px;
+    display: inline-block;
+    font-weight: 900;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: #fff;
+    white-space: nowrap;
+}
+
+span.mobile-text-logo {
+    font-size: 33px;
+    display: inline-block;
+    font-weight: 900;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: #fff;
+    white-space: nowrap;
+}
+
+.site-primary-menu li.current-menu-item > a,
+.site-primary-menu li.current-menu-item > .link-icon-wrapper > a {
+    text-decoration: none;
+    color: var(--theme-highlight-color);
+}
+
+body:not(.overlay-header) .site-primary-menu > li > a,
+body:not(.overlay-header) .-siteprimary-menu > li > .icon {
+    color: #FFFFFF;
+    transition: color var(--standard-transition);
+}
+
+.site-header-inner .menu-item {
+    margin: 0 35px 0 0;
+}
+
+.site-header-inner .menu-item:last-child {
+    margin: 0;
+}
+
+.menu-item {
+    display: flex;
+    align-items: center;
+    font-weight: 400;
+    height: 100%;
+    margin: 0;
+    position: relative;
+}
+
+.menu-item > a {
+    height: 100%;
+    padding: auto 0;
+    line-height: var(--header-height);
+    transition: line-height var(--standard-transition);
+}
+
+.menu-item::after{
+    content: '';
+    position: absolute;
+    bottom: 0;
+    height: 6px;
+    width: 100%;
+    background: var(--theme-highlight-color);
+    border-radius: 6px 6px 0 0;
+    display: block;
+    opacity: 0;
+    transition: background-color var(--standard-transition), opacity var(--standard-transition);
+}
+
+.menu-item:not(.current-menu-item):has(a:hover):after{
+    opacity: 1;
+    background: color-mix(in srgb, var(--theme-highlight-color) 70%, #000);
+}
+
+.current-menu-item::after,
+.current_page_parent::after {
+    opacity: 1;
+}
+
+.header-navigation-wrapper {
+    height: 100%;
+}
+
+.primary-menu-wrapper {
+    height: 100%;
+}
+
+.site-primary-menu {
+    height: 100%;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+}
+
+.site-primary-menu .menu-item {
+    font-size: var(--body-font-size);
+}
+
+.site-primary-menu .menu-item a {
+    text-decoration: none;
+}
+
+.sub-menu {
+    position: absolute;
+    opacity: 0;
+    transition: opacity var(--standard-transition);
+    top: 100%;
+    left: -20px;
+    background: var(--theme-primary-color);
+    margin: 0;
+    padding: 0;
+    min-width: 220px;
+    pointer-events: none;
+}
+
+.sub-menu .menu-item {
+    margin: 0;
+    height: auto;
+    padding: 0;
+}
+
+.site-header .sub-menu .menu-item a {
+    padding: 20px 20px;
+    display: block;
+    line-height: 1em;
+    color: #FFFFFF;
+    width: 100%;
+    transition: color var(--standard-transition);
+}
+
+.site-header .sub-menu .menu-item a:hover {
+    color: #fff;
+}
+
+.site-header .sub-menu .current_page_item a {
+    color: #fff;
+}
+
+.sub-menu .menu-item:first-child a {
+    padding-top: 25px;
+}
+
+.sub-menu .menu-item:last-child a {
+    padding-bottom: 25px;
+}
+
+.menu-item:hover .sub-menu {
+    opacity: 1;
+    pointer-events: initial;
+}
+
+.menu-item a:hover {
+    color: var(--theme-highlight-color);
+}
+
+.menu-item .menu-booking-link {
+    padding: 12px 20px;
+    border: 3px solid #FFFFFF;
+    line-height: 1em;
+}
+
+body:not(.overlay-header) .site-primary-menu > li > .menu-booking-link {
+    transition: all var(--standard-transition);
+    transition-property: background-color, color;
+}
+
+body:not(.overlay-header) .site-primary-menu > li > .menu-booking-link:hover {
+    background: #FFFFFF;
+    color: var(--theme-primary-color);
+}
+
+.site-header-mobile {
+    height: 70px;
+    width: 100%;
+    position: fixed;
+    top: 40px;
+    left: 0;
+    display: none;
+    background: var(--theme-primary-color);
+    align-items: center;
+    justify-content: space-between;
+    z-index: 2;
+    transition: all var(--standard-transition);
+    transition-property: background-color, transform;
+}
+
+.mobile-header-logo {
+    padding-left: 20px;
+    box-sizing: content-box;
+}
+
+.menu-open {
+    height: 100%;
+    width: 32px;
+    padding: 0 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-sizing: content-box;
+    transition: opacity var(--standard-transition);
+}
+
+.menu-open.is-hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.hamburger {
+    height: 32px;
+    width: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.hamburger-line {
+    background: #FFFFFF;
+    height: 3px;
+    width: 32px;
+    position: relative;
+}
+
+.hamburger-line:first-child {
+    top: -6px;
+}
+
+.hamburger-line:last-child {
+    top: 6px;
+}
+
+.hamburger-text {
+    white-space: nowrap;
+    font-size: var(--small-font-size);
+    font-weight: var(--bold);
+    color: #FFFFFF;
+    margin: 0;
+    line-height: 1em;
+}
+
+.main-nav-mobile {
+    opacity: 0;
+    pointer-events: none;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    overflow-y: scroll;
+    overflow-x: hidden;
+    z-index: 2;
+    transition: all var(--standard-transition);
+    transition-property: opacity;
+    min-height: 100vh;
+    width: 100vw;
+    background: rgba(0, 0, 0, 0.9);
+}
+
+.main-nav-mobile.is-toggled {
+    opacity: 1;
+    pointer-events: initial;
+}
+
+.menu-close {
+    cursor: pointer;
+    position: relative;
+    top: 20px;
+    left: calc(100% - 20px);
+    transform: translateX(-100%);
+    height: 60px;
+    width: 60px;
+}
+
+.menu-close__line {
+    height: 3px;
+    width: 35px;
+    position: absolute;
+    top: calc(50% - 3px);
+    left: 50%;
+    background: #FFFFFF;
+}
+
+.menu-close__line:first-child {
+    transform: translate(-50%, -50%) rotate(-45deg);
+}
+
+.menu-close__line:nth-child(2) {
+    transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.menu-close__text {
+    white-space: nowrap;
+    font-size: var(--small-font-size);
+    font-weight: var(--bold);
+    color: #FFFFFF;
+    margin: 0;
+    line-height: 1em;
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+}
+
+.site-primary-menu-mobile {
+    height: auto;
+    flex-direction: column;
+    width: 100%;
+    margin-top: 20px;
+}
+
+.site-primary-menu-mobile * {
+    pointer-events: none;
+}
+
+.main-nav-mobile.is-toggled .site-primary-menu-mobile * {
+    pointer-events: initial;
+}
+
+.site-primary-menu-mobile > .menu-item {
+    margin-top: 20px;
+    font-size: var(--medium-font-size);
+    font-weight: var(--bold);
+}
+
+.site-primary-menu-mobile > .menu-item:first-child {
+    margin-top: 0;
+}
+
+.main-nav-mobile .menu-item {
+    height: auto;
+    flex-direction: column;
+}
+
+.main-nav-mobile .current-menu-item::after,
+.main-nav-mobile .current_page_parent::after {
+    background: transparent;
+}
+
+.main-nav-mobile .menu-item a {
+    line-height: 2em;
+    color: #FFFFFF;
+}
+
+.main-nav-mobile .menu-item a:hover {
+    color: var(--theme-highlight-color);
+}
+
+.main-nav-mobile .sub-menu .menu-item:first-child a {
+    padding-top: 0;
+}
+
+.main-nav-mobile .sub-menu .menu-item:last-child a {
+    padding-bottom: 0;
+}
+
+.main-nav-mobile .sub-menu {
+    opacity: 1;
+    top: 0;
+    left: 0;
+    background: transparent;
+    position: relative;
+    margin-bottom: 10px;
+    display: grid;
+    /* grid-template-columns: 1fr 1fr; */
+    grid-gap: 1em;
+}
+
+body:not(.overlay-header) .site-primary-menu.site-primary-menu-mobile > li > .menu-booking-link {
+    padding: 15px 25px;
+    font-size: var(--body-font-size);
+    line-height: var(--body-font-size);
+    font-weight: normal;
+    margin-top: 10px;
+}
+
+
+/*
+    ——————————
+    Styling til hero-sektion
+    ——————————
+*/
+
+
+.hero-section {
+    height: 550px;
+    width: 100%;
+    position: relative;
+    overflow: hidden;
+}
+
+.hero-section h1.wp-block-heading {
+    margin: 0;
+    font-size: var(--huge-font-size);
+    max-width: 768px;
+    margin-bottom: 2rem;
+}
+
+.hero-section h1.wp-block-heading.has-text-align-center {
+    margin: 0 auto 2rem;
+}
+
+.hero-section p{
+    max-width: 60rem;
+}
+
+.hero-section p.has-text-align-center {
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.hero-section.hero-section-type-video {
+    min-height: 80vh;
+}
+
+.hero-section-video-wrapper {
+    height: 100%;
+}
+
+.hero-section-video-wrapper video {
+    position: absolute;
+    width: auto!important;
+    height: auto!important;
+    aspect-ratio: var(--video-width) / var(--video-height);
+    min-height: 100%;
+    min-width: 100%;
+    top: 0;
+    left: 50%;
+    right: 0;
+    bottom: 0;
+    transform: translateX(-50%);
+}
+
+.hero-section-image-wrapper,
+.hero-section-content {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.hero-section-image-wrapper .hero-image{
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    object-fit: cover;
+    object-position: center center;
+    height: 100%;
+    width: 100%;
+}
+
+.hero-section-content.hero-color-theme-light{
+    background: linear-gradient(0deg, black, transparent 50%);
+    color: #fff;
+    display: flex;
+    align-items: flex-end;
+}
+
+.hero-section-content.hero-color-theme-dark{
+    background: linear-gradient(0deg, #fff, transparent 50%);
+    color: var(--theme-text-color);
+}
+
+.hero-section-inner{
+    width: 120rem;
+    margin: 0 auto;
+}
+
+.hero-section-inner h1{
+	text-shadow: 1px 2px 20px black;
+}
+.hero-section-inner p{
+    text-shadow: 2px 2px 3px black;
+}
+
+.grey-bg{
+	background: #f3f3f3;
+
+}
+
+.hero-section .wp-block-buttons {
+    margin: 0 0 30px;
+    display: flex;
+    gap: 10px;
+}
+
+.wp-block-buttons:has(.has-text-align-center),
+*.has-text-align-center + .wp-block-buttons {
+    justify-content: center;
+}
+
+@media screen and (max-width: 767px){
+    .hero-section-inner {
+        padding: 60px 0 0px;
+        width: calc(100% - 40px);
+    }
+
+	.hero-section .wp-block-buttons {
+		flex-direction: column;
+	}
+}
+
+/*
+    ——————————
+    Styling til site content og tilhørende elementer
+    ——————————
+*/
+
+#site-content .post-inner {
+    padding-top: 0;
+}
+
+body .entry-content > :not(.alignwide):not(.alignfull):not(.alignleft):not(.alignright):not(.is-style-wide).wp-block-contact-form-7-contact-form-selector {
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+}
+
+.wpcf7 {
+    width: 100%;
+    max-width: 600px;
+}
+
+.content-wrapper {
+    display: grid;
+    width: 100%;
+}
+
+.content-wrapper--has-right-side {
+    grid-template-columns: 1fr 360px;
+}
+
+
+/*
+    ——————————
+    Styling til footer og tilhørende elementer
+    ——————————
+*/
+
+.footer {
+    background: var(--theme-primary-color);
+    color: var(--theme-bg-color);
+    text-decoration: none;
+    padding: 60px 0;
+}
+
+.footer-inner {
+    width: calc(100% - 8rem);
+    max-width: 120rem;
+    margin: 0 auto;
+    overflow: hidden;
+}
+
+.footer-logo {
+    display: inline-block;
+    font-size: 40px;
+    font-weight: 900;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: inherit;
+}
+
+.footer-column {
+    width: 100%;
+    margin: 0 40px 0 0;
+}
+
+.footer-column:last-child {
+    margin: 0;
+}
+
+.footer-column-heading {
+    font-size: var(--medium-font-size);
+    font-weight: var(--bold);
+    margin: 0 0 30px;
+}
+
+.footer-list {
+    margin: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.footer-list-item {
+    margin: 0;
+    list-style: none;
+    display: flex;
+    align-items: flex-start;
+    font-size: var(--body-font-size);
+}
+
+.company-city {
+    white-space: nowrap;
+}
+
+.opening-hours-table {
+    border-collapse: collapse;
+    table-layout: fixed;
+    margin: 0 0 10px 0;
+    border: none;
+}
+
+.opening-hours-table:last-child {
+    margin: 0;
+}
+
+.opening-hours-table * {
+    border: none;
+}
+
+.opening-hours,
+.opening-day {
+    font-size: var(--body-font-size);
+    padding: 0;
+    margin: 0;
+}
+
+.opening-day {
+    box-sizing: border-box;
+    width: 160px;
+    padding-right: 10px;
+}
+
+.footer-list-item-link {
+    display: flex;
+    align-items: center;
+    color: var(--theme-bg-color);
+    text-decoration: none;
+}
+
+.footer-list-item-link:hover {
+    text-decoration: underline;
+}
+
+.footer-icon {
+    margin-right: 0.33ch;
+    fill: var(--theme-bg-color);
+}
+
+ul.list-style-none,
+ul.list-style-none li {
+    list-style: none;
+    margin: 0;
+}
+
+ul.firmainfo {
+    margin-bottom: 40px;
+}
+
+
+ul.firmainfo li {
+    display: flex;
+    margin-bottom: 5px;
+    gap: 0.5ch;
+}
+
+ul.firmainfo li:first-child {
+    text-transform: uppercase;
+    color: var(--theme-primary-color);
+    font-size: 2em;
+}
+
+ul.firmainfo li:first-child strong{
+    font-weight: 900;
+}
+
+ul.firmainfo li:not(:has(.wd-icon)):not(:first-child) {
+    padding-left: calc(24px + 0.5ch);
+}
+
+
+/*
+    ——————————
+    Styling til to-top-btn
+    ——————————
+*/
+
+.to-top {
+    position: fixed;
+    right: 40px;
+    bottom: 20px;
+    height: 50px;
+    width: 50px;
+    background: #FFFFFF;
+    opacity: 0;
+    transform: translateX(calc(100% + 100px));
+    transition: transform var(--standard-transition);
+    transition-property: transform, opacity;
+    z-index: 2;
+    cursor: pointer;
+    border-radius: 50%;
+    box-shadow: 0 -2px 8px rgba(0,0,0,0.15);
+}
+
+.to-top.is-visible {
+    opacity: 1;
+    transform: translateX(0);
+}
+
+.to-top__icon {
+    width: 0;
+    height: 0;
+    border-left: 8px solid transparent;
+    border-right: 8px solid transparent;
+    border-bottom: 10px solid var(--theme-primary-color);
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+}
+
+
+/*
+    ——————————
+    Styling til 404-side
+    ——————————
+*/
+
+.error404-content {
+    min-height: 400px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.to-front-page-btn {
+    color: #FFFFFF;
+    padding: 12px 20px;
+    border: 3px solid #FFFFFF;
+    line-height: 1em;
+    transition: all var(--standard-transition);
+    transition-property: background-color, color;
+    text-decoration: none;
+}
+
+.to-front-page-btn:hover {
+    background: #FFFFFF;
+    color: var(--theme-primary-color);
+}
+
+
+@media screen and (max-width: 1240px) {
+
+    .hero-section-inner {
+        max-width: calc(100% - 40px);
+    }
+
+    .site-header-inner .menu-item {
+        margin: 0 20px 0 0;
+    }
+
+    .site-header-inner .menu-item a{
+        white-space: nowrap;
+    }
+}
+
+@media screen and (max-width: 1150px) {
+
+    ul.footer-list {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+}
+
+@media screen and (max-width: 1350px) {
+    .site-header-inner .menu-item {
+        margin: 0 15px 0 0;
+    }
+}
+
+@media screen and (max-width: 1150px) {
+
+    .header-topper {
+        height: 40px;
+    }
+
+    .header-topper-inner {
+        width: 100%;
+        padding: 0 20px;
+    }
+
+    .site-header {
+        display: none;
+    }
+
+    .site-header-mobile {
+        display: flex;
+    }
+
+    .mute-btn {
+        bottom: 20px;
+        right: 20px;
+    }
+}
+
+@media screen and (max-width: 1150px) {
+
+    .hero-section-inner {
+        padding: 60px 0 120px;
+    }
+}
+
+@media screen and (max-width: 899px) {
+
+    .footer-content {
+        grid-template-columns: repeat(2, 1fr);
+        grid-gap: 60px;
+    }
+}
+
+@media screen and (max-width: 767px) {
+
+    .hero-section {
+        height: 400px;
+    }
+
+    .hero-section-inner {
+        padding: 60px 0 50px;
+        width: calc(100% - 40px);
+        padding-bottom:10px;
+    }
+
+    .hero-section-inner p{
+		font-size: 20px;
+	}
+
+    .hero-title {
+        font-size: var(--large-font-size);
+    }
+
+    .hero-section-inner h1.wp-block-heading{
+		font-size: 30px;
+	}
+
+	.wp-block-button .wp-block-button__link{
+		padding: 14px 12px;
+	}
+
+    .usps {
+        display: none;
+    }
+
+    .footer-inner {
+        width: calc(100% - 40px);
+    }
+
+    .to-top {
+        right: 20px;
+    }
+}
+
+@media screen and (max-width: 619px) {
+
+    .hero-title {
+        font-size: var(--medium-font-size);
+    }
+
+    .footer-content {
+        grid-template-columns: 1fr;
+    }
+}
+
+html .privacy-policy{
+    margin: 0;
+}
+
+body *:not(.post-inner) > .entry-content > *:first-child{
+    margin-top: 0;
+}
+
+body .entry-content > *:first-child{
+    margin-top: 3.5rem;
+}
+
+@media screen and (min-width: 700px) {
+    body .entry-content > *:first-child{
+        margin-top: 6rem;
+    }
+}
+
+/* buttons */
+
+.wp-block-button .wp-block-button__link {
+    background-color: var(--theme-highlight-color);
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    border-radius: 30px;
+    padding: 14px 24px;
+    text-align: center;
+    justify-content: center;
+    transition: background-color var(--standard-transition);
+}
+
+.wp-block-button .wp-block-button__link:hover {
+    background-color: var(--theme-highlight-color-hover);
+    text-decoration: none;
+}
+
+.wp-block-button .wp-block-button__link svg{
+    fill: currentColor;
+}
+
+/*
+    ——————————
+    Styling til standard kontaktformular
+    ——————————
+*/
+.wp-block-contact-form-7-contact-form-selector {
+    border-radius: 10px;
+    box-shadow: var(--shadowlevel-1);
+    background-color: #f1f3f4;
+}
+
+.wp-block-contact-form-7-contact-form-selector h3{
+    padding: 20px;
+    margin: 0;
+    display: block;
+    text-align: center;
+    background: var(--theme-primary-color);
+    color: #fff;
+    border-radius: 10px 10px 0 0;
+    font-size:32px;
+	line-height: 30px;
+}
+
+.wp-block-contact-form-7-contact-form-selector h3 span{
+	font-size:18px;
+}
+
+.kontaktform-rows{
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+}
+
+.kontatkform-form-row{
+    position: relative;
+    padding: 20px;
+}
+
+.kontatkform-form-row wpcf7-submit{
+    width: 100%;
+    display: block;
+}
+
+.kontatkform-form-row p:last-child{
+    margin-bottom: 0;
+}
+
+.kontaktform-image-row{
+    position: relative;
+}
+
+.kontaktform-image-row img{
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 100%;
+    width: 100%;
+    object-fit: cover;
+    border-radius: 0 0 0 10px;
+}
+
+.kontatkform-form-row .wpcf7-spinner {
+    margin: 0;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+.kontatkform-form-row input[type="submit"] {
+    width: 100%;
+}
+
+input[type="text"], input[type="password"], input[type="email"], input[type="url"], input[type="date"], input[type="month"], input[type="time"], input[type="datetime"], input[type="datetime-local"], input[type="week"], input[type="number"], input[type="search"], input[type="tel"], input[type="color"], textarea {
+    padding: 1rem 1.8rem;
+}
+
+.kontatkform-form-row textarea {
+    height: 9rem;
+}
+
+
+
+.maps-container iframe{
+    border-radius: 0 0 10px 10px;
+}
+
+.content-right-side:nth-child(even) {
+    background: color-mix(in srgb, var(--theme-primary-color), transparent 97%)!important;
+}
+
+.wpcf7-form{
+    position: relative;
+}
+
+.wpcf7 form:not(.invalid) .wpcf7-response-output:not(:empty) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgb(0 94 40 / 90%);
+    border-radius: 10px;
+    border-width: 3px;
+    display: grid;
+    color: #fff;
+    place-items: center;
+    font-weight: bold;
+    font-size: 33px;
+    text-align: center;
+}
+
+.wpcf7 input[type="submit"]{
+    background-color: var(--theme-highlight-color);
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    border-radius: 30px;
+    padding: 14px 24px;
+    text-align: center;
+    justify-content: center;
+    transition: background-color var(--standard-transition);
+	white-space: wrap;
+}
+.wpcf7 input[type="submit"]:hover{
+    background-color: var(--theme-highlight-color-hover);
+    text-decoration: none;
+}
+
+.wp-block-contact-form-7-contact-form-selector:not(:has(.kontaktform-image-row>*:first-child)) {
+    max-width: 450px;
+    margin: 40px auto 60px;
+}
+
+.kontaktform-rows:not(:has(.kontaktform-image-row>*:first-child)){
+    grid-template-columns: 1fr;
+}
+
+.kontaktform-image-row:not(:has(>*:first-child)) {
+    display: none;
+}
+
+.right-side-elements__element:has(> .wp-block-contact-form-7-contact-form-selector:first-child:last-child) {
+    padding: 0;
+    margin: 0;
+    background: none;
+    border-radius: 0;
+    box-shadow: none;
+	margin: 0 0 40px;
+}
+
+.wd-card-image-wrapper {
+    aspect-ratio: 16 / 9;
+}
+
+.wd-card-image {
+    border-radius: var(--wd-card-border-radius) var(--wd-card-border-radius) 0 0;
+    /* min-height: 210px; */
+    margin: 0 auto;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+}
+
+.wd-card{
+    box-shadow: var(--shadowlevel-1);
+    max-width: none;
+}
+
+iframe.prisberegner-iframe {
+    height: 920px;
+}
+
+/*Prisberegner 2*/
+
+.wp-block-contact-form-7-contact-form-selector:has(.kontaktform-rows--prisberegner) {
+    max-width: 450px!important;
+    background: #fff;
+}
+
+.kontaktform-rows--prisberegner{
+    background-color: #fff;
+    border-radius: 10px;
+}
+
+.kontaktform-rows--prisberegner input,
+.kontaktform-rows--prisberegner select{
+    width: 100%;
+    letter-spacing: normal;
+}
+
+.kontaktform-rows--prisberegner select {
+    height: 43px;
+    padding: 0 13px;
+    font-size: 1.6rem;
+}
+
+.kontaktform-rows--prisberegner input:not([type="submit"]),
+.kontaktform-rows--prisberegner select{
+    border-radius: 5px;
+    border: 1px solid #aaa;
+}
+
+.kontaktform-rows--prisberegner input[type="submit"]{
+    background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 -960 960 960" width="24" fill="%23fff"><path d="M326.154-246.154h47.692v-80h80v-47.692h-80v-80h-47.692v80h-80v47.692h80v80Zm200-30h187.692v-47.692H526.154v47.692Zm0-100h187.692v-47.692H526.154v47.692ZM564-531.231l56-56 56 56 33.538-33.538-56-57.231 56-56L676-711.538l-56 56-56-56L530.462-678l56 56-56 57.231L564-531.231Zm-307.846-66.923h187.692v-47.692H256.154v47.692Zm-43.845 458.153q-30.308 0-51.308-21t-21-51.308v-535.382q0-30.308 21-51.308t51.308-21h535.382q30.308 0 51.308 21t21 51.308v535.382q0 30.308-21 51.308t-51.308 21H212.309Zm0-59.999h535.382q4.616 0 8.463-3.846 3.846-3.847 3.846-8.463v-535.382q0-4.616-3.846-8.463-3.847-3.846-8.463-3.846H212.309q-4.616 0-8.463 3.846-3.846 3.847-3.846 8.463v535.382q0 4.616 3.846 8.463 3.847 3.846 8.463 3.846ZM200-760V-200-760Z"></path></svg>');
+    background-position: left calc(50% - 67px) center;
+    background-repeat: no-repeat;
+}
+
+.kontaktform-rows--prisberegner input::placeholder,
+.kontaktform-rows--prisberegner select::placeholder{
+    color: transparent;
+    user-select: none;
+    pointer-events: none;
+}
+
+.kontaktform-rows--prisberegner p{
+    position: relative;
+    padding: 10px 0;
+    margin-bottom: 0;
+}
+
+.kontaktform-rows--prisberegner p:first-child{
+    padding-top: 0;
+}
+
+.kontaktform-rows--prisberegner p:last-child{
+    padding-bottom: 0;
+}
+
+.kontaktform-rows--prisberegner p:has(input) label {
+    position: absolute;
+    top: 20px;
+    left: 14px;
+    z-index: 1;
+    pointer-events: none;
+    transition: transform var(--standard-transition);
+    padding: 0 5px;
+}
+
+
+.kontaktform-rows--prisberegner p:has(input:not(:placeholder-shown)) label,
+.kontaktform-rows--prisberegner p:has(input):focus-within label{
+    background-color: #fff;
+    transform: translateY(-22px);
+}
+
+.kontaktform-rows--prisberegner:not(:has(input)) label {
+    padding-left: 18px;
+    margin-bottom: 2px;
+}
+
+.kontaktform-rows--prisberegner .seperator {
+    margin: 10px -20px 0;
+    border-top: 1px dashed #aaa;
+}
+
+.kontaktform-rows--prisberegner em {
+    text-align: center;
+    display: block;
+    font-size: 12px;
+    margin-top: 5px;
+}
+
+.kontaktform-rows--prisberegner .price.has-value {
+    border-bottom: 1px dashed #aaa;
+    padding: 10px 0;
+    margin: 0 -20px 10px;
+    background: color-mix(in srgb, #f1f1f1 90%, #000);
+}
+
+.kontaktform-rows--prisberegner .price.has-value .price-label {
+    display: block;
+    text-align: center;
+    font-size: 12px;
+    text-transform: uppercase;
+}
+
+.kontaktform-rows--prisberegner .price.has-value .price-inner {
+    display: block;
+    text-align: center;
+    font-size: 30px;
+    font-weight: bold;
+    line-height: 30px;
+	color: #333;
+}
+
+.kontaktform-rows--prisberegner + .wpcf7-response-output{
+    margin: 0 10px 0;
+    border: none;
+    text-align: center;
+    padding: 10px;
+    border-radius: 10px;
+    text-wrap: balance;
+}
+
+.wpcf7 form.invalid .kontaktform-rows--prisberegner + .wpcf7-response-output {
+    border-color: none;
+    background: #ffb900;
+}
+
+.wpcf7 form:not(.invalid) .kontaktform-rows--prisberegner + .wpcf7-response-output:not(:empty) {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    background: rgb(0 94 40 / 90%);
+    border-radius: 10px;
+    border-width: 0;
+    display: block;
+    color: #fff;
+    place-items: initial;
+    font-weight: normal;
+    font-size: inherit;
+    text-align: center;
+    border: none;
+    margin: 0;
+    border: none;
+    text-align: left;
+    padding: 10px;
+    border-radius: 0px;
+}
+
+.wpcf7 form:has(.kontaktform-rows--prisberegner + .wpcf7-response-output:not(:empty)) {
+    padding-bottom: 0px;
+}
+
+.content-right-side__content .wp-block-group.alignwide {
+    width: 100%;
+}
+
+/*Lightbox dialog*/
+
+
+dialog:not([open]) {
+    pointer-events: none;
+    opacity: 0;
+}
+
+html:has(dialog[open]){
+    overflow: hidden;
+}
+
+dialog::backdrop {
+    background-color: rgba(0,0,0,0.6);
+    backdrop-filter: blur(6px);
+}
+
+.lightbox-dialog,
+.lightbox-dialog *{
+    user-select: none;
+}
+
+.lightbox-dialog{
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%,-50%);
+    z-index: 999;
+    padding: 0;
+    border: none;
+    border-radius: 16px;
+    background: transparent;
+}
+
+.lightbox-dialog img {
+    border-radius: 16px;
+    max-height: 80vh;
+    max-width: calc(100vw - 50px);
+}
+
+.lightbox-dialog .arrow {
+    display: none;
+    position: absolute;
+    bottom: 10px;
+    background: none;
+    width: 50px;
+    height: 50px;
+    place-items: center;
+    border-radius: 50%;
+    border: 4px solid var(--theme-highlight-color);
+    transition: opacity var(--standard-transition);
+    cursor: pointer;
+    opacity: 0.7;
+    outline: none;
+}
+
+dialog:has(*:hover) .arrow{
+    display: grid;
+}
+
+.lightbox-dialog .arrow:hover{
+    opacity: 1;
+}
+
+.lightbox-dialog .arrow svg{
+    transform: scale(1.6);
+    fill: var(--theme-highlight-color);
+}
+
+.lightbox-dialog .arrow.arrow-prev{
+    left: 10px;
+}
+.lightbox-dialog .arrow.arrow-next{
+    right: 10px;
+}
+
+button.dialog-close {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    padding: 0px;
+    background: transparent;
+    border-radius: 50%;
+    border: 5px solid transparent;
+    transition: all var(--standard-transition);
+    outline: none;
+}
+
+.lightbox-dialog button.dialog-close:hover{
+    border-color:var(--theme-highlight-color);
+}
+
+.lightbox-dialog button.dialog-close svg{
+    display: block;
+    width: 42px;
+    height: 42px;
+    fill: var(--theme-highlight-color);
+}
+
+.dialog-alt {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    right: 0px;
+    z-index: 1;
+    user-select: none;
+    pointer-events: none;
+}
+
+.dialog-alt-p {
+    display: inline-block;
+    margin: 0;
+    padding: 5px 10px;
+    background: rgba(0,0,0,0.4);
+    border-radius: 8px;
+    font-weight: bold;
+    color: #fff;
+    user-select: none;
+    pointer-events: none;
+    max-width: calc(100% - 60px);
+}
+.dialog-alt-p:empty {
+    display: none!important;
+}
+
+.kontaktform-inner-row > p {
+    display: flex;
+    gap: 12px;
+}
+
+.kontaktform-inner-row > p br{
+    display: none;
+}
+
+.kontaktform-rows--prisberegner input:not([type="submit"]){
+   box-shadow: 0 0 0px 100px inset #fff;
+}
+
+.kontaktform-rel{
+	position: relative;
+}
+
+.kontaktform-rows--prisberegner .kontaktform-rel p:has(input) label {
+    top: 9px;
+}
+
+.kontaktform-rows--prisberegner .kontaktform-inner-row{
+	display: flex;
+	padding: 10px 0;
+	gap: 20px;
+}
+
+.kontaktform-info {
+    position: relative;
+    padding: 20px 20px 0;
+}
+
+.kontaktform-info ol{
+	margin: 0 0 0 2ch;
+}
+
+.kontaktform-info li{
+	margin-top: 0;
+}
+
+.kontaktform-info ol li p,
+.kontaktform-info ul li p{
+    margin-bottom: 4px;
+}
+
+/*Skjuler prisfeltet i prisberegneren*/
+p:has([data-name="pris"] .hidden) {
+    display: none;
+}
+
+.wpcf7-form.invalid .kontaktform-rows--prisberegner .price.has-value{
+    display: none!important;
+}
+
+@media screen and (max-width: 450px) {
+.kontaktform-rows--prisberegner .kontaktform-inner-row{
+    flex-direction: column;
+}}
+
+/*Prisberegner ændringer*/
+.prisberegnerlink {
+    background-color: var(--theme-highlight-color);
+    padding-left: 15px;
+    padding-right: 15px;
+}
+
+.prisberegnerlink::after {
+    display: none !important;
+}
+
+.prisberegner-wrapper .wp-block-contact-form-7-contact-form-selector {
+    max-width: 100% !important;
+    margin: 0 auto !important;
+}
+
+.prisberegner-wrapper .wpcf7 {
+    max-width: 100%;
+}
+
+.prisberegner-wrapper .kontaktform-info > p {
+    font-weight: bold;
+    margin-bottom: 0.5rem;
+}
+
+.prisberegner-wrapper .kontaktform-info .form-head {
+    margin-top: 1rem;
+    margin-bottom: 0.5rem;
+}
+
+.prisberegner-wrapper .kontaktform-info ul {
+    margin: 0 0 0 2ch;
+}
+
+.prisberegner-wrapper .kontaktform-info {
+    margin-bottom: 2rem;
+}
+
+.prisberegener-knap a{
+    background-color: var(--theme-highlight-color) !important;
+}
+
+.prisberegner-wrapper .wp-block-contact-form-7-contact-form-selector h3 {
+    background-color: var(--theme-highlight-color) !important;
+}
+
+.prisberegner-wrapper .wpcf7 input[type="submit"] {
+    background-color: var(--theme-highlight-color) !important;
+}
+
+@media screen and (max-width: 1450px) {
+    .site-header-logo .text-logo {
+        font-size: 22px;
+    }
+}

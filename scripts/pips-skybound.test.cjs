@@ -17,7 +17,8 @@ const sandbox = {
   console,
 };
 vm.runInNewContext(campaignSource, sandbox);
-vm.runInNewContext(source, sandbox);
+// Expose the actual input handler to the replay without changing the shipped game.
+vm.runInNewContext(source.replace("testHooks: { Camera", "testHooks: { InputManager, Camera"), sandbox);
 
 const game = browserWindow.PipsSkybound;
 assert.ok(game, "Spillets test-API skal eksporteres");
@@ -66,6 +67,7 @@ game.LEVEL_DEFINITIONS.forEach((level, index) => {
   });
 
   assert.equal(level.id, `${Math.floor(index / 4) + 1}-${(index % 4) + 1}`);
+  assert.equal(level.name, `${browserWindow.PipsSkyboundCampaign.worlds[level.world - 1].name} ${level.id}`);
   assert.equal(level.entities.filter((entity) => entity.type === "player").length, 1);
   assert.equal(level.entities.filter((entity) => entity.type === "finish").length, 1);
   assert.ok(level.entities.some((entity) => entity.type === "coin"), `Bane ${index + 1} mangler mønter`);
@@ -74,6 +76,21 @@ game.LEVEL_DEFINITIONS.forEach((level, index) => {
     assert.ok(allowedEntities.has(entity.type), `Bane ${index + 1} bruger ukendt entity: ${entity.type}`);
     assert.ok(entity.x >= 0 && entity.x < level.map[0].length, `Entity uden for bane ${index + 1}`);
   });
+  level.entities.filter(({ type }) => type === "checkpoint").forEach(({ x, y }) => {
+    assert.equal(level.map[y + 1][x], "X", `Checkpoint i ${level.id} skal stå på fast grund`);
+    assert.equal(level.map[y][x], ".", `Checkpoint i ${level.id} skal have fri plads`);
+    assert.equal(level.map[y - 1][x], ".", `Checkpoint i ${level.id} skal have fri plads over sig`);
+  });
+  for (const area of [level, ...level.subareas]) {
+    const coinPositions = new Set();
+    for (const { type, x, y } of area.entities) {
+      if (type !== "coin") continue;
+      const position = `${x},${y}`;
+      assert.equal(area.map[y][x], ".", `Mønt i ${area.id} står i en blok`);
+      assert.ok(!coinPositions.has(position), `Flere mønter deler positionen ${position} i ${area.id}`);
+      coinPositions.add(position);
+    }
+  }
   if (level.stage !== 4) {
     assert.equal(level.subareas.length, 1, `Bane ${index + 1} skal have ét bonusrum`);
     assert.equal(level.subareas[0].entities.filter((entity) => entity.type === "finish" && entity.exit).length, 1);
@@ -117,7 +134,7 @@ const generated = game.createMap(4, 3, (map) => {
 });
 assert.deepEqual(Array.from(generated), ["....", ".P..", "XXXX"]);
 
-const { Camera, Enemy, Game, Player, TileMap, touchesFinishPole } = game.testHooks;
+const { Camera, Enemy, Game, Level, Player, TileMap, touchesFinishPole } = game.testHooks;
 assert.equal(
   touchesFinishPole({ x: 3700, y: 120, w: 34, h: 44 }, { x: 3720, y: 408, w: 45, h: 120 }),
   true,
@@ -218,6 +235,342 @@ assert.match(cssSource, /height:\s*100dvh/, "Mobilspillet skal kunne bruge hele 
 assert.match(cssSource, /\.touch-actions/, "Telefonstyringen skal have en ergonomisk handlingsgruppe");
 assert.match(cssSource, /max-width:\s*900px[^}]*orientation:\s*landscape/s, "Brede telefoner skal bruge landskabskontroller");
 
+const eventTarget = () => {
+  const handlers = new Map();
+  return {
+    addEventListener(type, cb) {
+      if (!handlers.has(type)) handlers.set(type, []);
+      handlers.get(type).push(cb);
+    },
+    emit(type, fields = {}) {
+      for (const cb of handlers.get(type) || []) cb({ preventDefault() {}, ...fields });
+    },
+  };
+};
+const touchButton = (control) => {
+  const active = new Set();
+  return {
+    ...eventTarget(),
+    dataset: { control },
+    classList: {
+      add: (value) => active.add(value),
+      remove: (value) => active.delete(value),
+      toggle: (value, force) => force ? active.add(value) : active.delete(value),
+      contains: (value) => active.has(value),
+    },
+  };
+};
+// Replay the normal exits from the first stage into World 2, using only input events.
+// Frames count from startNewGame, including the intro. Each pair is a jump
+// press frame and hold duration. Right stays held; sprint is never pressed.
+const firstLevelRoute = [
+  [118, 42], [274, 39], [326, 33], [368, 42], [459, 20],
+  [570, 25], [649, 25], [708, 20], [807, 28], [919, 24], [1103, 26],
+];
+
+const secondLevelRoute = [
+  [152, 27], [233, 41], [275, 21], [297, 30], [333, 30], [461, 35],
+  [627, 24], [663, 30], [801, 24], [847, 24], [1004, 26],
+];
+
+const thirdLevelRoute = [
+  [154, 29], [244, 41], [322, 43], [382, 33], [424, 43], [469, 32],
+  [575, 23], [610, 29], [691, 28], [743, 25], [852, 42], [904, 20],
+  [998, 33], [1091, 29], [1172, 37], [1251, 32],
+];
+
+const castleApproach = [
+  [99, 30], [179, 39], [225, 41], [289, 33], [345, 20], [385, 31],
+  [434, 43], [546, 42], [589, 23], [677, 29], [736, 30], [792, 24],
+  [1020, 23], [1116, 31],
+];
+
+const donutPlainsOpeningRoute = [
+  [106, 32], [182, 32], [312, 14], [454, 14], [620, 22], [924, 22],
+];
+
+// Unlike 2-1, this recorded route holds run from the start.
+const worldTwoSecondRoute = [
+  [122, 14], [182, 14], [234, 14], [372, 14], [404, 14], [486, 22], [670, 22],
+];
+
+// Take the upper ledges to clear the low ceiling and pipe before the later checkpoint.
+const worldTwoThirdRoute = [
+  [86, 22], [150, 22], [210, 22], [292, 14], [438, 45], [484, 14], [512, 32], [714, 22],
+];
+
+// Sprint and use the ledge above the first wide gap on the way to the second castle boss.
+const worldTwoCastleApproach = [
+  [92, 22], [160, 35], [210, 14], [260, 14], [348, 14], [426, 14], [544, 14], [576, 14], [790, 40],
+];
+
+function replayCampaignOpening(controlMode) {
+  const { InputManager } = game.testHooks;
+  const { FIXED_STEP } = game.constants;
+  const replayWindow = eventTarget();
+  const buttons = ["right", "jump", "run", "left"].map(touchButton);
+  const screens = new Map();
+  const storage = new Map();
+  const previous = { window: sandbox.window, document: sandbox.document, Math: sandbox.Math };
+  let seed = 1;
+  sandbox.Math = Object.create(Math);
+  // Enemy phases and other random effects must not make the replay flaky.
+  sandbox.Math.random = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  sandbox.window = {
+    ...replayWindow,
+    localStorage: { setItem: (key, value) => storage.set(key, value) },
+  };
+  sandbox.document = {
+    querySelectorAll: () => buttons,
+    getElementById(id) {
+      if (!screens.has(id)) screens.set(id, eventTarget());
+      return screens.get(id);
+    },
+  };
+  try {
+    const noop = () => {};
+    const input = new InputManager();
+    const activeGame = Object.assign(Object.create(Game.prototype), {
+      input,
+      camera: new Camera(),
+      audio: { ensureContext: noop, play: noop, startMusic: noop, stopMusic: noop },
+      ui: { hideAll: noop, updateHud: noop, showToast: noop, showOnly: noop },
+      progress: { unlocked: 0, completed: [], bestScores: {} },
+      shake: 0,
+      assetsReady: true,
+      selectedLevel: 0,
+      saveKey: "route-regression",
+    });
+    const setControl = (control, held) => {
+      const index = ["right", "jump", "run", "left"].indexOf(control);
+      if (controlMode === "touch") {
+        buttons[index].emit(held ? "pointerdown" : "pointerup", { pointerId: index + 1 });
+      } else {
+        replayWindow.emit(held ? "keydown" : "keyup", { code: ["ArrowRight", "Space", "ShiftLeft", "ArrowLeft"][index] });
+      }
+    };
+    function playRoute(jumpSchedule, levelId, {
+      reached = () => activeGame.state === "complete",
+      sprint = false,
+      expectedLives = 3,
+    } = {}) {
+      const presses = new Set(jumpSchedule.map(([start]) => start));
+      const releases = new Set(jumpSchedule.map(([start, duration]) => start + duration));
+      let heldRight = false;
+      assert.equal(activeGame.level.definition.id, levelId);
+      assert.equal(activeGame.state, "ready", "Ruten starter i den normale baneintro");
+      for (let frame = 0; frame < 1500 && !reached(); frame += 1) {
+        if (activeGame.state === "playing" && !heldRight) {
+          setControl("right", true);
+          if (sprint) setControl("run", true);
+          heldRight = true;
+        }
+        if (presses.has(frame)) setControl("jump", true);
+        if (releases.has(frame)) setControl("jump", false);
+        activeGame.update(FIXED_STEP);
+        input.endFrame();
+        if (activeGame.transitionKind === "death") {
+          assert.fail(`${controlMode}: ${levelId} mistede et liv ved x=${Math.round(activeGame.player.x)}, frame ${frame}`);
+        }
+      }
+      assert.ok(reached(), `${controlMode}: ${levelId} nåede ikke rutens slutpunkt`);
+      assert.equal(activeGame.lives, expectedLives, "Antallet af liv efter ruten skal stemme");
+    }
+
+    function assertNormalClear() {
+      assert.equal(activeGame.state, "complete");
+      assert.equal(activeGame.secretClear, false, "Ruten skal bruge den normale udgang");
+      assert.equal(screens.get("next-level-button").textContent, "Næste bane");
+    }
+
+    const routes = [firstLevelRoute, secondLevelRoute, thirdLevelRoute];
+    const completed = [];
+    activeGame.bindUI();
+    for (const [index, route] of routes.entries()) {
+      // Stabilize each level's random stream even if a prior route changes.
+      seed = 1;
+      const levelId = `1-${index + 1}`;
+      const before = { score: activeGame.score, coins: activeGame.totalCoins };
+      screens.get(index === 0 ? "start-button" : "next-level-button").emit("click");
+      if (index > 0) {
+        assert.equal(activeGame.score, before.score, `${levelId}: skiftet skal bevare score`);
+        assert.equal(activeGame.totalCoins, before.coins, `${levelId}: skiftet skal bevare mønter`);
+      }
+      playRoute(route, levelId);
+      assertNormalClear();
+      if (index > 0) {
+        const checkpoint = activeGame.level.checkpoints.find(mark => mark.active);
+        assert.ok(checkpoint, `Ruten i ${levelId} skal aktivere et checkpoint`);
+        assert.equal(activeGame.respawnPoint.x, checkpoint.x - 7);
+        assert.equal(activeGame.respawnPoint.y, checkpoint.y + checkpoint.h - game.constants.TILE);
+      }
+      completed.push(levelId);
+      const saved = JSON.parse(storage.get("route-regression"));
+      assert.deepEqual(saved.completed, completed);
+      assert.equal(saved.unlocked, index + 1, `1-${index + 2} skal låses op og gemmes`);
+    }
+
+    seed = 1;
+    screens.get("next-level-button").emit("click");
+    const boss = activeGame.level.enemies.find(enemy => enemy.isBoss);
+    assert.ok(boss && !boss.awake, "Slotsherren starter uden for synsfeltet");
+    playRoute(castleApproach, "1-4", { reached: () => boss.awake });
+    assert.ok(activeGame.level.checkpoints.some(mark => mark.active), "Ruten til slotsherren når et checkpoint");
+    assert.equal(activeGame.state, "playing", "At vække bossen afslutter ikke banen");
+    assert.equal(boss.hitsRemaining, 4);
+    assert.equal(activeGame.progress.unlocked, 3, "Verden 2 er endnu ikke låst op");
+
+    // Stop input as the arena scrolls into view: the actual update loop must
+    // show the first warning before emitting the ground volley.
+    input.releaseAll();
+    let warned = false;
+    for (let frame = 0; frame < 150 && activeGame.level.enemyShots.length === 0; frame += 1) {
+      activeGame.update(FIXED_STEP);
+      input.endFrame();
+      warned ||= boss.warning > 0;
+      assert.notEqual(activeGame.transitionKind, "death", "Der skal være plads til at se det første angreb");
+    }
+    assert.ok(warned, "Første skudsalve skal varsles");
+    assert.ok(activeGame.level.enemyShots.length > 0, "Første fase skal afgive en salve");
+    assert.ok(activeGame.level.enemyShots.every(shot => shot.wave && shot.vx < 0));
+    // After watching the warning, cross the spikes at the arena entrance.
+    // The approach above never sprints; this single crossing uses a run-up.
+    const ahead = activeGame.level.hazards.filter(hazard => hazard.x > activeGame.player.x);
+    assert.ok(ahead.length > 0, "Arenaen skal have pigge foran spilleren");
+    const farEdge = Math.max(...ahead.map(hazard => hazard.x + hazard.w));
+    assert.equal(activeGame.player.powered, false, "Ruten over piggene skal virke uden power-up");
+    setControl("right", true);
+    setControl("run", true);
+    let landed = false;
+    for (let frame = 0; frame < 110 && !landed; frame += 1) {
+      if (frame === 21) setControl("jump", true);
+      activeGame.update(FIXED_STEP);
+      input.endFrame();
+      assert.notEqual(activeGame.transitionKind, "death", `${controlMode}: Spiller skal lande på den anden side af piggene`);
+      landed = activeGame.player.x > farEdge && activeGame.player.grounded;
+    }
+    input.releaseAll();
+    assert.ok(landed, `${controlMode}: Spilleren nåede ikke over piggene`);
+    assert.equal(activeGame.lives, 3);
+    assert.equal(activeGame.state, "playing");
+    assert.equal(boss.hitsRemaining, 4, "Spilleren er landet før første træffer");
+
+    // Recorded inputs after landing, not direct position or damage changes.
+    // Leave room for the boss to approach, then use descending jumps and the
+    // bounce from each stomp to get through both phases.
+    const castleFight = [
+      [55, ["right"]], [17, ["right", "jump"]], [31, ["right"]],
+      [30, ["left"]], [7, ["left", "jump", "run"]], [2, ["right", "run"]],
+      [50, ["right"]], [89, ["left"]], [59, ["jump"]], [27, ["left", "run"]],
+      [183, ["right", "jump"]], [88, []],
+    ];
+    const hitCounts = [];
+    let lastHits = boss.hitsRemaining;
+    for (const [duration, held] of castleFight) {
+      if (activeGame.state === "complete") break;
+      for (const control of ["right", "left", "jump", "run"]) {
+        if (input[control] !== held.includes(control)) setControl(control, held.includes(control));
+      }
+      for (let frame = 0; frame < duration && activeGame.state !== "complete"; frame += 1) {
+        activeGame.update(FIXED_STEP);
+        input.endFrame();
+        assert.notEqual(activeGame.transitionKind, "death", `${controlMode}: Slotskampen må ikke koste et liv`);
+        if (boss.hitsRemaining !== lastHits) {
+          lastHits = boss.hitsRemaining;
+          hitCounts.push(lastHits);
+        }
+      }
+    }
+    assert.deepEqual(hitCounts, [3, 2, 1, 0], "Bossen skal igennem begge faser og alle fire træffere");
+    assert.equal(boss.active, false);
+    assertNormalClear();
+    assert.equal(activeGame.lives, 3);
+    const saved = JSON.parse(storage.get("route-regression"));
+    assert.deepEqual(saved.completed, ["1-1", "1-2", "1-3", "1-4"]);
+    assert.equal(saved.unlocked, 4, "Verden 2 er låst op og gemt");
+    seed = 1;
+    screens.get("next-level-button").emit("click");
+    playRoute(donutPlainsOpeningRoute, "2-1");
+    assertNormalClear();
+    const worldTwoSave = JSON.parse(storage.get("route-regression"));
+    assert.deepEqual(worldTwoSave.completed, [...saved.completed, "2-1"]);
+    assert.equal(worldTwoSave.unlocked, 5, "2-2 er låst op og gemt");
+    seed = 1;
+    screens.get("next-level-button").emit("click");
+    playRoute(worldTwoSecondRoute, "2-2", { sprint: true });
+    assertNormalClear();
+    const laterCheckpoint = activeGame.level.checkpoints.at(-1);
+    assert.ok(laterCheckpoint?.active, "Ruten i 2-2 skal aktivere banens sidste checkpoint");
+    assert.equal(activeGame.respawnPoint.x, laterCheckpoint.x - 7);
+    assert.equal(activeGame.respawnPoint.y, laterCheckpoint.y + laterCheckpoint.h - game.constants.TILE);
+    const secondWorldSave = JSON.parse(storage.get("route-regression"));
+    assert.deepEqual(secondWorldSave.completed, [...worldTwoSave.completed, "2-2"]);
+    assert.equal(secondWorldSave.unlocked, 6, "2-3 er låst op og gemt");
+    seed = 1;
+    screens.get("next-level-button").emit("click");
+    playRoute(worldTwoThirdRoute, "2-3", { sprint: true, expectedLives: 4 });
+    assertNormalClear();
+    const thirdStageCheckpoint = activeGame.level.checkpoints.at(-1);
+    assert.ok(thirdStageCheckpoint?.active, "Den øvre rute skal aktivere sidste checkpoint i 2-3");
+    assert.equal(activeGame.respawnPoint.x, thirdStageCheckpoint.x - 7);
+    assert.equal(activeGame.respawnPoint.y, thirdStageCheckpoint.y + thirdStageCheckpoint.h - game.constants.TILE);
+    const thirdStageSave = JSON.parse(storage.get("route-regression"));
+    assert.deepEqual(thirdStageSave.completed, [...secondWorldSave.completed, "2-3"]);
+    assert.equal(thirdStageSave.unlocked, 7, "2-4 er låst op og gemt");
+    seed = 1;
+    screens.get("next-level-button").emit("click");
+    const secondBoss = activeGame.level.enemies.find(enemy => enemy.isBoss);
+    assert.ok(secondBoss && !secondBoss.awake);
+    playRoute(worldTwoCastleApproach, "2-4", {
+      reached: () => secondBoss.awake,
+      sprint: true,
+      expectedLives: 4,
+    });
+    const castleCheckpoint = activeGame.level.checkpoints.at(-1);
+    assert.ok(castleCheckpoint?.active, "Ruten skal aktivere sidste checkpoint i 2-4");
+    assert.equal(activeGame.respawnPoint.x, castleCheckpoint.x - 7);
+    assert.equal(activeGame.respawnPoint.y, castleCheckpoint.y + castleCheckpoint.h - game.constants.TILE);
+    assert.equal(secondBoss.hitsRemaining, 4);
+    assert.equal(activeGame.progress.unlocked, 7, "Verden 3 må ikke åbne, når bossen vågner");
+
+    input.releaseAll();
+    let secondBossWarned = false;
+    for (let frame = 0; frame < 150 && activeGame.level.enemyShots.length === 0; frame += 1) {
+      activeGame.update(FIXED_STEP);
+      input.endFrame();
+      secondBossWarned ||= secondBoss.warning > 0;
+      assert.notEqual(activeGame.transitionKind, "death", "Spilleren skal kunne se første angreb i 2-4");
+    }
+    assert.ok(secondBossWarned, "Første salve i 2-4 skal varsles");
+    const openingShots = activeGame.level.enemyShots;
+    assert.ok(openingShots.length > 0, "Første fase skal afgive en salve");
+    assert.ok(openingShots.every(shot => !shot.wave && shot.vx < 0));
+    assert.ok(openingShots.some(shot => shot.vy < 0), "Det første angreb er en luftsalve");
+    // From the ledge, wait for the next wind-up and alternating ground attack.
+    let groundAttackWarned = false;
+    for (let frame = 0; frame < 190 && !activeGame.level.enemyShots.some(shot => shot.wave); frame += 1) {
+      activeGame.update(FIXED_STEP);
+      input.endFrame();
+      groundAttackWarned ||= secondBoss.warning > 0;
+      assert.notEqual(activeGame.transitionKind, "death", "Afsatsen skal give plads til at se jordangrebet");
+    }
+    assert.ok(groundAttackWarned, "Jordangrebet skal også varsles");
+    assert.ok(activeGame.level.enemyShots.some(shot => shot.wave && shot.vx < 0 && shot.vy === 0));
+    assert.equal(activeGame.lives, 4);
+  } finally {
+    sandbox.window = previous.window;
+    sandbox.document = previous.document;
+    if (previous.Math === undefined) delete sandbox.Math;
+    else sandbox.Math = previous.Math;
+  }
+}
+
+replayCampaignOpening("keyboard");
+replayCampaignOpening("touch");
+
 const restartGame = Object.create(Game.prototype);
 restartGame.levelIndex = 1;
 restartGame.lives = 2;
@@ -243,6 +596,25 @@ assert.equal(restartGame.totalCoins, 24, "Genstart skal fjerne farmede mønter")
 assert.equal(restartGame.score, 3600, "Genstart skal fjerne farmet score");
 assert.equal(restartGame.loadedLevel, 1, "Genstart skal indlæse den aktuelle bane");
 assert.equal(restartGame.introStarted, true, "Genstart skal vise baneintroen");
+
+const bonusGame = Object.create(Game.prototype);
+bonusGame.camera = new Camera();
+bonusGame.showToast = () => {};
+bonusGame.level = new Level(game.LEVEL_DEFINITIONS[0], bonusGame);
+bonusGame.respawnPoint = { ...bonusGame.level.spawn };
+bonusGame.player = new Player(bonusGame.respawnPoint.x, bonusGame.respawnPoint.y);
+bonusGame.player.grantFire();
+bonusGame.player.grantStar();
+bonusGame.enterSubarea(bonusGame.level.pipes[0]);
+assert.equal(bonusGame.level.definition.isSubarea, true);
+assert.equal(bonusGame.player.fire, true, "Ildkraft skal følge med ind i bonusrummet");
+bonusGame.player.grantCape();
+bonusGame.player.starTimer = 0;
+bonusGame.exitSubarea();
+assert.equal(bonusGame.level.definition.id, "1-1");
+assert.equal(bonusGame.player.cape, true, "En kappe samlet i bonusrummet skal følge med ud");
+assert.equal(bonusGame.player.fire, false, "Kappen skal erstatte ildkraften");
+assert.equal(bonusGame.player.starTimer, 0, "Brugt stjernetid må ikke gendannes ved udgangen");
 
 const campaignGame = Object.create(Game.prototype);
 campaignGame.levelIndex = 0;

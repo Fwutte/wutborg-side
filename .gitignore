@@ -3,3 +3,15 @@ node_modules/
 /_*.cjs
 /_*.js
 /_*.txt
+.env
+.env.*
+!.env.example
+.dev.vars*
+*.key
+*.pem
+Boligenergi-noegle.txt
+owner.json
+__pycache__/
+/oenskelandet-private/
+/private-source/
+/scratch/

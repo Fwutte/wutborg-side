@@ -1,13 +1,11 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { createRequire } from 'node:module';
-const require=createRequire('C:/Users/lotte/AppData/Local/npm-cache/_npx/32026684e21afda6/node_modules/wrangler/package.json');
+import { tooling as require, cloudflareToken } from './runtime.mjs';
 export async function migrateOnlineModel(output,{apply=false}={}){
   const bundle=path.join(output,'migration-model.cjs');
   await require('esbuild').build({entryPoints:[path.join(output,'runtime-lib/model.mjs')],outfile:bundle,bundle:true,platform:'node',format:'cjs'});
   const {upgradeModel,publicContent,dom}=require(bundle);
-  const credentials=await fs.readFile('C:/Users/lotte/AppData/Roaming/xdg.config/.wrangler/config/default.toml','utf8');
-  const token=credentials.match(/^oauth_token\s*=\s*"([^"\r\n]+)"/m)?.[1];if(!token)throw new Error('Existing authorization is unavailable');
+  const token = await cloudflareToken();
   async function query(body){const response=await fetch('https://api.cloudflare.com/client/v4/accounts/98a6d302d1e0fdbc93ac71aeb0d6606c/d1/database/24fdff5f-cf6a-4cfb-a5c3-534cbde42592/query',{method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(30000)});const data=await response.json();if(!response.ok||!data.success||data.result.some(result=>!result.success))throw new Error('Online model migration failed');return data.result;}
   for(let attempt=0;attempt<3;attempt++){
     const row=(await query({sql:'SELECT revision,state_json,public_json FROM oenskelandet_cms_state WHERE id=1'}))[0].results[0];

@@ -1,7 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { createRequire } from 'node:module';
-const require = createRequire('C:/Users/lotte/AppData/Local/npm-cache/_npx/32026684e21afda6/node_modules/wrangler/package.json');
+import { tooling as require } from './runtime.mjs';
 export async function fixture(output, seed, outbound) {
   const entry = path.join(output, 'upgrade-fixture.mjs');
   await fs.writeFile(entry, "import assets from './runtime-lib/assets.mjs';import {createHandler} from './runtime-lib/handler.mjs';import {cms} from './runtime-lib/cms.mjs';const handler=createHandler(assets,{cms});export default {fetch(request,env){return handler({request,env});}};");
