@@ -560,6 +560,40 @@ function replayCampaignOpening(controlMode) {
     assert.ok(groundAttackWarned, "Jordangrebet skal også varsles");
     assert.ok(activeGame.level.enemyShots.some(shot => shot.wave && shot.vx < 0 && shot.vy === 0));
     assert.equal(activeGame.lives, 4);
+
+    // Leave the ledge, cross the spikes, and use the bounce after each stomp.
+    const secondCastleFight = [
+      [19, ["right"]], [19, ["right", "jump"]], [19, ["right", "run"]],
+      [19, ["left", "run"]], [19, ["jump"]], [19, []],
+      [76, ["right", "run"]], [19, ["right", "jump", "run"]], [114, []],
+    ];
+    const secondBossHits = [];
+    let lastSecondBossHits = secondBoss.hitsRemaining;
+    for (const [duration, held] of secondCastleFight) {
+      if (activeGame.state === "complete") break;
+      for (const control of ["right", "left", "jump", "run"]) {
+        if (input[control] !== held.includes(control)) setControl(control, held.includes(control));
+      }
+      for (let frame = 0; frame < duration && activeGame.state !== "complete"; frame += 1) {
+        activeGame.update(FIXED_STEP);
+        input.endFrame();
+        assert.notEqual(activeGame.transitionKind, "death", `${controlMode}: Slotskampen i 2-4 må ikke koste et liv`);
+        if (secondBoss.hitsRemaining !== lastSecondBossHits) {
+          lastSecondBossHits = secondBoss.hitsRemaining;
+          secondBossHits.push(lastSecondBossHits);
+        }
+      }
+    }
+    assert.deepEqual(secondBossHits, [3, 2, 1, 0], "Bossen i 2-4 skal igennem begge faser");
+    assert.equal(secondBoss.active, false);
+    assertNormalClear();
+    assert.equal(activeGame.lives, 4);
+    const secondCastleSave = JSON.parse(storage.get("route-regression"));
+    assert.deepEqual(secondCastleSave.completed, [...thirdStageSave.completed, "2-4"]);
+    assert.equal(secondCastleSave.unlocked, 8, "Verden 3 skal låses op og gemmes");
+    screens.get("next-level-button").emit("click");
+    assert.equal(activeGame.level.definition.id, "3-1");
+    assert.equal(activeGame.state, "ready");
   } finally {
     sandbox.window = previous.window;
     sandbox.document = previous.document;
