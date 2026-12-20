@@ -1,3 +1,4 @@
+import { archiveInfo, archiveQuote } from "./_archive.js";
 import { sendMail } from "./_mail.js";
 
 const origin = "https://wutborg.dk";
@@ -62,7 +63,7 @@ async function handle({request, env}) {
   try { data=JSON.parse(body); } catch { return reply({},400); }
   if (!db) return reply({},503);
 
-  // Old links remain readable until their original expiry. Never write another customer record.
+  // Only an individual encrypted packet can be retrieved. No public index.
   if (data?.mode==="read") {
     if (typeof data.id!=="string" || !/^[0-9a-f-]{36}$/.test(data.id)) return reply({},400);
     const row=await db.prepare("SELECT payload FROM be_quote_messages WHERE id=? AND expires>?")
@@ -70,8 +71,8 @@ async function handle({request, env}) {
     return row ? reply(JSON.parse(row.payload)) : reply({},404);
   }
 
-  const {admin,to}=JSON.parse(env.BOLIGENERGI_QUOTE || "{}");
-  const ready=Boolean(admin && env.BOLIGENERGI_MAIL_TOKEN && env.ASSETS &&
+  const {admin,to,pub}=JSON.parse(env.BOLIGENERGI_QUOTE || "{}");
+  const ready=Boolean(admin && pub && env.BOLIGENERGI_MAIL_TOKEN && env.ASSETS &&
     typeof to==="string" && to.toLowerCase()==="frederik.wutborg@live.dk");
   if (data?.mode==="status") return reply({ready});
   if (data?.mode!==undefined) return reply({},403);
@@ -79,7 +80,8 @@ async function handle({request, env}) {
   const details=parse(data);
   if (!details) return reply({},400);
   if (!await reserve(db,admin,request.headers.get("CF-Connecting-IP") || "unknown",now)) return reply({},429);
-  if (!await sendMail(env,to,details)) return reply({},502);
+  const {id, message, expires}=await archiveQuote(db,pub,details,now);
+  if (!await sendMail(env,to,message,archiveInfo(id,expires))) return reply({},502);
   return reply(details.quote);
 }
 

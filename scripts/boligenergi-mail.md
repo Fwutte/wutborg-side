@@ -15,4 +15,4 @@ Denne version skifter begge formularer til Cloudflare Email Sending. Mailen send
 
 Cloudflare behandler forespørgslen og kan stå for kø, genforsøg og leveringslog. Microsoft modtager mailen i administratorens postkasse. En accepteret eller kølagt mail giver en pris på skærmen. Levering til indbakken er ikke garanteret.
 
-Der oprettes ingen nye rækker med kundeoplysninger. D1 gemmer en pseudonymiseret tæller mod misbrug i timinutters intervaller. Tidligere krypterede kopier kan åbnes fra deres gamle maillinks med den eksisterende nøglefil, indtil de udløber. Udløbne kopier ryddes ved næste gyldige forespørgsel. Opbevaring hos tidligere leverandører og i indbakken påvirkes ikke af kodeændringen.
+En [krypteret kopi](boligenergi-opslag.md) gemmes før afsendelse og bevares ved mailfejl. D1 gemmer også en pseudonymiseret tæller mod misbrug i timinutters intervaller. Kopierne udløber efter 30 dage og ryddes ved næste gyldige forespørgsel. Opbevaring hos tidligere leverandører og i indbakken påvirkes ikke af kodeændringen.

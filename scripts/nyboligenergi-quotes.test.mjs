@@ -83,7 +83,16 @@ assert.equal(msg.from.address,"pris@wutborg.dk");
 assert.equal(msg.attachments[0].content,logo.toString("base64"));
 assert.equal(msg.attachments[0].content_id,"boligenergi");
 assert.match(msg.html,/src="cid:boligenergi"/);
-assert.doesNotMatch(msg.html,/https?:/);
+assert.doesNotMatch(msg.html,/<img [^>]*src="https?:/);
+const findArchive=()=>db.prepare(readFileSync(new URL("./boligenergi-find.sql",import.meta.url),"utf8")).all();
+assert.equal(findArchive().length,1);
+const [saved]=findArchive();
+assert.ok(msg.html.includes(saved.privat_link));
+assert.ok(msg.text.includes(saved.privat_link));
+assert.ok(msg.subject.endsWith(saved.reference));
+const record=await submit({mode:"read",id:saved.privat_link.split("#")[1]});
+assert.ok(record.body && record.iv && record.ephemeral);
+assert.ok(!JSON.stringify(record).includes(lead.email));
 for (const value of [lead.fullName,lead.email,"+4500000000","100,25 m²","150 mm","Indfarvet glatpuds",
     "890,00 kr.","89.222,50 kr.","22.305,63 kr.","111.528,13 kr."]) {
   assert.ok(msg.text.includes(value) && msg.html.includes(value),value);
@@ -103,10 +112,12 @@ for(const failure of [{permanent_bounces:[to]},{suppressed_recipients:[to]}, {},
   db.exec("DELETE FROM be_quote_limits");
   result=failure;
   const count=mail.length;
+  const archived=findArchive().length;
   await submit(lead,{},failure==="timeout"?503:502);
   assert.equal(mail.length,count+1);
+  assert.equal(findArchive().length,archived+1);
 }
-assert.equal(db.prepare("SELECT COUNT(*) AS n FROM be_quote_messages").get().n,0);
+assert.equal(db.prepare("SELECT COUNT(*) AS n FROM be_quote_messages").get().n,mail.length);
 const counter=JSON.stringify(db.prepare("SELECT * FROM be_quote_limits").all());
 for(const v of [lead.email,lead.phone,lead.fullName,lead.area,"192.0.2.1"]) assert.ok(!counter.includes(v));
 const oldId=crypto.randomUUID();
@@ -117,10 +128,10 @@ db.exec("UPDATE be_quote_messages SET expires=0");
 await submit({mode:"read",id:oldId},{},404);
 result={delivered:[to]};
 await submit(lead);
-assert.equal(db.prepare("SELECT COUNT(*) AS n FROM be_quote_messages").get().n,0);
+assert.equal(db.prepare("SELECT COUNT(*) AS n FROM be_quote_messages").get().n,1);
 for(const page of ["boligenergi.dk/prisberegner","nyboligenergi.dk/prisberegner","nyboligenergi/forespoergsel"]) {
   const html=readFileSync(new URL("../"+page+"/index.html",import.meta.url),"utf8");
   assert.doesNotMatch(html,/web3forms|notification\.js/i);
   assert.match(html,/connect-src 'self';/);
 }
-console.log("Passed: direct Cloudflare email, VAT, no customer database writes, legacy reads, expiry, failure handling and rate limits.");
+console.log("Passed: direct Cloudflare email, VAT, encrypted copies even on failure, legacy reads, expiry, failure handling and rate limits.");
