@@ -65,7 +65,7 @@
       if (!response.ok) throw new Error();
       const request = await response.json();
       const quote = request.notification ? request.quote : request;
-      if (!Number.isFinite(quote.total) || quote.total <= 0) throw new Error();
+      if (!Number.isFinite(quote.gross) || quote.gross <= 0) throw new Error();
       // The same Wutborg endpoint supports server delivery and browser delivery.
       if (request.notification) {
         const { accessKey, id, text } = request.notification;
@@ -78,7 +78,7 @@
         if (result.delivery !== "accepted") throw new Error();
       }
       status.textContent = "";
-      amount.textContent = quote.total.toLocaleString("da-DK", { maximumFractionDigits: 2 }) + " kr.";
+      amount.textContent = quote.gross.toLocaleString("da-DK", { maximumFractionDigits: 2 }) + " kr.";
       output.classList.add("has-value");
       output.hidden = false;
       output.focus({ preventScroll: true });
