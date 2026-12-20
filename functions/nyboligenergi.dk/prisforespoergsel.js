@@ -1,3 +1,4 @@
+import { sendMail } from "./_mail.js";
 import { archiveInfo, archiveQuote, seal } from "./_archive.js";
 // Public calculator. Only the owner has the private key for reading a request.
 const origin = "https://wutborg.dk";
@@ -138,6 +139,21 @@ async function handle({request, env}) {
   if (!env.BOLIGENERGI_QUOTE || !db) return reply({},503);
   const {pub, admin} = JSON.parse(env.BOLIGENERGI_QUOTE);
   if (!pub || !admin) return reply({},503);
+
+  // Single-use D1 permission, synthetic details and fixed destination only.
+  if (data?.mode==="verifyCloudflare" && typeof data.permit==="string" && /^[a-f0-9]{64}$/.test(data.permit)) {
+    const hash=await crypto.subtle.digest("SHA-256",encoder.encode(data.permit));
+    const fingerprint=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,"0")).join("");
+    const used=await db.prepare("DELETE FROM be_quote_limits WHERE bucket=? AND expires>?")
+      .bind("cf-verify:"+fingerprint,now).run();
+    if (used.meta.changes!==1) return reply({},403);
+    const {to}=JSON.parse(env.BOLIGENERGI_QUOTE);
+    if (!env.BOLIGENERGI_MAIL_TOKEN || to?.toLowerCase()!=="frederik.wutborg@live.dk") return reply({reason:"configuration"},503);
+    const details=parse({fullName:"TEST – Ingen opfølgning",phone:"00000000",email:"test@example.com",area:"150",mm:"100",finish:"glat"});
+    const {id,message,expires}=await archiveQuote(db,pub,details,now,crypto.randomUUID(),true);
+    try { return reply(await sendMail(env,to,message,archiveInfo(id,expires)) || {reason:"logo"}); }
+    catch { return reply({reason:"transport"}); }
+  }
 
   if (data?.mode==="read" || data?.mode==="confirm") {
     if (!/^[0-9a-f-]{36}$/.test(data.id)) return reply({},400);
