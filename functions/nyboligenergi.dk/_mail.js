@@ -51,18 +51,25 @@ export function buildMail(to, details, logo, archive) {
 }
 
 export async function sendMail(env, to, details, archive) {
+  let reason='assets';
+  try {
   const image = await env.ASSETS.fetch(logoPath);
   if (!image.ok || !image.headers.get("content-type")?.startsWith("image/png")) return false;
   const logo = await image.arrayBuffer();
   if (!logo.byteLength || logo.byteLength > 32768) return false;
+  reason='layout';
+  const body=JSON.stringify(buildMail(to, details, logo, archive));
+  reason='connection';
   const response = await fetch(endpoint, {
-    method:"POST", redirect:"error", signal:AbortSignal.timeout(45000),
+    method:"POST", redirect:"manual", signal:AbortSignal.timeout(45000),
     headers:{"Content-Type":"application/json", Authorization:"Bearer " + env.BOLIGENERGI_MAIL_TOKEN},
-    body:JSON.stringify(buildMail(to, details, logo, archive))
+    body
   });
+  reason='response';
   const data = await response.json().catch(()=>({}));
   const includes = list => Array.isArray(list) && list.some(address => typeof address==="string" && address.toLowerCase()===to.toLowerCase());
   return {status:response.status, success:data.success===true, codes:(data.errors||[]).map(e=>Number(e.code)),
     delivered:includes(data.result?.delivered), queued:includes(data.result?.queued),
     rejected:includes(data.result?.permanent_bounces) || includes(data.result?.suppressed_recipients)};
+  } catch { return {reason}; }
 }
