@@ -11,13 +11,22 @@ export async function seal(pub, message, id) {
   return JSON.stringify({ephemeral:encode(await crypto.subtle.exportKey("raw",pair.publicKey)), iv:encode(iv), body:encode(body)});
 }
 
+// Use the UTC anniversary. A leap-day request expires on the last day of February.
+export function quoteExpiry(received) {
+  const end = new Date(received * 1000);
+  const month = end.getUTCMonth();
+  end.setUTCFullYear(end.getUTCFullYear() + 1);
+  if (end.getUTCMonth() !== month) end.setUTCDate(0);
+  return end.getTime() / 1000;
+}
+
 // The private key stays with the owner. Never commit a plaintext lead to storage.
 export async function archiveQuote(db, pub, details, now, id = crypto.randomUUID(), activation = false) {
   const message = {...details, created:new Date(now*1000).toISOString()};
   const encrypted = JSON.parse(await seal(pub, message, id));
   // The D1 console can sort by time even when the retention period changes.
   const payload = JSON.stringify({...encrypted, received:now, activation});
-  const expires = now + 30*86400;
+  const expires = activation ? now + 30*86400 : quoteExpiry(now);
   const result = await db.prepare("INSERT INTO be_quote_messages (id,payload,expires) VALUES (?,?,?)")
     .bind(id,payload,expires).run();
   if (result.meta.changes !== 1) throw new Error("Cannot save price request");

@@ -4,6 +4,8 @@ import { DatabaseSync } from "node:sqlite";
 import { generateKeyPairSync } from "node:crypto";
 import { onRequest } from "../functions/nyboligenergi.dk/prisforespoergsel.js";
 
+import { archiveQuote, quoteExpiry } from "../functions/nyboligenergi.dk/_archive.js";
+
 const origin="https://wutborg.dk";
 const keys=generateKeyPairSync("ec",{namedCurve:"prime256v1"});
 const pub=keys.publicKey.export({format:"jwk"});
@@ -22,6 +24,27 @@ const DB={
   batch:queries=>queries.map(q=>q.run())
 };
 const findArchive=()=>db.prepare(readFileSync(new URL("./boligenergi-find.sql",import.meta.url),"utf8")).all();
+for(const [start,expiry] of [
+  ["2026-12-20","2027-12-20"], ["2027-03-01","2028-03-01"],
+  ["2028-02-29","2029-02-28"], ["2028-02-28","2029-02-28"]
+]) {
+  const stamp=day=>Date.parse(day+"T14:15:16Z")/1000;
+  assert.equal(quoteExpiry(stamp(start)),stamp(expiry));
+}
+const received=Math.floor(Date.now()/1000);
+const previousId=crypto.randomUUID();
+const originalExpiry=received+30*86400;
+db.prepare("INSERT INTO be_quote_messages VALUES (?,?,?)").run(previousId,"{}",originalExpiry);
+const sample=await archiveQuote(DB,pub,{fullName:"Fiktiv test"},received);
+const getExpiry=id=>db.prepare("SELECT expires FROM be_quote_messages WHERE id=?").get(id).expires;
+assert.equal(getExpiry(sample.id),quoteExpiry(received));
+assert.equal(getExpiry(previousId),originalExpiry);
+db.exec("DELETE FROM be_quote_messages");
+for (const path of ["boligenergi.dk/prisberegner","nyboligenergi.dk/prisberegner",
+  "boligenergi.dk/cookies-og-persondatapolitik","nyboligenergi.dk/privatliv"]) {
+  const html=readFileSync(new URL("../"+path+"/index.html",import.meta.url),"utf8");
+  assert.match(html,/12 måneder/);
+}
 const admin=crypto.randomUUID();
 const env={DB,BOLIGENERGI_QUOTE:JSON.stringify({to:"admin@example.com",admin,pub})};
 const mail=[];
