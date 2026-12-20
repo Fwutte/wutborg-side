@@ -103,7 +103,7 @@ def save(slug,body):
     folder=(root/'nyboligenergi.dk'/slug) if slug else out
     folder.mkdir(parents=True,exist_ok=True)
     name=pages[slug][1]+' · Boligenergi' if slug else 'Boligenergi · Isolering og energirenovering i hele Danmark'
-    mail_script = '<script src="/nyboligenergi/notification.js?v=2" defer></script>' if slug=='prisberegner' else ''
+    mail_script = '<script src="/nyboligenergi/notification.js?v=3" defer></script>' if slug=='prisberegner' else ''
     connect = "'self' https://api.web3forms.com/submit" if slug=='prisberegner' else "'none'"
     doc=f'''<!doctype html>
 <html lang="da">

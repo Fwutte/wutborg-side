@@ -12,7 +12,7 @@ export async function checkPackage(repo, output) {
     'public/boligenergi/index.html', 'public/nyboligenergi/index.html',
     'public/nyboligenergi.dk/prisberegner/index.html',
     'public/nyboligenergi/forespoergsel/index.html', 'public/nyboligenergi/notification.js',
-    'functions/nyboligenergi.dk/prisforespoergsel.js', 'functions/oenskelandet/index.js',
+    'functions/nyboligenergi.dk/_archive.js', 'functions/nyboligenergi.dk/prisforespoergsel.js', 'functions/oenskelandet/index.js',
     'functions/oenskelandet/[[path]].js', 'runtime-lib/cms.mjs',
   ];
   for (const file of required) {

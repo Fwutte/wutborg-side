@@ -5,7 +5,7 @@ async function sendQuoteNotification(accessKey, messageId, message, test=false) 
   if (!/^[\w-]{16,160}$/.test(accessKey) || !/^[0-9a-f-]{36}$/.test(messageId)) {
     return {delivery:"check-key"};
   }
-  const subject = test ? "Test af prisberegner – Boligenergi" : "Ny prisforespørgsel – Boligenergi";
+  const subject = test ? "Test af prisberegner – Boligenergi" : "Boligenergi · Prisforespørgsel · BE-"+messageId.slice(0,8).toUpperCase();
   if (typeof message!=="string" || !message.endsWith("https://wutborg.dk/nyboligenergi.dk/forespoergsel/#"+messageId)) {
     return {delivery:"failed"};
   }

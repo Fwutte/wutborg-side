@@ -21,6 +21,7 @@ const DB={
   },
   batch:queries=>queries.map(q=>q.run())
 };
+const findArchive=()=>db.prepare(readFileSync(new URL("./boligenergi-find.sql",import.meta.url),"utf8")).all();
 const admin=crypto.randomUUID();
 const env={DB,BOLIGENERGI_QUOTE:JSON.stringify({to:"admin@example.com",admin,pub})};
 const mail=[];
@@ -97,6 +98,8 @@ await submit({...lead,website:"bot"},{},400);
 await submit({...lead,fullName:"Navn\u2028Ugyldig linje"},{},400);
 await submit({...lead,fullName:"Navn\nUgyldig linje"},{},400);
 assert.equal(mail.length,2);
+assert.deepEqual(findArchive(),[]); // no activation tests in the lookup
+
 const quote=await submit({...lead,supportsMail:true});
 assert.deepEqual(quote,{area:100.25,rate:890,total:89222.5,gross:111528.13});
 const leadId=readId();
@@ -115,15 +118,25 @@ function checkMessage(text,id) {
 }
 const notice=JSON.parse(mail.at(-1).options.body);
 checkMessage(notice.message,leadId);
+const [saved]=findArchive();
+assert.ok(notice.subject.endsWith(saved.reference));
+assert.ok(notice.message.includes(saved.reference));
+assert.equal(saved.privat_link,origin+"/nyboligenergi.dk/forespoergsel/#"+leadId);
+assert.ok(!JSON.stringify(saved).includes(lead.email));
+assert.ok(!JSON.stringify(saved).includes(lead.fullName));
 for (const value of [lead.fullName,lead.email,"4500000000",lead.area,"192.0.2.1",admin,owner.d]) {
   assert.ok(!JSON.stringify([notice.subject,sealed]).includes(value));
 }
 accepted=false;
 await submit(lead,{},502);
+const failedId=readId();
+assert.equal(findArchive().length,2);
+assert.equal((await decrypt(await submit({mode:"read",id:failedId}),failedId)).phone,"+4500000000");
 for(let n=0;n<3;n++) await submit(lead,{},502);
 await submit(lead,{},429);
 db.exec("UPDATE be_quote_messages SET expires=0");
 await submit({mode:"read",id:leadId},{},404);
+assert.deepEqual(findArchive(),[]);
 db.exec("DELETE FROM be_quote_web3forms;DELETE FROM be_quote_limits");
 for(const failure of [504,524,"TimeoutError","AbortError"]) {
   globalThis.fetch=async ()=>{

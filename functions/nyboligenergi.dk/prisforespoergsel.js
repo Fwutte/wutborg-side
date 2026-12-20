@@ -1,7 +1,7 @@
+import { archiveInfo, archiveQuote, seal } from "./_archive.js";
 // Public calculator. Only the owner has the private key for reading a request.
 const origin = "https://wutborg.dk";
 const formUrl = origin + "/nyboligenergi.dk/prisberegner/";
-const inbox = origin + "/nyboligenergi.dk/forespoergsel/";
 const rates = new Map([["50", 700], ["100", 800], ["150", 890], ["200", 970]]);
 const finishes = new Map([["silikone", "1,5 mm. indfarvet silikone slutpuds"], ["glat", "Indfarvet glatpuds"]]);
 const encoder = new TextEncoder();
@@ -37,16 +37,6 @@ async function sign(secret, value) {
   return encode(await crypto.subtle.sign("HMAC",key,encoder.encode(value)));
 }
 
-async function seal(pub, message, id) {
-  const algo = { name:"ECDH", namedCurve:"P-256" };
-  const recipient = await crypto.subtle.importKey("jwk",pub,algo,false,[]);
-  const pair = await crypto.subtle.generateKey(algo,true,["deriveKey"]);
-  const key = await crypto.subtle.deriveKey({name:"ECDH",public:recipient},pair.privateKey,{name:"AES-GCM",length:256},false,["encrypt"]);
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const body = await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:encoder.encode(id)}, key, encoder.encode(JSON.stringify(message)));
-  return JSON.stringify({ephemeral:encode(await crypto.subtle.exportKey("raw",pair.publicKey)), iv:encode(iv), body:encode(body)});
-}
-
 async function reserve(db, secret, ip, now) {
   // Fixed ten-minute windows. No IP, email or telephone number in the database.
   const window = Math.floor(now/600);
@@ -75,42 +65,45 @@ async function providerKey(admin, testId, input, decrypt=false) {
 
 // Use the same validated values and VAT rounding as the encrypted copy and calculator.
 // Never serialize the raw request, private setup receipt or mail credentials into the text.
-function mailText({fullName, email, phone, created, mm, finish, quote}, id, test) {
+function mailText({fullName, email, phone, created, mm, finish, quote}, id, test, expires) {
+  const {reference,expiry,url}=archiveInfo(id,expires);
   const sent=new Date(created).toLocaleString("da-DK",{
-    timeZone:"Europe/Copenhagen",dateStyle:"short",timeStyle:"short"
+    timeZone:"Europe/Copenhagen",dateStyle:"long",timeStyle:"short"
   });
   const currency=new Intl.NumberFormat("da-DK",{minimumFractionDigits:2,maximumFractionDigits:2});
   const amount=value=>currency.format(value)+" kr.";
   const area=quote.area.toLocaleString("da-DK",{maximumFractionDigits:2});
   const vat=(Math.round(quote.gross*100)-Math.round(quote.total*100))/100;
   return [
-    test ? "TEST · Fiktiv prisforespørgsel" : "Prisforespørgsel om facadeisolering",
+    test ? "TEST · Fiktiv prisforespørgsel" : "BOLIGENERGI   /   "+reference,
     "Modtaget "+sent+" dansk tid",
     "",
-    "KONTAKTOPLYSNINGER",
-    "Navn · "+fullName,
-    "Telefon · "+phone,
-    "E-mail · "+email,
+    fullName,
+    "Telefon    "+phone,
+    "E-mail    "+email,
     "",
     "FACADEISOLERING",
-    "Areal · "+area+" m²",
-    "Isoleringstykkelse · "+mm+" mm",
-    "Slutpuds · "+finish,
+    "────────────────────────",
+    area+" m²   ·   "+mm+" mm isolering",
+    finish,
     "",
-    "VEJLEDENDE PRISOVERSLAG",
-    "Pris pr. m² ekskl. moms · "+amount(quote.rate),
-    "I alt ekskl. moms · "+amount(quote.total),
-    "Moms (25 %) · "+amount(vat),
-    "I alt inkl. moms · "+amount(quote.gross),
+    "VEJLEDENDE PRIS",
+    "────────────────────────",
+    "Pr. m² ekskl. moms    "+amount(quote.rate),
+    "Ekskl. moms    "+amount(quote.total),
+    "Moms (25 %)    "+amount(vat),
     "",
+    "I alt inkl. moms    "+amount(quote.gross),
+    "",
+    "────────────────────────",
     test ? "Åbn linket med din nøglefil for at aktivere prisberegneren." :
-      "Åbn den krypterede kopi på Wutborg med din nøglefil inden 30 dage.",
-    inbox+"#"+id
+      "Åbn den krypterede kopi med din nøglefil inden "+expiry+" dansk tid.",
+    url
   ].join("\n");
 }
 
-async function notify(accessKey, message, test, db) {
-  const subject = test ? "Test af prisberegner – Boligenergi" : "Ny prisforespørgsel – Boligenergi";
+async function notify(accessKey, message, test, db, id) {
+  const subject = test ? "Test af prisberegner – Boligenergi" : "Boligenergi · Prisforespørgsel · BE-"+id.slice(0,8).toUpperCase();
   const response = await fetch("https://api.web3forms.com/submit", {
     method:"POST", redirect:"manual", signal:AbortSignal.timeout(55000),
     headers:{"Content-Type":"application/json","Accept":"application/json","Origin":origin,"Referer":formUrl},
@@ -192,18 +185,17 @@ async function handle({request, env}) {
   const accessKey=browser ? config.slice(8) : config;
   if (browser && !test && data.supportsMail!==true) return reply({},409);
   const id=crypto.randomUUID();
-  const message={...details,created:new Date().toISOString()};
-  const text=mailText(message,id,test);
-  if (test) message.receipt=await sign(admin,"web3forms:test:"+id);
-  const payload=await seal(pub,message,id);
-  await db.prepare("INSERT INTO be_quote_messages (id,payload,expires) VALUES (?,?,?)").bind(id,payload,now+30*86400).run();
+  if (test) details.receipt=await sign(admin,"web3forms:test:"+id);
+  const {message,expires}=await archiveQuote(db,pub,details,now,id,test);
+  const text=mailText(message,id,test,expires);
   let delivery;
   if (browser && !test) return reply({quote:details.quote,notification:{id,accessKey,text}});
-  try { delivery=browser ? "browser" : await notify(accessKey,text,test,db); } catch (error) {
+  try { delivery=browser ? "browser" : await notify(accessKey,text,test,db,id); } catch (error) {
     delivery=["TimeoutError","AbortError"].includes(error.name) ? "timeout" : "unconfirmed";
   }
   if (delivery!=="accepted" && delivery!=="browser") {
-    if (test || !["timeout","unconfirmed"].includes(delivery)) {
+    // Keep submitted requests available even if mail fails. Only discard failed activation tests.
+    if (test) {
       await db.prepare("DELETE FROM be_quote_messages WHERE id=?").bind(id).run();
     }
     if (!test) return reply({},delivery==="limited" ? 503 : 502);
