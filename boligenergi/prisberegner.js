@@ -8,6 +8,7 @@
   const status = form.querySelector(".quote-status");
   const output = form.querySelector("output");
   const amount = output.querySelector(".price-inner");
+  const amountNet = output.querySelector(".price-net");
   const controls = [mm, finish, area, fullName, phone, email];
   const limited = "Der er sendt flere forespørgsler på kort tid. Prøv igen senere, eller ring på 40 93 53 00.";
   let retryAfter = 0;
@@ -23,6 +24,7 @@
     email.setCustomValidity(/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email.value)
       ? "" : "Skriv en gyldig e-mailadresse.");
     amount.textContent = "";
+    amountNet.textContent = "";
     output.hidden = true;
     output.classList.remove("has-value");
     status.textContent = "";
@@ -65,7 +67,7 @@
       if (!response.ok) throw new Error();
       const request = await response.json();
       const quote = request.notification ? request.quote : request;
-      if (!Number.isFinite(quote.total) || quote.total <= 0) throw new Error();
+      if (!Number.isFinite(quote.gross) || !Number.isFinite(quote.total) || quote.total <= 0 || quote.gross < quote.total) throw new Error();
       // The same Wutborg endpoint supports server delivery and browser delivery.
       if (request.notification) {
         const { accessKey, id, text } = request.notification;
@@ -78,7 +80,9 @@
         if (result.delivery !== "accepted") throw new Error();
       }
       status.textContent = "";
-      amount.textContent = quote.total.toLocaleString("da-DK", { maximumFractionDigits: 2 }) + " kr.";
+      const format = value => value.toLocaleString("da-DK", { maximumFractionDigits: 2 }) + " kr.";
+      amount.textContent = format(quote.gross);
+      amountNet.textContent = format(quote.total) + " ekskl. moms";
       output.classList.add("has-value");
       output.hidden = false;
       output.focus({ preventScroll: true });
