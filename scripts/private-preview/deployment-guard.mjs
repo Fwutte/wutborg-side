@@ -20,6 +20,10 @@ export async function protectProductionDeployments() {
   assert.equal(before.name, 'wutborg-side');
   assert.equal(before.source?.type, 'github');
   assert.equal(before.source.config.repo_name, 'wutborg-side');
+  const vars = before.deployment_configs.production.env_vars;
+  for (const key of ['BOLIGENERGI_QUOTE', 'BOLIGENERGI_MAIL_TOKEN']) {
+    assert.equal(vars?.[key]?.type, 'secret_text', 'Missing production secret ' + key);
+  }
   const config = { ...before.source.config, production_deployments_enabled: false };
   if (before.source.config.production_deployments_enabled !== false) {
     await call('PATCH', { source: { type: before.source.type, config } });

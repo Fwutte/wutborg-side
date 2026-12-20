@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self' https://api.web3forms.com/submit; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'">
   <title>Boligenergi ApS - prisberegner</title>
   <meta name="description" content="Planlægger du at optimere dit hjem med facadeisolering? Benyt vores prisberegner og få et klart billede af omkostningerne.">
   <meta name="robots" content="noindex">
@@ -15,8 +15,7 @@
   <link rel="stylesheet" href="/boligenergi/site.css">
   <link rel="stylesheet" href="/boligenergi/details.css?v=quote1">
   <script defer src="/boligenergi/site.js?v=quote1"></script>
-  <script defer src="/nyboligenergi/notification.js?v=3"></script>
-  <script defer src="/boligenergi/prisberegner.js?v=3"></script>
+  <script defer src="/boligenergi/prisberegner.js?v=4"></script>
 </head>
 <body data-rsssl="1" class="wp-singular page-template page-template-templates page-template-template-full-width page-template-templatestemplate-full-width-php page page-id-1083 custom-background wp-embed-responsive wp-theme-twentytwenty wp-child-theme-workdigital-theme singular has-full-width-content missing-post-thumbnail has-no-pagination not-showing-comments show-avatars template-full-width footer-top-hidden">
   <a class="skip-link screen-reader-text" href="#site-content">Spring til indholdet</a>
@@ -177,7 +176,7 @@ Vælg isoleringstykkelse og slutpuds. Indtast det antal kvadratmeter, der skal i
 <p><label for="kundetelefon">Telefonnummer</label><input id="kundetelefon" name="phone" type="tel" autocomplete="tel" maxlength="24" required></p>
 <p><label for="kundemail">E-mail</label><input id="kundemail" name="email" type="email" autocomplete="email" maxlength="200" required></p>
 <div hidden><label for="website">Hjemmeside</label><input id="website" name="website" autocomplete="off" tabindex="-1"></div>
-<p class="quote-info">Tryk på OK for at se dit vejledende prisoverslag med og uden moms. Vi sender dine kontaktoplysninger, dine valg og prisoverslaget til Boligenergi via Web3Forms, så vi kan kontakte dig om opgaven. Vi gemmer en krypteret kopi hos Cloudflare i 12 måneder. <a href="/boligenergi.dk/cookies-og-persondatapolitik/#prisforespoergsel" target="_blank" rel="noopener">Læs om persondata</a>.</p>
+<p class="quote-info">Tryk på OK for at se dit vejledende prisoverslag med og uden moms. Vi sender dine kontaktoplysninger, dine valg og prisoverslaget til Boligenergi via Cloudflare, så vi kan kontakte dig om opgaven. Vi gemmer en krypteret kopi hos Cloudflare i 12 måneder. <a href="/boligenergi.dk/cookies-og-persondatapolitik/#prisforespoergsel" target="_blank" rel="noopener">Læs om persondata</a>.</p>
 <input class="wpcf7-submit" type="submit" value="OK" disabled>
 </div>
 <noscript>Slå JavaScript til for at bruge prisberegneren, eller ring på 40 93 53 00.</noscript>

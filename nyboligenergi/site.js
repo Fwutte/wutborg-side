@@ -187,7 +187,6 @@ if (estimate) {
     status.textContent = "";
   }
   const pending = select("#pending");
-  let retryAfter=0;
   fetch("/nyboligenergi.dk/prisforespoergsel", {
     method:"POST", headers:{"Content-Type":"application/json"}, credentials:"omit",
     body:JSON.stringify({mode:"status"}), redirect:"error", signal:AbortSignal.timeout(10000)
@@ -202,10 +201,6 @@ if (estimate) {
   estimate.addEventListener("submit", async event => {
     event.preventDefault();
     if (send.disabled) return;
-    if (Date.now()<retryAfter) {
-      status.textContent="Afsendelsen er midlertidigt begrænset. Prøv senere, eller ring på 40 93 53 00.";
-      return;
-    }
     validate();
     if (!estimate.reportValidity()) return;
     const data = Object.fromEntries(new FormData(estimate));
@@ -221,7 +216,7 @@ if (estimate) {
         headers: { "Content-Type": "application/json" },
         credentials: "omit",
         redirect: "error",
-        body: JSON.stringify({...data,supportsMail:typeof sendQuoteNotification==="function"}),
+        body: JSON.stringify(data),
         signal: AbortSignal.timeout(70000)
       });
       if (!response.ok) {
@@ -230,18 +225,7 @@ if (estimate) {
         else throw new Error();
         return;
       }
-      const request = await response.json();
-      if (request.notification) {
-        const {accessKey,id,text}=request.notification;
-        const result=await sendQuoteNotification(accessKey,id,text);
-        if (result.retry) {
-          retryAfter=result.retry*1000;
-          status.textContent="Afsendelsen er midlertidigt begrænset. Prøv senere, eller ring på 40 93 53 00.";
-          return;
-        }
-        if (result.delivery!=="accepted") throw new Error();
-      }
-      const quote = request.notification ? request.quote : request;
+      const quote = await response.json();
       if (![quote.total, quote.area, quote.rate, quote.gross].every(Number.isFinite)) throw new Error();
       select(".estimate output").textContent = price(quote.total);
       select(".breakdown span").textContent = amount.format(quote.area) + " m²";

@@ -23,7 +23,6 @@ const DB={
   },
   batch:queries=>queries.map(q=>q.run())
 };
-const findArchive=()=>db.prepare(readFileSync(new URL("./boligenergi-find.sql",import.meta.url),"utf8")).all();
 for(const [start,expiry] of [
   ["2026-12-20","2027-12-20"], ["2027-03-01","2028-03-01"],
   ["2028-02-29","2029-02-28"], ["2028-02-28","2029-02-28"]
@@ -46,12 +45,24 @@ for (const path of ["boligenergi.dk/prisberegner","nyboligenergi.dk/prisberegner
   assert.match(html,/12 måneder/);
 }
 const admin=crypto.randomUUID();
-const env={DB,BOLIGENERGI_QUOTE:JSON.stringify({to:"admin@example.com",admin,pub})};
+const to="Frederik.wutborg@live.dk";
+const logo=readFileSync(new URL("../boligenergi/media/2023/08/logo-boligenergi.png",import.meta.url));
+const env={DB,BOLIGENERGI_QUOTE:JSON.stringify({to,admin,pub}),ASSETS:{
+  fetch:async url=>{
+    assert.equal(url,origin+"/boligenergi/media/2023/08/logo-boligenergi.png");
+    return new Response(logo,{headers:{"Content-Type":"image/png"}});
+  }
+}};
 const mail=[];
-let accepted=true;
+let result={delivered:[to.toLowerCase()]};
 globalThis.fetch=async (url,options)=>{
-  mail.push({url,options});
-  return Response.json({success:accepted});
+  assert.equal(url,"https://api.cloudflare.com/client/v4/accounts/98a6d302d1e0fdbc93ac71aeb0d6606c/email/sending/send");
+  assert.equal(options.headers.Authorization,"Bearer "+env.BOLIGENERGI_MAIL_TOKEN);
+  assert.equal(options.redirect,"manual");
+  mail.push(JSON.parse(options.body));
+  if (result==="timeout") throw new DOMException("Test timeout","TimeoutError");
+  if (typeof result==="number") return new Response("",{status:result});
+  return Response.json({success:true,result});
 };
 async function submit(data,extra={},status=200) {
   const request=new Request(origin+"/nyboligenergi.dk/prisforespoergsel", {
@@ -65,138 +76,85 @@ async function submit(data,extra={},status=200) {
   if(status!==200) assert.deepEqual(json,{});
   return json;
 }
-async function decrypt(packet,id,privateJwk=owner) {
-  const algo={name:"ECDH",namedCurve:"P-256"};
-  const privateKey=await crypto.subtle.importKey("jwk",privateJwk,algo,false,["deriveKey"]);
-  const publicKey=await crypto.subtle.importKey("raw",Buffer.from(packet.ephemeral,"base64"),algo,false,[]);
-  const key=await crypto.subtle.deriveKey({name:"ECDH",public:publicKey},privateKey,{name:"AES-GCM",length:256},false,["decrypt"]);
-  const data=await crypto.subtle.decrypt({name:"AES-GCM",iv:Buffer.from(packet.iv,"base64"),additionalData:Buffer.from(id)},key,Buffer.from(packet.body,"base64"));
-  return JSON.parse(new TextDecoder().decode(data));
-}
-function readId(){
-  const {url,options}=mail.at(-1);
-  assert.equal(url,"https://api.web3forms.com/submit");
-  assert.equal(options.redirect,"manual");
-  const fields=JSON.parse(options.body);
-  assert.deepEqual(Object.keys(fields).sort(),["access_key","from_name","message","subject"]);
-  assert.equal(fields.access_key,accessKey);
-  const link=new URL(fields.message.split("\n").at(-1));
-  assert.equal(link.origin+link.pathname,origin+"/nyboligenergi.dk/forespoergsel/");
-  return link.hash.slice(1);
-}
-const accessKey=crypto.randomUUID();
 const lead={fullName:"Prøve Eksemplar",email:"sample@example.org",phone:"+45 00000000",area:"100.25",mm:"150",finish:"glat"};
 assert.equal((await submit({mode:"status"})).ready,false);
 await submit(lead,{},503);
 await submit({mode:"test"},{},403);
-await submit({mode:"setup",accessKey,receipt:"invalid"},{},403);
-assert.equal(mail.length,0);
-const {challenge}=await decrypt(await submit({mode:"challenge"}),"test");
-const setup={mode:"setup",receipt:challenge,accessKey};
-assert.equal((await submit({...setup,accessKey:"bad"})).delivery,"check-key");
-assert.equal((await submit(setup)).delivery,"accepted");
-const oldId=readId();
-const previous=await decrypt(await submit({mode:"read",id:oldId}),oldId);
-assert.equal((await submit(setup)).delivery,"accepted");
-assert.ok(!db.prepare("SELECT wrapped FROM be_quote_web3forms").get().wrapped.includes(accessKey));
-await submit({mode:"confirm",id:oldId,receipt:previous.receipt},{},409);
+env.BOLIGENERGI_MAIL_TOKEN=crypto.randomUUID();
+const original=env.BOLIGENERGI_QUOTE;
+env.BOLIGENERGI_QUOTE=JSON.stringify({admin,to:"other@example.net"});
 await submit(lead,{},503);
-const id=readId();
-const packet=await submit({mode:"read",id});
-const wrong=generateKeyPairSync("ec",{namedCurve:"prime256v1"}).privateKey.export({format:"jwk"});
-await assert.rejects(decrypt(packet,id,wrong));
-await assert.rejects(decrypt(packet,crypto.randomUUID()));
-const test=await decrypt(packet,id);
-assert.ok(!JSON.stringify(mail).includes(test.receipt));
-assert.ok(JSON.parse(mail.at(-1).options.body).message.includes("TEST · Fiktiv prisforespørgsel"));
-await submit({mode:"confirm",id,receipt:"forged"},{},403);
-await submit({mode:"confirm",id,receipt:test.receipt});
-assert.equal((await submit({mode:"status"})).ready,true);
-await submit(setup,{},403);
-await submit({...lead,accessKey:crypto.randomUUID()},{},403);
-await submit({...lead,channel:"browser"},{},403);
+env.BOLIGENERGI_QUOTE=original;
+assert.deepEqual(await submit({mode:"status"}),{ready:true});
+await submit({mode:"setup"},{},403);
+await submit(lead,{"Content-Type":"text/plain"},415);
+await submit({...lead,area:"-1"},{},400);
+await submit({...lead,area:"100.123"},{},400);
+await submit({...lead,email:"a@example.com,b@example.com"},{},400);
 await submit(lead,{Origin:"https://example.net"},403);
 for(const field of Object.keys(lead)) await submit({...lead,[field]:""},{},400);
 await submit({...lead,website:"bot"},{},400);
 await submit({...lead,fullName:"Navn\u2028Ugyldig linje"},{},400);
 await submit({...lead,fullName:"Navn\nUgyldig linje"},{},400);
-assert.equal(mail.length,2);
-assert.deepEqual(findArchive(),[]); // no activation tests in the lookup
-
-const quote=await submit({...lead,supportsMail:true});
+assert.equal(mail.length,0);
+const quote=await submit({...lead,to:"outsider@example.com",subject:"Ignore me",total:1,supportsMail:true});
 assert.deepEqual(quote,{area:100.25,rate:890,total:89222.5,gross:111528.13});
-const leadId=readId();
-const sealed=await submit({mode:"read",id:leadId});
-const decoded=await decrypt(sealed,leadId);
-assert.equal(decoded.email,lead.email);
-assert.deepEqual(decoded.quote,quote);
-function checkMessage(text,id) {
-  for (const value of [lead.fullName, lead.email, "+4500000000", "100,25 m²", "150 mm",
-       "Indfarvet glatpuds", "890,00 kr.", "89.222,50 kr.", "22.305,63 kr.", "111.528,13 kr."]) {
-    assert.ok(text.includes(value),"Missing mail detail "+value);
-  }
-  assert.match(text,/Modtaget .+ dansk tid/);
-  assert.ok(text.endsWith(origin+"/nyboligenergi.dk/forespoergsel/#"+id));
-  for (const secret of ["192.0.2.1",admin,owner.d,accessKey,test.receipt]) assert.ok(!text.includes(secret));
-}
-const notice=JSON.parse(mail.at(-1).options.body);
-checkMessage(notice.message,leadId);
+assert.equal(mail.length,1);
+const msg=mail[0];
+assert.equal(msg.to,to);
+assert.equal(msg.from.address,"pris@wutborg.dk");
+assert.equal(msg.attachments[0].content,logo.toString("base64"));
+assert.equal(msg.attachments[0].content_id,"boligenergi");
+assert.match(msg.html,/src="cid:boligenergi"/);
+assert.doesNotMatch(msg.html,/<img [^>]*src="https?:/);
+const findArchive=()=>db.prepare(readFileSync(new URL("./boligenergi-find.sql",import.meta.url),"utf8")).all();
+assert.equal(findArchive().length,1);
 const [saved]=findArchive();
-assert.ok(notice.subject.endsWith(saved.reference));
-assert.ok(notice.message.includes(saved.reference));
-assert.equal(saved.privat_link,origin+"/nyboligenergi.dk/forespoergsel/#"+leadId);
-assert.ok(!JSON.stringify(saved).includes(lead.email));
-assert.ok(!JSON.stringify(saved).includes(lead.fullName));
-for (const value of [lead.fullName,lead.email,"4500000000",lead.area,"192.0.2.1",admin,owner.d]) {
-  assert.ok(!JSON.stringify([notice.subject,sealed]).includes(value));
+assert.ok(msg.html.includes(saved.privat_link));
+assert.ok(msg.text.includes(saved.privat_link));
+assert.ok(msg.subject.endsWith(saved.reference));
+const record=await submit({mode:"read",id:saved.privat_link.split("#")[1]});
+assert.ok(record.body && record.iv && record.ephemeral);
+assert.ok(!JSON.stringify(record).includes(lead.email));
+for (const value of [lead.fullName,lead.email,"+4500000000","100,25 m²","150 mm","Indfarvet glatpuds",
+    "890,00 kr.","89.222,50 kr.","22.305,63 kr.","111.528,13 kr."]) {
+  assert.ok(msg.text.includes(value) && msg.html.includes(value),value);
+  assert.ok(!msg.subject.includes(value));
 }
-accepted=false;
-await submit(lead,{},502);
-const failedId=readId();
-assert.equal(findArchive().length,2);
-assert.equal((await decrypt(await submit({mode:"read",id:failedId}),failedId)).phone,"+4500000000");
-for(let n=0;n<3;n++) await submit(lead,{},502);
+for (const secret of ["192.0.2.1",admin,owner.d,env.BOLIGENERGI_MAIL_TOKEN,"outsider@example.com","Ignore me"]) {
+  assert.ok(!JSON.stringify(msg).includes(secret));
+}
+result={queued:[to]};
+await submit({...lead,fullName:"A & B",email:"a+test@example.com"});
+assert.match(mail.at(-1).html,/A &amp; B/);
+assert.match(mail.at(-1).html,/mailto:a%2Btest@example.com/);
+for(let n=0;n<3;n++) await submit(lead);
 await submit(lead,{},429);
-db.exec("UPDATE be_quote_messages SET expires=0");
-await submit({mode:"read",id:leadId},{},404);
-assert.deepEqual(findArchive(),[]);
-db.exec("DELETE FROM be_quote_web3forms;DELETE FROM be_quote_limits");
-for(const failure of [504,524,"TimeoutError","AbortError"]) {
-  globalThis.fetch=async ()=>{
-    if(typeof failure==="number") return new Response("",{status:failure});
-    throw new DOMException("Test timeout",failure);
-  };
-  assert.equal((await submit(setup)).delivery,"timeout");
+assert.equal(mail.length,5);
+for(const failure of [{permanent_bounces:[to]},{suppressed_recipients:[to]}, {},{delivered:["wrong@example.org"]},307,403,429,504,"timeout"]) {
+  db.exec("DELETE FROM be_quote_limits");
+  result=failure;
+  const count=mail.length;
+  const archived=findArchive().length;
+  await submit(lead,{},failure==="timeout"?503:502);
+  assert.equal(mail.length,count+1);
+  assert.equal(findArchive().length,archived+1);
 }
-let attempts=0;
-globalThis.fetch=async ()=>{
-  attempts++;
-  return Response.json({success:false},{status:429,headers:{"Retry-After":"120"}});
-};
-const limited=await submit(setup);
-assert.equal(limited.delivery,"limited");
-assert.ok(limited.retry>Math.floor(Date.now()/1000)+115);
-assert.deepEqual(await submit({mode:"status"}),{ready:false,retry:limited.retry});
-await submit(lead,{},503);
-assert.equal(attempts,1);
-// Browser mode is an explicit owner choice, never selected by an anonymous customer.
-db.exec("DELETE FROM be_quote_limits");
-const fresh=await decrypt(await submit({mode:"challenge"}),"test");
-const browserSetup={mode:"setup",accessKey,receipt:fresh.challenge,channel:"browser"};
-const pending=await submit(browserSetup);
-assert.equal(pending.delivery,"browser");
-assert.equal((await submit({mode:"status"})).ready,false);
-await submit({...lead,supportsMail:true},{},503);
-const verified=await decrypt(await submit({mode:"read",id:pending.id}),pending.id);
-await submit({mode:"confirm",id:pending.id,receipt:verified.receipt});
-await submit(lead,{},409);
-const browserQuote=await submit({...lead,supportsMail:true});
-assert.equal(browserQuote.notification.accessKey,accessKey);
-assert.deepEqual(browserQuote.quote,quote);
-assert.equal(attempts,1);
-checkMessage(browserQuote.notification.text,browserQuote.notification.id);
-assert.ok(!pending.text.includes(verified.receipt));
-assert.ok(!db.prepare("SELECT wrapped FROM be_quote_web3forms").get().wrapped.includes(accessKey));
-const browserId=browserQuote.notification.id;
-assert.equal((await decrypt(await submit({mode:"read",id:browserId}),browserId)).email,lead.email);
-console.log("Passed: activation, owner key, validation, pricing, encrypted storage, notification privacy, failed delivery, rate limits and expiry.");
+assert.equal(db.prepare("SELECT COUNT(*) AS n FROM be_quote_messages").get().n,mail.length);
+const counter=JSON.stringify(db.prepare("SELECT * FROM be_quote_limits").all());
+for(const v of [lead.email,lead.phone,lead.fullName,lead.area,"192.0.2.1"]) assert.ok(!counter.includes(v));
+const oldId=crypto.randomUUID();
+const packet={ephemeral:"old",iv:"opaque",body:"encrypted"};
+db.prepare("INSERT INTO be_quote_messages VALUES (?,?,?)").run(oldId,JSON.stringify(packet),Math.floor(Date.now()/1000)+60);
+assert.deepEqual(await submit({mode:"read",id:oldId}),packet);
+db.exec("UPDATE be_quote_messages SET expires=0");
+await submit({mode:"read",id:oldId},{},404);
+result={delivered:[to]};
+await submit(lead);
+assert.equal(db.prepare("SELECT COUNT(*) AS n FROM be_quote_messages").get().n,1);
+for(const page of ["boligenergi.dk/prisberegner","nyboligenergi.dk/prisberegner","nyboligenergi/forespoergsel"]) {
+  const html=readFileSync(new URL("../"+page+"/index.html",import.meta.url),"utf8");
+  assert.doesNotMatch(html,/web3forms|notification\.js/i);
+  assert.match(html,/connect-src 'self';/);
+}
+console.log("Passed: direct Cloudflare email, VAT, encrypted copies even on failure, legacy reads, expiry, failure handling and rate limits.");

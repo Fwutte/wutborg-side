@@ -20,7 +20,7 @@ export function buildMail(to, details, logo, archive) {
     ["I alt ekskl. moms", money(quote.total)], ["Moms (25 %)", money(vat)],
     ["I alt inkl. moms", money(quote.gross)]
   ];
-  const subject = "TEST · Boligenergi · Prisforespørgsel · " + archive.reference;
+  const subject = "Boligenergi · Prisforespørgsel · " + archive.reference;
   const text = ["Boligenergi", subject, time, "", ...rows.map(([k,v]) => k + " · " + v), "", "Krypteret kopi til "+archive.expiry, archive.url].join("\n");
   const table = list => list.map(([k,v]) =>
     `<tr><th align="left" style="padding:9px 10px 9px 0;border-bottom:1px solid #e8dfd9;font-weight:400;color:#574f49;width:42%">${k}</th><td align="right" style="padding:9px 0;border-bottom:1px solid #e8dfd9;overflow-wrap:anywhere;word-break:break-word">${escape(v)}</td></tr>`).join("");
@@ -33,7 +33,7 @@ export function buildMail(to, details, logo, archive) {
 <td><img src="cid:boligenergi" alt="Boligenergi" width="138" style="display:block"></td>
 <td align="right" style="font-size:13px;font-weight:bold;color:#9b3319">${archive.reference}</td>
 </tr></table>
-<h1 style="font-size:23px;line-height:1.2;margin:24px 0 4px">Test af prisberegneren</h1>
+<h1 style="font-size:23px;line-height:1.2;margin:24px 0 4px">Ny prisforespørgsel</h1>
 <p style="color:#635b55;font-size:14px;margin:0 0 18px">Facadeisolering · ${time}</p>
 <table width="100%" cellspacing="0" cellpadding="0" style="font-size:15px;table-layout:fixed">${table(rows.slice(0,3))}</table>
 <p style="margin:10px 0 24px">${button("Ring til kunden","tel:"+phone)}${button("Skriv til kunden","mailto:"+encodeURIComponent(email).replace("%40","@"))}</p>
@@ -51,25 +51,19 @@ export function buildMail(to, details, logo, archive) {
 }
 
 export async function sendMail(env, to, details, archive) {
-  let reason='assets';
-  try {
   const image = await env.ASSETS.fetch(logoPath);
   if (!image.ok || !image.headers.get("content-type")?.startsWith("image/png")) return false;
   const logo = await image.arrayBuffer();
   if (!logo.byteLength || logo.byteLength > 32768) return false;
-  reason='layout';
-  const body=JSON.stringify(buildMail(to, details, logo, archive));
-  reason='connection';
   const response = await fetch(endpoint, {
     method:"POST", redirect:"manual", signal:AbortSignal.timeout(45000),
     headers:{"Content-Type":"application/json", Authorization:"Bearer " + env.BOLIGENERGI_MAIL_TOKEN},
-    body
+    body:JSON.stringify(buildMail(to, details, logo, archive))
   });
-  reason='response';
-  const data = await response.json().catch(()=>({}));
-  const includes = list => Array.isArray(list) && list.some(address => typeof address==="string" && address.toLowerCase()===to.toLowerCase());
-  return {status:response.status, success:data.success===true, codes:(data.errors||[]).map(e=>Number(e.code)),
-    delivered:includes(data.result?.delivered), queued:includes(data.result?.queued),
-    rejected:includes(data.result?.permanent_bounces) || includes(data.result?.suppressed_recipients)};
-  } catch { return {reason}; }
+  // An HTTP 200 alone does not exclude a bounce or a suppressed address.
+  if (!response.ok) return false;
+  const { success, result } = await response.json();
+  const includes = list => Array.isArray(list) && list.some(address => address.toLowerCase() === to.toLowerCase());
+  return success === true && !includes(result?.permanent_bounces) && !includes(result?.suppressed_recipients)
+    && (includes(result?.delivered) || includes(result?.queued));
 }

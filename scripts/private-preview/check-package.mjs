@@ -11,7 +11,8 @@ export async function checkPackage(repo, output) {
     'public/pips-skybound.html', 'public/js/pips-skybound.js',
     'public/boligenergi/index.html', 'public/nyboligenergi/index.html',
     'public/nyboligenergi.dk/prisberegner/index.html',
-    'public/nyboligenergi/forespoergsel/index.html', 'public/nyboligenergi/notification.js',
+    'public/nyboligenergi/forespoergsel/index.html', 'functions/nyboligenergi.dk/_mail.js',
+    'public/boligenergi/media/2023/08/logo-boligenergi.png',
     'functions/nyboligenergi.dk/_archive.js', 'functions/nyboligenergi.dk/prisforespoergsel.js', 'functions/oenskelandet/index.js',
     'functions/oenskelandet/[[path]].js', 'runtime-lib/cms.mjs',
   ];
