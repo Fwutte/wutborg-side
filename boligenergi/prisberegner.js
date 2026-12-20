@@ -11,7 +11,6 @@
   const amountNet = output.querySelector(".price-net");
   const controls = [mm, finish, area, fullName, phone, email];
   const limited = "Der er sendt flere forespørgsler på kort tid. Prøv igen senere, eller ring på 40 93 53 00.";
-  let retryAfter = 0;
   let sending = false;
 
   function update() {
@@ -39,13 +38,8 @@
   form.addEventListener("submit", async event => {
     event.preventDefault();
     if (sending || send.disabled || contact.hidden || !form.reportValidity()) return;
-    if (Date.now() < retryAfter) {
-      status.textContent = limited;
-      return;
-    }
     const data = Object.fromEntries(new FormData(form));
     data.area = String(area.valueAsNumber);
-    data.supportsMail = typeof sendQuoteNotification === "function";
     sending = true;
     send.disabled = true;
     controls.forEach(field => field.disabled = true);
@@ -65,20 +59,8 @@
         return;
       }
       if (!response.ok) throw new Error();
-      const request = await response.json();
-      const quote = request.notification ? request.quote : request;
+      const quote = await response.json();
       if (!Number.isFinite(quote.gross) || !Number.isFinite(quote.total) || quote.total <= 0 || quote.gross < quote.total) throw new Error();
-      // The same Wutborg endpoint supports server delivery and browser delivery.
-      if (request.notification) {
-        const { accessKey, id, text } = request.notification;
-        const result = await sendQuoteNotification(accessKey, id, text);
-        if (result.retry) {
-          retryAfter = result.retry * 1000;
-          status.textContent = limited;
-          return;
-        }
-        if (result.delivery !== "accepted") throw new Error();
-      }
       status.textContent = "";
       const format = value => value.toLocaleString("da-DK", { maximumFractionDigits: 2 }) + " kr.";
       amount.textContent = format(quote.gross);
