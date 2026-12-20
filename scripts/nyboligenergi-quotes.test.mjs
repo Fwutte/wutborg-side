@@ -39,7 +39,10 @@ const getExpiry=id=>db.prepare("SELECT expires FROM be_quote_messages WHERE id=?
 assert.equal(getExpiry(sample.id),quoteExpiry(received));
 assert.equal(getExpiry(previousId),originalExpiry);
 db.exec("DELETE FROM be_quote_messages");
-for (const path of ["boligenergi.dk/prisberegner","nyboligenergi.dk/prisberegner",
+const calculator=readFileSync(new URL("../boligenergi.dk/prisberegner/index.html",import.meta.url),"utf8");
+assert.ok(calculator.includes('<p class="quote-info">Tryk på OK for at se dit vejledende prisoverslag.</p>'));
+assert.ok(calculator.includes('href="/boligenergi.dk/cookies-og-persondatapolitik/"'));
+for (const path of ["nyboligenergi.dk/prisberegner",
   "boligenergi.dk/cookies-og-persondatapolitik","nyboligenergi.dk/privatliv"]) {
   const html=readFileSync(new URL("../"+path+"/index.html",import.meta.url),"utf8");
   assert.match(html,/12 måneder/);
