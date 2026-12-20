@@ -385,8 +385,8 @@ def subpage(slug):
     d=page(slug)
     label=pages[slug][1]
     if slug=='privatliv':
-        paragraph=d.xpath('.//p[contains(., "Prisberegneren sender ingen oplysninger")]')[0]
-        paragraph.getparent().replace(paragraph,html.fromstring('''<div>
+        notice=d.get_element_by_id("wutborg-privatliv")
+        notice.getparent().replace(notice,html.fromstring('''<div>
 <p><strong>Prisberegneren på Wutborg</strong></p>
 <p>Når du vælger »Vis min pris«, sender vi dit navn, din e-mailadresse, dit telefonnummer og oplysningerne om din facade og dit prisoverslag til Boligenergis administrator. Vi bruger oplysningerne til at behandle din forespørgsel og kontakte dig om opgaven.</p>
 <p>Web3Forms sender hele forespørgslen på mail til Boligenergi. Web3Forms og modtagerens mailudbyder behandler oplysningerne i læsbar form. Når din browser sender beskeden direkte til Web3Forms, kan tjenesten se din IP-adresse og tekniske oplysninger om browseren.</p>

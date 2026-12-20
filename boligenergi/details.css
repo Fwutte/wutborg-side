@@ -48,3 +48,16 @@
   .hero-section h1.wp-block-heading { font-size: clamp(29px, 7.6vw, 40px); }
   .right-side-elements__element { padding: 2rem; }
 }
+
+#beregner [hidden] { display: none !important; }
+#kontaktfelter { margin-top: 16px; padding-top: 20px; border-top: 1px solid #ffffff50; }
+#kontaktfelter h4 { margin: 0 0 6px; color: white; font-size: 1.15em; }
+#beregner #kontaktfelter input:not([type="submit"]) {
+  width: 100%; padding: 12px 14px; background: white; color: #222; font: inherit; font-size: 16px;
+}
+#beregner .quote-info, #beregner .quote-status { font-size: 16px; line-height: 1.5; color: #fff; }
+#beregner .quote-info a { color: inherit; text-decoration: underline; }
+#beregner .quote-status:not(:empty) { margin-top: 16px; }
+#beregner input[type="submit"] { background-image: none; text-align: center; }
+#beregner input[type="submit"]:disabled { cursor: default; opacity: .65; }
+#beregner :is(input, select, output), #prisforespoergsel { scroll-margin-block: 120px 24px; }

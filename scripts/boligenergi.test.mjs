@@ -21,7 +21,8 @@ function check(link, path) {
     if (hash) assert.ok(pages.get(pathname).includes('id="' + hash.slice(1) + '"'), link);
     found.add(pathname);
   } else {
-    assert.ok(pathname.startsWith('/boligenergi/'), link);
+    assert.ok(pathname.startsWith('/boligenergi/') ||
+      (path === root + '/prisberegner/' && pathname === '/nyboligenergi/notification.js'), link);
     assert.ok(statSync(join(repo, decodeURIComponent(pathname))).isFile(), link);
   }
 }
@@ -36,3 +37,14 @@ for (const [path, page] of pages) {
 assert.equal(pages.size, 12);
 assert.equal(found.size, pages.size);
 console.log('Boligenergi navigation and assets passed for ' + pages.size + ' pages.');
+
+const calculator = pages.get(root + '/prisberegner/');
+assert.match(calculator, /connect-src 'self' https:\/\/api\.web3forms\.com\/submit;/);
+assert.match(calculator, /id="kontaktfelter" hidden/);
+for (const name of ['mm', 'finish', 'area', 'fullName', 'phone', 'email']) {
+  assert.match(calculator, new RegExp('<(?:select|input) [^>]*name="' + name + '"[^>]* required'));
+}
+assert.match(calculator, /type="submit" value="OK" disabled/);
+assert.match(calculator, /<output [^>]* hidden>/);
+assert.doesNotMatch(calculator, /Vi modtager ingen oplysninger/);
+assert.match(pages.get(root + '/cookies-og-persondatapolitik/'), /Web3Forms/);

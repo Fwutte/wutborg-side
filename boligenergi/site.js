@@ -59,37 +59,6 @@ if (video) {
   updateVideo();
 }
 
-const calculator = document.querySelector("#beregner");
-if (calculator) {
-  // Prices per m² before VAT. Both finishes have the same price.
-  const rates = new Map([
-    ["50 mm facadeisolering", 700],
-    ["100 mm facadeisolering", 800],
-    ["150 mm facadeisolering", 890],
-    ["200 mm facadeisolering", 970]
-  ]);
-  const price = calculator.querySelector("output");
-  calculator.addEventListener("input", () => {
-    price.textContent = "";
-    price.classList.remove("has-value");
-  });
-  calculator.addEventListener("submit", event => {
-    event.preventDefault();
-    const rate = rates.get(calculator.elements.Facadeisolering.value);
-    const area = calculator.elements.Antalkvadratmeter.valueAsNumber;
-    if (!rate || !calculator.reportValidity() || !Number.isFinite(rate * area)) return;
-    const label = document.createElement("span");
-    label.className = "price-label";
-    label.textContent = "Din pris ekskl. moms";
-    const amount = document.createElement("span");
-    amount.className = "price-inner";
-    amount.textContent = (rate * area).toLocaleString("da-DK", { maximumFractionDigits: 2 }) + " kr.";
-    price.replaceChildren(label, amount);
-    price.classList.add("has-value");
-    price.scrollIntoView({ block: "nearest" });
-  });
-}
-
 for (const gallery of document.querySelectorAll(".wp-block-gallery")) {
   const links = [...gallery.querySelectorAll("a[href]")].filter(a => a.querySelector("img"));
   if (!links.length) continue;
