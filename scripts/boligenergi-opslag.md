@@ -11,4 +11,4 @@
 
 Opslaget viser referencer, tidspunkter og links. Der er ingen offentlig liste. Ingen kan genskabe kundens oplysninger fra den krypterede kopi, hvis nøglen går tabt.
 
-Kun gyldige, indsendte forespørgsler, der er gemt på serveren, kan findes her. Et opslag beviser ikke, at mailen er leveret. Gentagne forsøg og tidligere tests kan optræde som flere rækker. Kopien kan åbnes i 30 dage. Udløbne kopier ryddes ved næste gyldige forespørgsel. Fristen ændrer ikke allerede modtagne mails.
+Kun gyldige, indsendte forespørgsler, der er gemt på serveren, kan findes her. Et opslag beviser ikke, at mailen er leveret. Gentagne forsøg og tidligere tests kan optræde som flere rækker. Nye kopier kan åbnes i 12 måneder fra indsendelsen. Tidligere kopier beholder den oprindelige frist på 30 dage. Udløbne kopier ryddes ved næste gyldige forespørgsel. Fristen ændrer ikke allerede modtagne mails.

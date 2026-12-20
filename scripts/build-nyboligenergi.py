@@ -310,7 +310,7 @@ def calculator():
 <input id="customer-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required maxlength="24">
 <div hidden><label for="company-site">Hjemmeside</label><input id="company-site" name="website" autocomplete="off" tabindex="-1"></div>
 </fieldset>
-<p>Du får et vejledende prisoverslag her på siden. Når du vælger »Vis min pris«, sender vi dine kontaktoplysninger, dine valg og prisoverslaget til Boligenergi på mail via Cloudflare, så vi kan følge op på din forespørgsel. <a href="{href('privatliv')}" target="_blank" rel="noopener">Læs om persondata</a>.</p>
+<p>Du får et vejledende prisoverslag her på siden. Når du vælger »Vis min pris«, sender vi dine kontaktoplysninger, dine valg og prisoverslaget til Boligenergi på mail via Cloudflare, så vi kan følge op på din forespørgsel. Vi gemmer en krypteret kopi hos Cloudflare i 12 måneder. <a href="{href('privatliv')}" target="_blank" rel="noopener">Læs om persondata</a>.</p>
 <button class="btn inverse" type="submit" disabled><span>Vis min pris</span>{icon("arrow")}</button>
 <div class="request-status" role="status" aria-live="polite"></div>
 <noscript>Slå JavaScript til for at bruge beregneren, eller ring på 40 93 53 00.</noscript>
@@ -389,7 +389,7 @@ def subpage(slug):
 <p><strong>Prisberegneren på Wutborg</strong></p>
 <p>Når du vælger »Vis min pris«, sender vi dit navn, din e-mailadresse, dit telefonnummer og oplysningerne om din facade og dit prisoverslag til Boligenergis administrator. Vi bruger oplysningerne til at behandle din forespørgsel og kontakte dig om opgaven.</p>
 <p>Cloudflare behandler forespørgslen og sender den som mail til Boligenergis administrator. Cloudflare og Microsoft, som leverer administratorens mail, behandler oplysningerne i læsbar form. Mailen gemmes i administratorens postkasse.</p>
-<p>Wutborg gemmer en krypteret kopi hos Cloudflare, før mailen sendes. Administratoren kan åbne den med sin nøglefil i 30 dage, også hvis mailen ikke kommer frem. Derefter slettes kopien ved næste gyldige forespørgsel. Fristen gælder ikke mailen i postkassen.</p>
+<p>Wutborg gemmer en krypteret kopi hos Cloudflare, før mailen sendes. Administratoren kan åbne den med sin nøglefil i 12 måneder, også hvis mailen ikke kommer frem. Derefter slettes kopien ved næste gyldige forespørgsel. Fristen gælder ikke mailen i postkassen.</p>
 <p>Vi begrænser misbrug med en pseudonymiseret tæller pr. IP-adresse i intervaller på ti minutter. Cloudflare kan behandle tekniske oplysninger om leveringen.</p>
 <p>Du kan kontakte Boligenergi på <a href="mailto:boligenergi@mail.dk">boligenergi@mail.dk</a>, hvis du har spørgsmål om dine oplysninger.</p>
 <p>Boligenergi bruger ikke analyse- eller markedsføringscookies på Wutborg. Nedenfor kan du læse virksomhedens politik for den oprindelige hjemmeside. Afsnit om bl.a. Google Analytics, køb og de oprindelige kontaktformularer gælder ikke denne version på Wutborg.</p></div>'''))
