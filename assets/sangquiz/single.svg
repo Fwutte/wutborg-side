@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-320 0 640 263">
+  <style>@media(max-width: 450px) { .notes { display: none; } }</style>
+  <defs>
+    <path id="star" d="M0-25Q3-3 21 0Q3 3 0 25Q-3 3-21 0Q-3-3 0-25Z"/>
+    <path id="note" d="M0 0v-36l37-6v33c0 12-21 13-21 3 0-6 7-10 15-9v-16L6-27V-3C6 10-15 12-15 2c0-6 7-10 15-8Z"/>
+    <pattern id="dot" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".9" fill="#fff9e6"/></pattern>
+    <g id="groove" stroke-width=".8" fill="none">
+      <circle r="71"/><circle r="75"/><circle r="79"/><circle r="83"/><circle r="87"/><circle r="91"/>
+      <circle r="98"/><circle r="102"/><circle r="106"/><circle r="110"/><circle r="114"/><circle r="118"/>
+      <circle r="125"/><circle r="129"/><circle r="133"/><circle r="137"/><circle r="141"/><circle r="145"/>
+    </g>
+    <path id="light" d="M-148-40A154 154 0 0 1-96-120L0 0ZM-159-12L-154-28 0 0Z"/>
+    <path id="label" d="M-36 0a36 36 0 0 1 72 0"/>
+    <radialGradient id="halo">
+      <stop stop-color="#fff5a8"/><stop offset=".69" stop-color="#fff5a8"/><stop offset="1" stop-color="#fff5a8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="haze" x2="0" y2="1">
+      <stop offset=".64" stop-color="#ff7628" stop-opacity="0"/><stop offset="1" stop-color="#ff6620" stop-opacity=".48"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0 193)">
+    <circle r="204" fill="url(#halo)"/>
+    <g fill="none" stroke="#fffce1">
+      <circle r="184" stroke-dasharray="1 9" stroke-width="2.5"/>
+      <circle r="174" stroke-width="1.2"/><circle r="167" stroke-width="2"/>
+    </g>
+    <g transform="rotate(-16)">
+    <circle r="158" fill="#101c32"/><circle r="154" fill="none" stroke="#faf3dd" opacity=".34"/>
+    <use xlink:href="#groove" stroke="#8398b1" opacity=".64"/>
+    <use xlink:href="#light" fill="#93a1a8" opacity=".23"/>
+    <use xlink:href="#light" fill="url(#dot)" opacity=".34"/>
+    <use xlink:href="#light" transform="rotate(180)" fill="#b9c9c7" opacity=".24"/>
+    <g stroke="#fff9e6" fill="none" stroke-linecap="round">
+      <circle r="149" stroke-width="2.5" stroke-dasharray="54 930" transform="rotate(217)"/>
+      <circle r="149" stroke-width="2.5" stroke-dasharray="10 930" transform="rotate(241)"/>
+      <circle r="121" stroke-dasharray="60 780" transform="rotate(170)"/>
+      <circle r="95" stroke-dasharray="28 620" transform="rotate(232)"/>
+      <circle r="137" stroke-dasharray="49 860" transform="rotate(-16)"/>
+      <circle r="131" stroke-dasharray="22 860" transform="rotate(-8)"/>
+    </g>
+    <circle r="63" fill="#ee4729"/><circle r="57" fill="none" stroke="#ffe0a6" stroke-width="1.5"/>
+    <text fill="#fff7d9" font-family="Arial,sans-serif" font-weight="900" font-size="12" letter-spacing="2.5"><textPath xlink:href="#label" startOffset="50%" text-anchor="middle">WUTBORG</textPath></text>
+    <circle r="29" fill="#ffb940"/><circle r="21" fill="none" stroke="#19253a" stroke-width="1"/>
+    <circle r="8" fill="#19253a"/><circle r="4.5" fill="#fff3d4"/>
+    <g fill="#fff8d8"><use xlink:href="#star" transform="translate(-43) scale(.31)"/><use xlink:href="#star" transform="translate(43) scale(.31)"/>
+      <text y="44" text-anchor="middle" font-family="Arial,sans-serif" font-weight="bold" font-size="8" letter-spacing="1.5">33 RPM</text>
+    </g>
+  </g>
+    <circle r="158" fill="url(#haze)"/>
+    <circle r="156" fill="none" stroke="#fcbd59" stroke-width="2.5" stroke-dasharray="122 1000" transform="rotate(328)"/>
+  </g>
+  <g class="notes" fill="#19263c">
+    <use xlink:href="#note" transform="translate(-222 88) rotate(-17) scale(.77)"/>
+
+    <path d="M171 50v-41q14 19 24 11l-3 15-15-9v24c-1 14-24 15-24 4 0-7 12-10 18-8Z" transform="translate(44 23) rotate(24 171 36) scale(.85)"/>
+  </g>
+  <g fill="#fffbed">
+    <use xlink:href="#star" transform="translate(-171 80) scale(.81)"/>
+    <use xlink:href="#star" transform="translate(169 99) scale(.61)"/>
+    <use xlink:href="#star" transform="translate(104 43) scale(.4)"/>
+    <use xlink:href="#star" transform="translate(-128 159) scale(.56)"/>
+    <use xlink:href="#star" transform="translate(115 212) scale(.37)"/>
+  </g>
+  <g fill="#fff2b1"><path d="M-166 259h99l-22 4h-104zm215 2h13l39-4h52l-8 4h37v2H16z"/></g>
+</svg>

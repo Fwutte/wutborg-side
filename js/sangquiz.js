@@ -16,7 +16,7 @@
   const SOUND_KEY = "wutborg.sangquiz.sound.v1";
   const WINNING_SCORE = 10;
   const MIN_CATEGORY_SONGS = 100;
-  const TEAM_COLORS = ["#D0502C", "#5B84A8"];
+  const TEAM_COLORS = ["#ef5736", "#409c95", "#ebb33c", "#9078bf", "#5092be", "#df7195"];
   const TURN_SPLASH_MS = 1500;
   const SPOTIFY_SCOPES = [
     "streaming",
@@ -30,7 +30,7 @@
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
   const byYear = (a, b) => a.year - b.year || a.title.localeCompare(b.title, "da");
   const CATEGORY_LABELS = {
-    mixed: "Blandet standard",
+    mixed: "Blandet",
     danish: "Dansk",
     international: "Internationalt",
     christmas: "Julesange",
@@ -45,7 +45,7 @@
   };
   const SPECIAL_EDITIONS = new Set(["christmas", "eurovision", "screen"]);
   const TAG_CATEGORIES = new Set(["70s", "80s", "90s", "00s", "10s", "rock"]);
-  const ORIGIN_LABELS = { mixed: "Danske og internationale", danish: "Danske kunstnere", international: "Internationale kunstnere" };
+  const ORIGIN_LABELS = { mixed: "Alle kunstnere", danish: "Danske kunstnere", international: "Internationale kunstnere" };
   const ARTIST_LETTERS = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZÆØÅ", "0-9"];
 
   const els = {};
@@ -110,39 +110,28 @@
   function bindElements() {
     [
       "sangquiz-app",
-      "app-status",
+      "category-choice",
+      "team-count",
+      "filter-summary",
       "setup-screen",
       "game-screen",
       "finish-screen",
       "setup-teams",
       "add-team-button",
       "start-game-button",
-      "restore-game-button",
       "spotify-client-id",
       "spotify-redirect-uri",
       "spotify-login-button",
       "spotify-connect-button",
       "spotify-forget-button",
       "spotify-mode-status",
-      "spotify-game-client-id",
-      "spotify-game-redirect-uri",
-      "spotify-game-login-button",
-      "spotify-game-connect-button",
-      "spotify-game-forget-button",
+      "spotify-status",
       "spotify-game-mode-status",
       "category-status",
       "artist-letter-options",
       "round-number",
       "deck-status",
       "active-team-name",
-      "hidden-song-label",
-      "record-counter",
-      "record-label",
-      "now-song-card",
-      "current-card-back-number",
-      "current-card-front-year",
-      "current-card-front-title",
-      "current-card-front-artist",
       "play-hidden-button",
       "play-hidden-label",
       "pause-button",
@@ -150,6 +139,7 @@
       "dj-fallback-link",
       "reveal-button",
       "placement-slots",
+      "timeline-nav",
       "reveal-panel",
       "reveal-title",
       "reveal-artist",
@@ -208,7 +198,9 @@
   function bindEvents() {
     els.addTeamButton.addEventListener("click", addSetupTeam);
     els.startGameButton.addEventListener("click", startGame);
-    els.restoreGameButton.addEventListener("click", restoreGame);
+    document.querySelectorAll("[data-dialog]").forEach((button) => {
+      button.addEventListener("click", () => $(button.dataset.dialog).showModal());
+    });
     els.resetGameButton.addEventListener("click", resetGame);
     els.endGameButton.addEventListener("click", () => finishGame("manual"));
     els.newGameButton.addEventListener("click", resetGame);
@@ -219,15 +211,9 @@
     els.continueAfterDiceButton.addEventListener("click", finishStartingRoll);
     els.saveResultButton.addEventListener("click", saveGameResult);
     els.skipResultButton.addEventListener("click", skipGameResult);
-    [els.spotifyLoginButton, els.spotifyGameLoginButton].forEach((button) => {
-      button.addEventListener("click", startSpotifyLogin);
-    });
-    [els.spotifyConnectButton, els.spotifyGameConnectButton].forEach((button) => {
-      button.addEventListener("click", connectSpotifyPlayer);
-    });
-    [els.spotifyForgetButton, els.spotifyGameForgetButton].forEach((button) => {
-      button.addEventListener("click", forgetSpotifyLogin);
-    });
+    els.spotifyLoginButton.addEventListener("click", startSpotifyLogin);
+    els.spotifyConnectButton.addEventListener("click", connectSpotifyPlayer);
+    els.spotifyForgetButton.addEventListener("click", forgetSpotifyLogin);
     els.soundToggleButton.addEventListener("click", toggleSound);
 
     els.djFallbackLink.addEventListener("click", () => {
@@ -238,21 +224,29 @@
       setPlaybackActive(true);
     });
 
-    [els.spotifyClientId, els.spotifyGameClientId].forEach((input) => {
-      input.addEventListener("input", () => {
-        const clientId = input.value.trim();
-        safeSetStorage(CLIENT_ID_KEY, clientId);
-        syncSpotifyClientIdInputs(clientId, input);
-        updateSpotifyUi();
+    els.spotifyClientId.addEventListener("input", () => {
+      safeSetStorage(CLIENT_ID_KEY, els.spotifyClientId.value.trim());
+      updateSpotifyUi();
+    });
+
+    const timeline = els.placementSlots;
+    new ResizeObserver(updateTimelineNav).observe(timeline);
+    timeline.addEventListener("scroll", updateTimelineNav);
+    [...els.timelineNav.children].forEach((button, index) => {
+      button.addEventListener("click", () => {
+        timeline.scrollBy({ left: (index ? 1 : -1) * timeline.clientWidth * 0.75 });
       });
     });
 
-    els.placementSlots.addEventListener("click", (event) => {
+    timeline.addEventListener("click", (event) => {
       const button = event.target.closest("[data-slot]");
-      if (!button) return;
+      if (!button || state.phase !== "guess") return;
       state.selectedSlot = Number(button.dataset.slot);
       saveGame();
-      renderRound();
+      els.placementSlots.querySelectorAll("[data-slot]").forEach((slot) => {
+        slot.setAttribute("aria-pressed", String(slot === button));
+      });
+      els.revealButton.disabled = false;
     });
 
     els.scoreboard.addEventListener("click", (event) => {
@@ -388,23 +382,18 @@
   function render() {
     const previousPagePhase = document.body.dataset.sangquizPhase;
     const pagePhase = state.finished ? "finish" : state.started ? "game" : "setup";
-    const colorIndex = state.finished ? getWinnerTeamIndex() : state.activeTeamIndex;
-    const activeColor = getTeamColor(colorIndex);
 
     document.body.dataset.sangquizMode = mode;
     document.body.dataset.sangquizPhase = pagePhase;
     document.body.dataset.playback = playbackActive ? "playing" : "idle";
-    document.body.style.setProperty("--active-team-color", activeColor);
-    els.sangquizApp.style.setProperty("--active-team-color", activeColor);
     els.sangquizApp.dataset.mode = mode;
     els.setupScreen.hidden = state.started;
     els.gameScreen.hidden = !state.started || state.finished;
     els.finishScreen.hidden = !state.finished;
     els.gameActions.hidden = !state.started || state.finished;
-    if (els.hostPanel && mode === "phone") els.hostPanel.open = true;
-
-    els.appStatus.textContent = getAppStatus();
-    renderSetupState();
+    if (previousPagePhase !== pagePhase) els.hostPanel.close();
+    els.spotifyClientId.value = getSpotifyClientId();
+    updateCategoryUi();
     renderRound();
     renderScoreboard();
     renderFinish();
@@ -415,31 +404,8 @@
     updateSpotifyUi();
     updateSoundUi();
     if (previousPagePhase && previousPagePhase !== pagePhase) {
-      els.sangquizApp.scrollIntoView?.({ block: "start", behavior: "instant" });
+      window.scrollTo({ top: 0, behavior: "instant" });
     }
-  }
-
-  function getAppStatus() {
-    const pool = getActiveSongPool();
-    if (!ALL_SONGS.length) return "Sanglisten mangler";
-    if (state.finished) return "Spil afsluttet";
-    if (state.started) {
-      const team = getActiveTeam();
-      if (state.phase === "starting") return team ? `${team.name} vandt terningeslaget` : "Terningerne afgør starten";
-      return team ? `${team.name}: ${teamSongCount(team)} sange spillet` : "Spil i gang";
-    }
-    return `${pool.length} sange klar · ${getPoolLabel(selectedCategory, selectedFilters)}`;
-  }
-
-  function renderSetupState() {
-    const hasSavedGame = Boolean(state.started && !state.finished && state.teams.length);
-    els.restoreGameButton.hidden = !hasSavedGame;
-    els.restoreGameButton.textContent = hasSavedGame
-      ? `Fortsæt spil (${state.round || 1})`
-      : "Fortsæt spil";
-
-    syncSpotifyClientIdInputs(getSpotifyClientId());
-    updateCategoryUi();
   }
 
   function renderSetupTeams() {
@@ -448,6 +414,7 @@
     setupTeamNames.forEach((name, index) => {
       const row = document.createElement("div");
       row.className = "team-row";
+      row.style.setProperty("--team-color", getTeamColor(index));
 
       const label = document.createElement("label");
       label.className = "team-label";
@@ -460,28 +427,32 @@
       input.maxLength = 24;
       input.value = name;
       input.autocomplete = "off";
+      input.placeholder = label.textContent;
       input.addEventListener("input", () => {
         setupTeamNames[index] = input.value;
+        remove.ariaLabel = `Fjern ${input.value || input.placeholder}`;
         saveSetupTeams();
       });
 
       const remove = document.createElement("button");
       remove.type = "button";
       remove.className = "icon-button";
-      remove.textContent = "-";
+      remove.textContent = "×";
       remove.ariaLabel = `Fjern ${name || `hold ${index + 1}`}`;
-      remove.disabled = setupTeamNames.length <= 2;
+      remove.hidden = setupTeamNames.length <= 2;
       remove.addEventListener("click", () => {
         setupTeamNames.splice(index, 1);
         saveSetupTeams();
         renderSetupTeams();
       });
 
+      label.insertAdjacentHTML("beforeend", '<svg class="icon" aria-hidden="true"><use href="#i-edit"/></svg>');
       row.append(label, input, remove);
       els.setupTeams.append(row);
     });
 
-    els.addTeamButton.disabled = setupTeamNames.length >= 6;
+    els.addTeamButton.hidden = setupTeamNames.length >= 6;
+    els.teamCount.textContent = `${setupTeamNames.length} hold`;
   }
 
   function addSetupTeam() {
@@ -489,6 +460,7 @@
     setupTeamNames.push(`Hold ${setupTeamNames.length + 1}`);
     saveSetupTeams();
     renderSetupTeams();
+    els.setupTeams.querySelector(".team-row:last-child input").select();
   }
 
   function saveSetupTeams() {
@@ -557,15 +529,7 @@
     if (!drawNextSong()) return;
     saveGame();
     render();
-    showTurnSplash(getActiveTeam(), state.round || 1);
-  }
-
-  function restoreGame() {
-    const saved = normalizeState(readStorage(STORAGE_KEY, createEmptyState()));
-    if (!saved.started || saved.finished) return;
-    state = saved;
-    spotify.positions = { ...state.playbackPositions };
-    render();
+    showTurnSplash();
   }
 
   function resetGame() {
@@ -605,6 +569,8 @@
     state.phase = "reveal";
     saveGame();
     renderRound();
+    els.revealPanel.focus({ preventScroll: true });
+    els.revealPanel.scrollIntoView({ block: "nearest" });
     triggerRevealFeedback(result.correct, getTeamColor(state.activeTeamIndex));
     playUiSound(result.correct ? "flip" : "wrong");
   }
@@ -646,7 +612,7 @@
     if (!drawNextSong()) return;
     saveGame();
     render();
-    showTurnSplash(getActiveTeam(), state.round || 1);
+    showTurnSplash();
   }
 
   function addSongToTimeline(team, song) {
@@ -697,56 +663,41 @@
     const timeline = team ? team.timeline.slice().sort(byYear) : [];
     const songNumber = getTeamTurnNumber(team, song);
     const songLabel = song ? `Sang nr. ${songNumber}` : "Ingen sang";
-    const activeColor = getTeamColor(state.activeTeamIndex);
 
-    document.body.style.setProperty("--active-team-color", activeColor);
-    els.sangquizApp.style.setProperty("--active-team-color", activeColor);
     els.roundNumber.textContent = songLabel;
-    els.deckStatus.textContent = team
-      ? `${team.name}: ${teamSongCount(team)} spillet · ${remainingSongCount()} i puljen`
-      : `${remainingSongCount()} i puljen`;
+    const remaining = remainingSongCount();
+    els.deckStatus.textContent = `${CATEGORY_LABELS[state.songCategory]} · ${remaining.toLocaleString("da-DK")} ${remaining === 1 ? "sang" : "sange"} tilbage`;
     els.activeTeamName.textContent = team ? team.name : "Hold";
-    els.hiddenSongLabel.textContent = songLabel;
-    els.recordLabel.textContent = team ? team.name : "Plade";
-    renderCurrentSongCard(song);
+    els.activeTeamName.style.setProperty("--letters", els.activeTeamName.textContent.length);
+    els.revealButton.hidden = state.phase === "reveal";
     els.revealButton.disabled = !song || state.phase === "reveal" || state.selectedSlot < 0;
     els.playHiddenButton.disabled = !song || playbackChecking;
     els.pauseButton.disabled = !song || (!spotify.deviceId && !playbackActive);
     els.restartButton.disabled = !song || playbackChecking;
 
     renderPlacementTimeline(timeline);
+    updateTimelineNav();
     renderRevealPanel(song, timeline);
     updateSpotifyUi();
   }
 
-  function renderCurrentSongCard(song) {
-    const showAnswerCard = state.phase === "reveal" && Boolean(song);
-    const currentCard = els.nowSongCard.closest(".current-card");
-    if (currentCard) currentCard.dataset.answerVisible = showAnswerCard ? "true" : "false";
-    els.recordCounter.textContent = "";
-    els.currentCardBackNumber.textContent = "";
-    els.nowSongCard.hidden = !showAnswerCard;
-    els.nowSongCard.classList.toggle("is-revealed", showAnswerCard);
-    els.nowSongCard.toggleAttribute("aria-busy", !song);
-    if (!song) {
-      els.currentCardFrontYear.textContent = "0000";
-      els.currentCardFrontTitle.textContent = "Ingen sang";
-      els.currentCardFrontArtist.textContent = "";
-      return;
-    }
-
-    els.currentCardFrontYear.textContent = String(song.year);
-    els.currentCardFrontTitle.textContent = song.title;
-    els.currentCardFrontArtist.textContent = song.artist;
+  function updateTimelineNav() {
+    const { scrollLeft, scrollWidth, clientWidth } = els.placementSlots;
+    els.timelineNav.hidden = scrollWidth <= clientWidth;
+    els.timelineNav.firstElementChild.disabled = scrollLeft < 1;
+    els.timelineNav.lastElementChild.disabled = scrollLeft + clientWidth >= scrollWidth - 1;
   }
 
   function renderPlacementTimeline(timeline) {
     els.placementSlots.replaceChildren();
     const song = state.phase === "reveal" ? getCurrentSong() : null;
-    const correctSlot = song ? getCorrectSlot(timeline, song.year) : -1;
+    // A matching year can be placed on either side of the existing card.
+    const correctSlot = !song ? -1 : evaluatePlacement(timeline, song, state.selectedSlot).correct
+      ? state.selectedSlot
+      : getCorrectSlot(timeline, song.year);
 
     if (!timeline.length) {
-      els.placementSlots.append(createSlotButton(0, "Læg her", "som første sang", correctSlot));
+      els.placementSlots.append(createSlotButton(0, "Første sang", "Placeringen er valgt automatisk", correctSlot));
       state.selectedSlot = 0;
       return;
     }
@@ -755,7 +706,7 @@
       if (isSelectableSlot(timeline, index)) {
         els.placementSlots.append(createSlotButton(index, "Læg her", formatSlot(timeline, index), correctSlot));
       }
-      if (timeline[index]) els.placementSlots.append(createTimelineCard(timeline[index], index));
+      if (timeline[index]) els.placementSlots.append(createTimelineCard(timeline[index]));
     }
   }
 
@@ -764,7 +715,8 @@
     button.type = "button";
     button.className = "slot-button";
     button.dataset.slot = String(index);
-    button.setAttribute("aria-label", `Placér ${hint}`);
+    button.disabled = state.phase === "reveal";
+    button.setAttribute("aria-label", mainLabel === "Første sang" ? mainLabel : `Placér ${hint}`);
     button.setAttribute("aria-pressed", index === state.selectedSlot ? "true" : "false");
     if (index === correctSlot) button.dataset.correctSlot = "true";
     if (state.phase === "reveal" && index === state.selectedSlot && index !== correctSlot) {
@@ -783,25 +735,10 @@
     return button;
   }
 
-  function createTimelineCard(entry, index) {
+  function createTimelineCard(entry) {
     const card = document.createElement("article");
-    card.className = "timeline-card song-card is-revealed";
+    card.className = "timeline-card";
     card.setAttribute("aria-label", `${entry.title} af ${entry.artist} fra ${entry.year}`);
-
-    const inner = document.createElement("div");
-    inner.className = "song-card-inner";
-
-    const back = document.createElement("div");
-    back.className = "song-card-face song-card-back";
-
-    const mark = document.createElement("span");
-    mark.className = "song-card-mark";
-    mark.textContent = "?";
-
-    back.append(mark);
-
-    const front = document.createElement("div");
-    front.className = "song-card-face song-card-front";
 
     const year = document.createElement("strong");
     year.className = "song-card-year";
@@ -815,9 +752,7 @@
     artist.className = "song-card-artist";
     artist.textContent = entry.artist;
 
-    front.append(year, title, artist);
-    inner.append(back, front);
-    card.append(inner);
+    card.append(year, title, artist);
     return card;
   }
 
@@ -838,10 +773,16 @@
     els.bonusLabelHelp.textContent = isScreenEdition
       ? "+1 bonuspoint for værkets navn – ikke for titel og kunstner."
       : "+1 bonuspoint oven i rundens øvrige point.";
-    els.placementResult.textContent = result.correct
-      ? `Korrekt placering: ${formatSlot(timeline, state.selectedSlot)}`
-      : `Ikke korrekt. Rigtig placering: ${formatSlot(timeline, getCorrectSlot(timeline, song.year))}`;
+    els.placementResult.textContent = !timeline.length
+      ? "Første sang på tidslinjen giver 1 point."
+      : result.correct
+        ? `Rigtigt! Sangen hører til ${formatSlot(timeline, state.selectedSlot)}.`
+        : `Forkert placering. Sangen hører til ${formatSlot(timeline, getCorrectSlot(timeline, song.year))}.`;
     els.placementResult.dataset.correct = result.correct ? "true" : "false";
+    const suggestedAction = result.correct ? "award" : "discard";
+    els.scoreButtons.forEach((button) => {
+      button.classList.toggle("primary-button", button.dataset.scoreAction === suggestedAction);
+    });
   }
 
   function renderScoreboard() {
@@ -972,6 +913,8 @@
     if (!els.diceOverlay) return;
     const visible = state.started && !state.finished && state.phase === "starting" && state.startingRoll;
     els.diceOverlay.hidden = !visible;
+    els.sangquizApp.inert = Boolean(visible);
+    document.querySelector(".nav").inert = Boolean(visible);
     if (!visible) return;
 
     const rounds = state.startingRoll.rounds || [];
@@ -981,6 +924,7 @@
       ? `${winner.name} starter${rerolls ? ` efter ${rerolls} omslag` : ""}. Højeste slag vandt.`
       : "Højeste slag starter. Ved samme højeste slag slås der om.";
     els.continueAfterDiceButton.textContent = winner ? `Start med ${winner.name}` : "Start spillet";
+    els.continueAfterDiceButton.focus();
     els.diceResults.replaceChildren();
 
     rounds.forEach((round, roundIndex) => {
@@ -1005,6 +949,7 @@
         const face = document.createElement("span");
         face.className = "dice-face";
         face.textContent = String(roll.value);
+        face.dataset.value = String(roll.value);
         face.style.setProperty("--active-team-color", getTeamColor(roll.teamIndex));
         face.style.animationDelay = `${roundIndex * 0.12 + rollIndex * 0.05}s`;
 
@@ -1322,11 +1267,6 @@
     return first.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   }
 
-  function getPoolLabel(category, filters) {
-    const { origin, letters } = normalizeFilters(filters);
-    return [CATEGORY_LABELS[category], ORIGIN_LABELS[origin], letters.length ? `Kunstnere: ${letters.join(", ")}` : "Alle bogstaver"].join(" · ");
-  }
-
   function updateCategoryUi() {
     if (!els.categoryButtons) return;
     const inProgress = state.started && !state.finished;
@@ -1352,11 +1292,16 @@
     const count = getSongPool(category, filters).length;
     const categoryCount = getSongPool(category, { origin: filters.origin }).length;
     els.startGameButton.disabled = !count || categoryCount < MIN_CATEGORY_SONGS;
+    if (els.categoryChoice) {
+      els.categoryChoice.textContent = CATEGORY_LABELS[category];
+      els.filterSummary.textContent = [ORIGIN_LABELS[filters.origin], filters.letters.join(", ")].filter(Boolean).join(" · ");
+      els.categoryStatus.classList.toggle("error", els.startGameButton.disabled && !inProgress);
+    }
     if (els.categoryStatus) {
       els.categoryStatus.textContent = categoryCount < MIN_CATEGORY_SONGS
         ? `Kategorien har kun ${categoryCount} brugbare sange. Vælg en pulje med mindst ${MIN_CATEGORY_SONGS} sange.`
         : count
-        ? `${count} sange i puljen · ${getPoolLabel(category, filters)}`
+        ? `${count.toLocaleString("da-DK")} ${count === 1 ? "sang" : "sange"}`
         : "Ingen sange matcher dine valg. Vælg flere bogstaver, Alle eller en anden kategori.";
     }
   }
@@ -1496,7 +1441,7 @@
     setSpotifyStatus(`Defekt link: ${song.title} blev sprunget over${hasNextSong ? " · ny sang klar" : ""}`);
     saveGame();
     render();
-    if (hasNextSong) showTurnSplash(getActiveTeam(), state.round || 1);
+    if (hasNextSong) showTurnSplash();
   }
 
   function setPlaybackActive(active) {
@@ -1540,14 +1485,18 @@
     equalizerFrame = window.requestAnimationFrame(renderEqualizerFrame);
   }
 
-  function showTurnSplash(team, songNumber) {
+  function showTurnSplash() {
+    const team = getActiveTeam();
     if (!els.turnSplash || !team) return;
+    window.scrollTo({ top: 0, behavior: "instant" });
+    els.playHiddenButton.focus({ preventScroll: true });
     window.clearTimeout(splashTimer);
 
     const color = getTeamColor(state.activeTeamIndex);
-    els.turnSplash.style.background = color;
+    els.turnSplash.style.setProperty("--team-color", color);
+    els.turnSplash.style.setProperty("--letters", team.name.length);
     els.turnSplashTeam.textContent = team.name;
-    els.turnSplashSong.textContent = `Sang nr. ${songNumber}`;
+    els.turnSplashSong.textContent = els.roundNumber.textContent;
     els.turnSplash.hidden = false;
     els.turnSplash.setAttribute("aria-hidden", "false");
 
@@ -1560,15 +1509,15 @@
   }
 
   function triggerRevealFeedback(correct, color) {
-    if (!els.nowSongCard) return;
+    if (!els.revealPanel) return;
 
-    delete els.nowSongCard.dataset.feedback;
-    void els.nowSongCard.offsetWidth;
-    els.nowSongCard.dataset.feedback = correct ? "correct" : "wrong";
+    delete els.revealPanel.dataset.feedback;
+    void els.revealPanel.offsetWidth;
+    els.revealPanel.dataset.feedback = correct ? "correct" : "wrong";
 
     window.clearTimeout(feedbackTimer);
     feedbackTimer = window.setTimeout(() => {
-      delete els.nowSongCard.dataset.feedback;
+      delete els.revealPanel.dataset.feedback;
     }, 760);
 
     if (correct) launchConfetti(color, false);
@@ -1694,7 +1643,6 @@
   function updateRedirectUri() {
     const redirectUri = getRedirectUri();
     els.spotifyRedirectUri.value = redirectUri;
-    els.spotifyGameRedirectUri.value = redirectUri;
   }
 
   function updateSpotifyUi() {
@@ -1703,19 +1651,11 @@
     const hasToken = Boolean(token?.access_token || token?.refresh_token);
     const hasPendingLogin = Boolean(readStorage(PKCE_KEY, null));
     const song = getCurrentSong();
-    [els.spotifyLoginButton, els.spotifyGameLoginButton].forEach((button) => {
-      button.disabled = !clientId;
-    });
-    [els.spotifyConnectButton, els.spotifyGameConnectButton].forEach((button) => {
-      button.disabled = !clientId || spotify.connecting || !hasToken;
-      button.textContent = spotify.connecting ? "Forbinder…" : spotify.ready ? "Forbind igen" : "Forbind afspiller";
-    });
-    [els.spotifyForgetButton, els.spotifyGameForgetButton].forEach((button) => {
-      button.disabled = !(hasToken || hasPendingLogin || spotify.player);
-    });
-    [els.spotifyModeStatus, els.spotifyGameModeStatus].forEach((status) => {
-      status.textContent = spotify.status;
-    });
+    els.spotifyLoginButton.disabled = !clientId;
+    els.spotifyConnectButton.disabled = !clientId || spotify.connecting || !hasToken;
+    els.spotifyConnectButton.textContent = spotify.connecting ? "Forbinder…" : spotify.ready ? "Forbind igen" : "Forbind afspiller";
+    els.spotifyForgetButton.disabled = !(hasToken || hasPendingLogin || spotify.player);
+    setSpotifyStatus(spotify.status);
     const playLabel = playbackChecking
       ? "Tjekker sanglink…"
       : playbackActive
@@ -1753,14 +1693,8 @@
 
   function setSpotifyStatus(message) {
     spotify.status = message;
-    [els.spotifyModeStatus, els.spotifyGameModeStatus].forEach((status) => {
+    [els.spotifyModeStatus, els.spotifyGameModeStatus, els.spotifyStatus].forEach((status) => {
       if (status) status.textContent = message;
-    });
-  }
-
-  function syncSpotifyClientIdInputs(clientId, source = null) {
-    [els.spotifyClientId, els.spotifyGameClientId].forEach((input) => {
-      if (input && input !== source && input.value !== clientId) input.value = clientId;
     });
   }
 
@@ -1901,7 +1835,7 @@
     safeRemoveStorage(TOKEN_KEY);
     safeRemoveStorage(PKCE_KEY);
     safeRemoveStorage(CLIENT_ID_KEY);
-    syncSpotifyClientIdInputs(DEFAULT_CLIENT_ID);
+    els.spotifyClientId.value = DEFAULT_CLIENT_ID;
     setSpotifyStatus("Spotify-login og afspiller er fjernet fra denne browser");
     setPlaybackActive(false);
     updateSpotifyUi();
