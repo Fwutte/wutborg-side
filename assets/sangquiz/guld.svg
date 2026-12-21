@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 196 89">
+  <defs>
+    <linearGradient id="gold" x1="0" x2="1" y1="0" y2="1">
+      <stop stop-color="#f9ae30"/><stop offset=".23" stop-color="#fce283"/><stop offset=".48" stop-color="#e99428"/>
+      <stop offset=".7" stop-color="#ffe89a"/><stop offset="1" stop-color="#ef9423"/>
+    </linearGradient>
+    <path id="glint" d="M0-12Q2-1 10 0 1 1 0 12-1 1-10 0-1-1 0-12"/>
+    <g id="wing">
+      <path d="M0 37L43 49 49 58 11 46ZM15 54L50 62 57 70 27 62ZM33 69L59 73 66 78 46 76Z" fill="#db472d"/>
+      <use xlink:href="#glint" transform="translate(36 23)" fill="#f3a322"/>
+      <use xlink:href="#glint" transform="translate(15 14) scale(.43)" fill="#e45731"/>
+    </g>
+  </defs>
+  <use xlink:href="#wing" transform="translate(2 -7)"/>
+  <use xlink:href="#wing" transform="translate(194 -7) scale(-1 1)"/>
+  <g transform="translate(98 44)">
+    <circle r="42" fill="#1c2a43"/>
+    <circle r="39" fill="url(#gold)"/>
+    <path d="M-38-8A39 39 0 0 1-18-34L38 8A39 39 0 0 1 18 34Z" fill="#fff3ba" opacity=".8"/>
+    <g fill="none" stroke="#b87728" opacity=".65">
+      <circle r="36"/><circle r="33"/><circle r="30"/><circle r="27"/><circle r="24"/>
+    </g>
+    <circle r="20" fill="#18253b"/>
+    <path fill="#ffe490" d="M0-14 4-5 14-4 6 3 8 13 0 8-9 13-7 3-14-4-4-5Z"/>
+  </g>
+</svg>

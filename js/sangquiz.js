@@ -949,6 +949,7 @@
         const face = document.createElement("span");
         face.className = "dice-face";
         face.textContent = String(roll.value);
+        face.dataset.value = String(roll.value);
         face.style.setProperty("--active-team-color", getTeamColor(roll.teamIndex));
         face.style.animationDelay = `${roundIndex * 0.12 + rollIndex * 0.05}s`;
 
@@ -1492,7 +1493,8 @@
     window.clearTimeout(splashTimer);
 
     const color = getTeamColor(state.activeTeamIndex);
-    els.turnSplash.style.background = color;
+    els.turnSplash.style.setProperty("--team-color", color);
+    els.turnSplash.style.setProperty("--letters", team.name.length);
     els.turnSplashTeam.textContent = team.name;
     els.turnSplashSong.textContent = els.roundNumber.textContent;
     els.turnSplash.hidden = false;

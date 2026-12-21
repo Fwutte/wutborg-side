@@ -9,8 +9,8 @@
     name="description"
     content="Sangquiz er et musikquiz-spil med hold, tidslinjer, point og manuel eller valgfri Spotify-afspilning i Wutborg Arcade."
   />
-  <link rel="stylesheet" href="css/sangquiz.css?v=single-1" />
-  <link rel="stylesheet" href="css/sangquiz-player.css?v=single-1" />
+  <link rel="stylesheet" href="css/sangquiz.css?v=kyst-1" />
+  <link rel="stylesheet" href="css/sangquiz-player.css?v=kyst-1" />
 </head>
 <body>
   <svg width="0" height="0" class="icons" aria-hidden="true">
@@ -126,90 +126,79 @@
               <span id="round-number" class="round-meta"></span>
               <h1 id="active-team-name"></h1>
               <p id="deck-status"></p>
+              <div class="player-controls">
+                <a id="dj-fallback-link" class="link-button manual-link" href="#" target="_blank" rel="noopener noreferrer" hidden aria-hidden="true" tabindex="-1">Åbn sang i Spotify</a>
+                <button id="pause-button" class="pause-button" type="button" aria-label="Pause"><svg class="icon" aria-hidden="true"><path d="M8 5v14m8-14v14" stroke-width="4"/></svg>Pause</button>
+                <button id="restart-button" class="restart-button" type="button" aria-label="Start sangen forfra"><svg class="icon" aria-hidden="true"><use href="#i-history"/></svg>Start forfra</button>
+              </div>
+              <p id="spotify-game-mode-status" role="status"></p>
             </div>
             <div class="turntable">
               <button id="play-hidden-button" class="play-hidden record-play-button dance-play-button" type="button" aria-label="Åbn sang i Spotify">
-                <svg class="dance-play-scene" viewBox="0 0 640 480" aria-hidden="true" focusable="false">
+                <svg class="dance-play-scene" viewBox="0 26 450 406" aria-hidden="true" focusable="false">
                   <defs>
-                    <linearGradient id="deckCase" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#465571"/><stop offset=".55" stop-color="#2d3e56"/><stop offset="1" stop-color="#202d43"/></linearGradient>
-                    <radialGradient id="deckGlow"><stop stop-color="#dce88c" stop-opacity=".42"/><stop offset="1" stop-color="#dce88c" stop-opacity="0"/></radialGradient>
                     <radialGradient id="deckVinyl"><stop stop-color="#3b4252"/><stop offset=".48" stop-color="#08111e"/><stop offset=".76" stop-color="#1d283b"/><stop offset="1" stop-color="#0b0e1a"/></radialGradient>
                     <linearGradient id="deckMetal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff4c5"/><stop offset=".24" stop-color="#ddba76"/><stop offset=".5" stop-color="#6d754c"/><stop offset=".8" stop-color="#f0d293"/><stop offset="1" stop-color="#a98952"/></linearGradient>
-                    <linearGradient id="deckArm"><stop stop-color="#688979"/><stop offset=".4" stop-color="#f1f3d3"/><stop offset=".65" stop-color="#c9d4b2"/><stop offset="1" stop-color="#658774"/></linearGradient>
-                    <linearGradient id="deckLabel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffb852"/><stop offset="1" stop-color="#ef542e"/></linearGradient>
+                    <linearGradient id="deckArm"><stop stop-color="#a96133"/><stop offset=".4" stop-color="#ffe8a6"/><stop offset=".65" stop-color="#ffcc80"/><stop offset="1" stop-color="#db822f"/></linearGradient>
+                    <linearGradient id="deckLabel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff9249"/><stop offset="1" stop-color="#e2362a"/></linearGradient>
                     <linearGradient id="deckMeter" x1="0" y1="1" x2="0" y2="0"><stop stop-color="#7ed8b0"/><stop offset=".55" stop-color="#eee084"/><stop offset="1" stop-color="#ff9a60"/></linearGradient>
                     <clipPath id="deckDiscClip"><circle r="159"/></clipPath>
-                    <pattern id="deckMeterSegments" width="8" height="10" patternUnits="userSpaceOnUse"><rect width="8" height="7" fill="white"/></pattern>
-                    <mask id="deckMeterMask"><rect x="448" y="170" width="150" height="142" fill="url(#deckMeterSegments)"/></mask>
                   </defs>
-                  <rect width="640" height="480" rx="24" fill="url(#deckCase)"/>
-                  <path class="deck-corner-stripe" d="M520 0h36l84 84v36zM574 0h20l46 46v20z"/>
-                  <rect class="deck-frame" x="10" y="10" width="620" height="460" rx="18"/>
-                  <text class="deck-brand" x="34" y="47">SANGQUIZ</text>
-                  <g class="deck-side-label"><rect x="505" y="26" width="100" height="30" rx="15"/><text x="555" y="46" text-anchor="middle">SIDE A</text></g>
-                  <circle cx="218" cy="226" r="228" fill="url(#deckGlow)"/>
-                  <ellipse cx="224" cy="251" rx="169" ry="165" fill="#05140f" opacity=".5"/>
                   <g transform="translate(218 230)">
+                    <circle r="193" fill="none" stroke="#ffe8ad" stroke-width="1" opacity=".52"/>
+                    <circle r="185" fill="none" stroke="#ffe8ad" stroke-width="1" opacity=".35"/>
                     <g class="deck-index-ring"><path d="M0-174v7" transform="rotate(0)" /><path d="M0-174v3" transform="rotate(7.5)" /><path d="M0-174v3" transform="rotate(15)" /><path d="M0-174v3" transform="rotate(22.5)" /><path d="M0-174v7" transform="rotate(30)" /><path d="M0-174v3" transform="rotate(37.5)" /><path d="M0-174v3" transform="rotate(45)" /><path d="M0-174v3" transform="rotate(52.5)" /><path d="M0-174v7" transform="rotate(60)" /><path d="M0-174v3" transform="rotate(67.5)" /><path d="M0-174v3" transform="rotate(75)" /><path d="M0-174v3" transform="rotate(82.5)" /><path d="M0-174v7" transform="rotate(90)" /><path d="M0-174v3" transform="rotate(97.5)" /><path d="M0-174v3" transform="rotate(105)" /><path d="M0-174v3" transform="rotate(112.5)" /><path d="M0-174v7" transform="rotate(120)" /><path d="M0-174v3" transform="rotate(127.5)" /><path d="M0-174v3" transform="rotate(135)" /><path d="M0-174v3" transform="rotate(142.5)" /><path d="M0-174v7" transform="rotate(150)" /><path d="M0-174v3" transform="rotate(157.5)" /><path d="M0-174v3" transform="rotate(165)" /><path d="M0-174v3" transform="rotate(172.5)" /><path d="M0-174v7" transform="rotate(180)" /><path d="M0-174v3" transform="rotate(187.5)" /><path d="M0-174v3" transform="rotate(195)" /><path d="M0-174v3" transform="rotate(202.5)" /><path d="M0-174v7" transform="rotate(210)" /><path d="M0-174v3" transform="rotate(217.5)" /><path d="M0-174v3" transform="rotate(225)" /><path d="M0-174v3" transform="rotate(232.5)" /><path d="M0-174v7" transform="rotate(240)" /><path d="M0-174v3" transform="rotate(247.5)" /><path d="M0-174v3" transform="rotate(255)" /><path d="M0-174v3" transform="rotate(262.5)" /><path d="M0-174v7" transform="rotate(270)" /><path d="M0-174v3" transform="rotate(277.5)" /><path d="M0-174v3" transform="rotate(285)" /><path d="M0-174v3" transform="rotate(292.5)" /><path d="M0-174v7" transform="rotate(300)" /><path d="M0-174v3" transform="rotate(307.5)" /><path d="M0-174v3" transform="rotate(315)" /><path d="M0-174v3" transform="rotate(322.5)" /><path d="M0-174v7" transform="rotate(330)" /><path d="M0-174v3" transform="rotate(337.5)" /><path d="M0-174v3" transform="rotate(345)" /><path d="M0-174v3" transform="rotate(352.5)" /></g>
                     <circle class="deck-orbit" r="178"/>
                     <circle r="164" fill="url(#deckMetal)"/>
                     <circle r="160" fill="url(#deckVinyl)"/>
+                    <g stroke="#ffedc5" fill="none" stroke-linecap="round">
+                      <circle r="155" stroke-width="2" stroke-dasharray="54 950" transform="rotate(209)"/>
+                      <circle r="155" stroke-width="2" stroke-dasharray="13 990" transform="rotate(233)"/>
+                      <circle r="141" stroke-width="1" stroke-dasharray="39 920" transform="rotate(-23)"/>
+                    </g>
                     <g class="deck-record-spin">
                       <g class="deck-grooves"><circle r="80" /><circle r="86" /><circle r="92" /><circle r="98" /><circle r="104" /><circle r="110" /><circle r="116" /><circle r="122" /><circle r="128" /><circle r="134" /><circle r="140" /><circle r="146" /><circle r="152" /></g>
                       <g class="deck-sheen" clip-path="url(#deckDiscClip)"><path d="M0 0-176-74-110-150zM0 0 176 74 110 150z"/><path class="deck-sheen-fine" d="M0 0-170-122-147-148zM0 0 170 122 147 148z"/></g>
                       <circle r="75" fill="url(#deckLabel)"/>
+                      <circle r="66" stroke="#ffebaa" stroke-width="1.5" fill="none"/>
                       <path class="deck-label-stripe" d="M-68-28a75 75 0 0 1 91-44L45-60a75 75 0 0 0-111 36zM68 28a75 75 0 0 1-91 44L-45 60a75 75 0 0 0 111-36z"/>
                       <circle class="deck-label-dot" cx="0" cy="-65" r="3"/><circle class="deck-label-dot" cx="0" cy="65" r="3"/>
                     </g>
                     <circle class="deck-play-ripple" r="52"/>
                     <circle class="dance-control-core" r="49"/>
                     <path class="dance-play-mark" d="M-11-22a3 3 0 0 1 5-2L25-3a4 4 0 0 1 0 6L-6 24a3 3 0 0 1-5-2z"/>
-                    <g class="dance-playing-mark"><rect class="dance-playing-bar" x="-20" y="-16" width="9" height="32" rx="4.5"/><rect class="dance-playing-bar" x="-4.5" y="-25" width="9" height="50" rx="4.5"/><rect class="dance-playing-bar" x="11" y="-11" width="9" height="22" rx="4.5"/></g>
-                  </g>
-                  <g class="deck-meter-panel">
-                    <rect x="433" y="139" width="175" height="213" rx="14"/>
-                    <text class="deck-meter-label" x="451" y="164">LYD</text>
-                    <g class="deck-status-lights"><circle cx="563" cy="159" r="3"/><circle cx="575" cy="159" r="3"/><circle cx="587" cy="159" r="3"/></g>
-                    <path class="deck-meter-lines" d="M451 192h137M451 230h137M451 268h137M451 307h137"/>
-                    <g id="music-equalizer" class="music-equalizer" mask="url(#deckMeterMask)">
-                    <rect class="music-eq-bar" data-eq-bar="0" x="456" y="185" width="5" height="116" rx="2" />
-                    <rect class="music-eq-bar" data-eq-bar="1" x="464" y="185" width="5" height="116" rx="2" />
-                    <rect class="music-eq-bar" data-eq-bar="2" x="472" y="185" width="5" height="116" rx="2" />
-                    <rect class="music-eq-bar" data-eq-bar="3" x="480" y="185" width="5" height="116" rx="2" />
-                    <rect class="music-eq-bar" data-eq-bar="4" x="488" y="185" width="5" height="116" rx="2" />
-                    <rect class="music-eq-bar" data-eq-bar="5" x="496" y="185" width="5" height="116" rx="2" />
-                    <rect class="music-eq-bar" data-eq-bar="6" x="504" y="185" width="5" height="116" rx="2" />
-                    <rect class="music-eq-bar" data-eq-bar="7" x="512" y="185" width="5" height="116" rx="2" />
-                    <rect class="music-eq-bar" data-eq-bar="8" x="520" y="185" width="5" height="116" rx="2" />
-                    <rect class="music-eq-bar" data-eq-bar="9" x="528" y="185" width="5" height="116" rx="2" />
-                    <rect class="music-eq-bar" data-eq-bar="10" x="536" y="185" width="5" height="116" rx="2" />
-                    <rect class="music-eq-bar" data-eq-bar="11" x="544" y="185" width="5" height="116" rx="2" />
-                    <rect class="music-eq-bar" data-eq-bar="12" x="552" y="185" width="5" height="116" rx="2" />
-                    <rect class="music-eq-bar" data-eq-bar="13" x="560" y="185" width="5" height="116" rx="2" />
-                    <rect class="music-eq-bar" data-eq-bar="14" x="568" y="185" width="5" height="116" rx="2" />
-                    <rect class="music-eq-bar" data-eq-bar="15" x="576" y="185" width="5" height="116" rx="2" />
+                    <g class="dance-playing-mark">
+                      <g id="music-equalizer" class="music-equalizer" transform="translate(-270 -147) scale(.52 .57)">
+                        <rect class="music-eq-bar" data-eq-bar="0" x="456" y="185" width="5" height="116" rx="2" />
+                        <rect class="music-eq-bar" data-eq-bar="1" x="464" y="185" width="5" height="116" rx="2" />
+                        <rect class="music-eq-bar" data-eq-bar="2" x="472" y="185" width="5" height="116" rx="2" />
+                        <rect class="music-eq-bar" data-eq-bar="3" x="480" y="185" width="5" height="116" rx="2" />
+                        <rect class="music-eq-bar" data-eq-bar="4" x="488" y="185" width="5" height="116" rx="2" />
+                        <rect class="music-eq-bar" data-eq-bar="5" x="496" y="185" width="5" height="116" rx="2" />
+                        <rect class="music-eq-bar" data-eq-bar="6" x="504" y="185" width="5" height="116" rx="2" />
+                        <rect class="music-eq-bar" data-eq-bar="7" x="512" y="185" width="5" height="116" rx="2" />
+                        <rect class="music-eq-bar" data-eq-bar="8" x="520" y="185" width="5" height="116" rx="2" />
+                        <rect class="music-eq-bar" data-eq-bar="9" x="528" y="185" width="5" height="116" rx="2" />
+                        <rect class="music-eq-bar" data-eq-bar="10" x="536" y="185" width="5" height="116" rx="2" />
+                        <rect class="music-eq-bar" data-eq-bar="11" x="544" y="185" width="5" height="116" rx="2" />
+                        <rect class="music-eq-bar" data-eq-bar="12" x="552" y="185" width="5" height="116" rx="2" />
+                        <rect class="music-eq-bar" data-eq-bar="13" x="560" y="185" width="5" height="116" rx="2" />
+                        <rect class="music-eq-bar" data-eq-bar="14" x="568" y="185" width="5" height="116" rx="2" />
+                        <rect class="music-eq-bar" data-eq-bar="15" x="576" y="185" width="5" height="116" rx="2" />
+                      </g>
                     </g>
-                    <text class="deck-meter-caption" x="452" y="330">WUTBORG RECORDS</text>
                   </g>
                   <g class="deck-tonearm">
                     <circle cx="408" cy="101" r="29" fill="#081e16"/>
                     <circle cx="408" cy="101" r="23" fill="url(#deckMetal)"/>
-                    <circle cx="408" cy="101" r="15" fill="#1b392b"/>
+                    <circle cx="408" cy="101" r="15" fill="#192238"/>
                     <path class="deck-arm-shadow" d="M408 101v72q0 14-10 25l-58 62"/>
                     <path class="deck-arm" d="M408 101v72q0 14-10 25l-58 62"/>
                     <g transform="translate(338 262) rotate(42)"><rect class="deck-cartridge" x="-12" y="-8" width="24" height="41" rx="5"/><path d="M-6 22H6" stroke="#ffb170" stroke-width="5"/><path d="M0 33v8" stroke="#e9e2bf" stroke-width="2"/></g>
                   </g>
-                  <g class="deck-ornament"><path d="M453 380h58m16 0h60"/><circle cx="520" cy="380" r="4"/></g>
-                  <path class="deck-footer-rule" d="M34 414h572"/>
                 </svg>
                 <span id="play-hidden-label" class="record-play-text">Åbn sang i Spotify</span>
               </button>
-              <div class="player-controls">
-                <a id="dj-fallback-link" class="link-button manual-link" href="#" target="_blank" rel="noopener noreferrer" hidden aria-hidden="true" tabindex="-1">Åbn sang i Spotify</a>
-                <button id="pause-button" class="pause-button" type="button" aria-label="Pause">Pause</button>
-                <button id="restart-button" class="restart-button" type="button" aria-label="Start sangen forfra">Start forfra</button>
-              </div>
-              <p id="spotify-game-mode-status" role="status"></p>
             </div>
           </div>
         </div>
@@ -257,7 +246,7 @@
 
     <section id="finish-screen" class="panel" aria-label="Resultat" hidden>
       <div class="finish-card">
-        <span class="round-meta"><svg class="icon" aria-hidden="true"><use href="#i-cup"/></svg> Resultat</span>
+        <span class="round-meta">Resultat</span>
         <h2 id="finish-title">Spillet er slut</h2>
         <p id="finish-summary" class="status-line">0 runder spillet</p>
         <ul id="winner-list" class="winner-list"></ul>
@@ -363,6 +352,6 @@
   <script src="js/highscores.js"></script>
   <script src="js/sangquiz-data.js?v=20260922-origin100"></script>
   <script src="js/sangquiz-special-data.js?v=20260724-categories100"></script>
-  <script src="js/sangquiz.js?v=single-1"></script>
+  <script src="js/sangquiz.js?v=kyst-1"></script>
 </body>
 </html>
