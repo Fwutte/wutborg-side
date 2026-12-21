@@ -161,7 +161,7 @@ details[open] > summary .icon:last-child { transform: rotate(180deg); }
 .team-label { display: flex; align-items: center; justify-content: space-between; position: absolute; inset: 0 17px 0 13px; font-size: 0; pointer-events: none; }
 .team-label .icon { color: #787b83; width: 17px; pointer-events: auto; cursor: text; }
 .team-row:has(button:not([hidden])) .team-label { right: 59px; }
-.team-label::before, .score-name strong::before {
+.team-label::before, .score-name strong::before, .score-controls strong::before {
   content: "";
   width: 36px;
   height: 36px;
@@ -194,7 +194,25 @@ details[open] > summary .icon:last-child { transform: rotate(180deg); }
 }
 .cover { width: 100%; position: relative; transition: transform .18s ease; }
 .cover img { display: block; width: 100%; border-radius: 10px; }
-.categories button:hover .cover { transform: translateY(-3px); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .cover { isolation: isolate; }
+  .cover::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    width: 65%;
+    aspect-ratio: 1;
+    left: 18%;
+    top: 4%;
+    border-radius: 50%;
+    background: radial-gradient(circle, #f8e9b5 3%, var(--red) 4% 29%, transparent 30%),
+      repeating-radial-gradient(circle, transparent 0 2px, #ffffff35 2.5px 3px),
+      conic-gradient(from 25deg, var(--ink), #8693ad 13%, var(--ink) 24% 54%, #8693ad 63%, var(--ink) 75%);
+    transition: transform .32s ease;
+  }
+  .categories button:is(:hover, :focus-visible) .cover { transform: translateY(-2px); }
+  .categories button:is(:hover, :focus-visible) .cover::before { transform: translateY(-24%) rotate(42deg); }
+}
 .cover .icon { position: absolute; top: 6px; right: 6px; width: 23px; height: 23px; padding: 4px; background: var(--ink); border-radius: 50%; color: white; stroke-width: 3; }
 [aria-pressed=false] .cover .icon { display: none; }
 [aria-pressed=true] .cover img { outline: 3px solid var(--ink); outline-offset: 2px; }
@@ -231,7 +249,7 @@ fieldset .hint { margin-top: 7px; font-size: 13px; }
 /* The second side of the sleeve is the same coastline after sunset. */
 body:is([data-sangquiz-phase=game],[data-sangquiz-phase=finish]) {
   --night: #101c33;
-  background: var(--night) url(../assets/sangquiz/nat.svg) center top / 100% 514px no-repeat;
+  background: var(--night) url(../assets/sangquiz/nat.svg?v=2) center top / 100% 514px no-repeat;
 }
 body:is([data-sangquiz-phase=game],[data-sangquiz-phase=finish]) .nav {
   color: #fff6dc;
@@ -260,13 +278,14 @@ body:not([data-sangquiz-phase=game]) .game-grid { display: none; }
 .player-controls button:enabled:hover, .manual-link:hover { background-color: #19253a; }
 .player-controls button:disabled { color: #c9cdd5; opacity: 1; background: #192844aa; }
 #spotify-game-mode-status { font-size: 13px; margin-top: 12px; color: #fff8e6; text-shadow: 0 1px 4px #0e1931; }
-.score-panel { color: #fff8e6; --muted: #d3dae2; --line: #ffffff26; background: #101d35f5; border-color: #ffffff40; }
+.score-panel { color: #fff8e6; --muted: #d3dae2; --line: #ffffff26; background: linear-gradient(155deg, #1d3354fa, #0d1a31fa 78%); border-color: #bdcfe15e;
+  box-shadow: inset 0 1px #fff2, 0 14px 36px #060f2333; }
 .score-panel .heading h2 .icon { color: #ffca65; }
 .score-panel button { color: var(--card); border-color: #ffffff38; background: transparent; }
 .score-panel button:enabled:hover { background: #ffffff1a; }
-.score-panel .score-tick:not([data-filled=true]) { background: #ffffff30; }
-.score-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 12px; align-items: center; padding: 18px 0; border-top: 1px solid var(--line); }
-.score-name { grid-area: 1 / 1 / 2 / -1; padding-right: 42px; }
+
+.score-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 13px 10px; align-items: center; padding: 18px 0; border-top: 1px solid var(--line); }
+.score-name { min-width: 0; }
 .score-name strong { font-size: 18px; display: block; line-height: 1.5; letter-spacing: -.02em; }
 .winner-list strong::before { content: ""; display: inline-block; background: var(--team-color); width: 12px; height: 12px; border-radius: 50%; margin-right: 9px; }
 .score-name strong::before {
@@ -277,15 +296,25 @@ body:not([data-sangquiz-phase=game]) .game-grid { display: none; }
   border: 1px solid #e8d7b6aa;
 }
 .score-name small { display: block; clear: left; color: var(--muted); }
-.score-value { justify-self: end; font: 800 36px/1 var(--display); grid-area: 1/2; text-align: right; }
+.score-value { justify-self: end; font: 800 40px/1 var(--display); grid-area: 1/2; text-align: right; }
 .score-row[data-active=true] .score-name small::after { content: " · Jeres tur"; font-weight: 800; color: #ffcf77; }
 .score-row[data-matchball=true] .score-value { color: #ffcf77; }
-.score-controls { grid-area: 2/2; display: flex; gap: 6px; }
-.score-controls button { font-size: 19px; line-height: 1; }
-.score-track { display: flex; gap: 3px; }
-.score-tick { flex: 1; height: 10px; font-size: 0; background: #e7e4dc; border-radius: 2px; }
-.score-tick[data-filled=true] { background: var(--team-color); }
-.score-panel .host-link { width: 100%; border-top: 1px solid var(--line); padding-top: 17px; border-radius: 0; }
+.score-track { grid-column: 1 / -1; display: flex; gap: 4px; }
+.score-tick {
+  flex: 1;
+  height: 8px;
+  font-size: 0;
+  background: #e1edff26;
+  border-radius: 2px;
+  box-shadow: inset 0 1px 2px #0711255e;
+}
+.score-tick[data-filled=true] {
+  background: linear-gradient(#ffffff45, transparent 70%), var(--team-color);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--team-color) 45%, transparent);
+}
+.score-row[data-matchball=true] .score-tick[data-target] { outline: 1px solid #ffcf77; }
+.score-panel .host-link { width: 100%; margin-top: 6px; border: 1px solid #c6dbff47; min-height: 44px; }
+.score-panel .host-link .icon { width: 18px; }
 #placement-slots { display: flex; gap: 10px; overflow: auto; padding: 6px; margin: -6px; }
 .timeline-card, .slot-button { flex: 1 0 124px; min-height: 112px; display: grid; align-content: center; text-align: center; padding: 12px; border-radius: 12px; }
 .slot-button { background: #fcfaf4; border: 1px dashed #918e88; gap: 4px; }
@@ -294,11 +323,45 @@ body:not([data-sangquiz-phase=game]) .game-grid { display: none; }
 .slot-button:disabled { opacity: 1; }
 .slot-button[data-correct-slot=true], .placement-result[data-correct=true] { background: #d8efe6; color: #18624c; border-color: #31826b; }
 .slot-button[data-missed-slot=true], .placement-result[data-correct=false] { background: #fce1d7; color: #982610; border-color: var(--red); }
-.timeline-card { background: var(--ink); color: var(--card); font-weight: 700; font-size: 14px; }
-.song-card-year { display: block; color: #ffcd68; font: 800 27px var(--display); }
+/* Each decade has its own sleeve colour. The artwork ends at the title band. */
+.timeline-card {
+  --sky: #ffd879;
+  --horizon: #ff8655;
+  background: var(--ink);
+  color: var(--card);
+  font-weight: 700;
+  font-size: 14px;
+  align-content: start;
+  padding: 0 0 10px;
+  overflow: hidden;
+}
+.timeline-card[data-decade="1970"], .timeline-card[data-decade="2010"] { --sky: #ffbf91; --horizon: #eb644f; }
+.timeline-card[data-decade="1980"], .timeline-card[data-decade="2020"] { --sky: #ddd2ff; --horizon: #f186a1; }
+.timeline-card[data-decade="1990"] { --sky: #a4e5e3; --horizon: #5da79d; }
+.song-card-year {
+  color: var(--ink);
+  font: 900 29px/1.26 var(--display);
+  letter-spacing: -.04em;
+  height: 63px;
+  padding-top: 3px;
+  background: url(../assets/sangquiz/aar.svg) bottom center / 100% 100% no-repeat, linear-gradient(var(--sky) 22%, var(--horizon));
+}
+.song-card-title { margin: 4px 8px 1px; line-height: 1.25; }
+.song-card-artist { margin-inline: 8px; }
+
 .song-card-artist { display: block; color: #dee2ea; }
 #game-screen:has(#reveal-panel:not([hidden])) .placement-box:has(.slot-button:only-child) { display: none; }
-.slot-button:only-child { min-height: 80px; cursor: default; }
+.slot-button:only-child { min-height: 80px; cursor: default; position: relative; }
+.slot-button:only-child::before, .slot-button:only-child::after {
+  content: "";
+  position: absolute;
+  left: 3%;
+  top: 20%;
+  width: min(24%, calc(50% - 130px));
+  height: 60%;
+  background: url(../assets/sangquiz/lydboelge.svg) center / contain no-repeat;
+}
+.slot-button:only-child::after { left: auto; right: 3%; transform: rotate(180deg); }
 .slot-button:only-child[aria-pressed=true], .slot-button:only-child[aria-pressed=true]:enabled:hover { border: 0; background: var(--paper); }
 #timeline-nav { display: flex; gap: 8px; justify-content: center; margin-top: 14px; }
 #timeline-nav button { min-width: 46px; }
@@ -325,6 +388,24 @@ dialog .primary-actions, dialog details, dialog label, #game-actions { margin-to
 dialog label { display: block; }
 dialog details, #game-actions { border-top: 1px solid var(--line); padding-top: 10px; }
 dialog input { margin-top: 6px; }
+#host-scores { padding-bottom: 20px; margin-bottom: 20px; border-bottom: 1px solid var(--line); }
+#host-scores h3 { margin-top: 0; }
+#host-scores .hint { margin-top: 10px; font-size: 14px; }
+.score-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px auto 44px;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+}
+.score-controls + .score-controls { border-top: 1px solid var(--line); }
+.score-controls strong { display: flex; align-items: center; gap: 9px; letter-spacing: -.025em; }
+.score-controls strong::before { flex: none; width: 28px; height: 28px; }
+.score-controls output { text-align: center; font: 800 25px/1 var(--display); min-width: 36px; }
+.score-controls button { min-height: 44px; font-size: 22px; background: var(--paper); }
+.score-controls button:last-child { background: var(--ink); color: var(--card); border-color: transparent; }
+.score-controls button:last-child:hover { background: #304466; }
+.score-controls button:active { transform: scale(.93); }
 #host-panel > button { width: 100%; margin-top: 12px; }
 .mode-toggle button, #game-actions button { flex: 1; }
 .danger-button { color: #b43420; }
@@ -380,7 +461,7 @@ dialog input { margin-top: 6px; }
 .finish-history h3 { margin: 0 0 12px; }
 .turn-splash, .confetti-layer { pointer-events: none; overflow: hidden; }
 .turn-splash {
-  background: #101c33 url(../assets/sangquiz/nat.svg) center / 100% min(100%, 850px) no-repeat;
+  background: #101c33 url(../assets/sangquiz/nat.svg?v=2) center / 100% min(100%, 850px) no-repeat;
   color: #fff5dc;
   transition: opacity .2s;
   text-align: center;
@@ -504,10 +585,15 @@ dialog input { margin-top: 6px; }
   #reveal-button { font-size: 14px; padding: 7px 12px; }
   .answer-grid { flex-wrap: wrap-reverse; gap: 6px; }
   .score-actions button { flex-basis: 100%; }
-  .score-track { max-width: 220px; }
-  .timeline-card, .slot-button { flex-basis: 98px; min-height: 95px; padding: 9px; }
+  .score-row { padding-block: 13px; gap: 9px; }
+  .score-value { font-size: 33px; }
+  .timeline-card, .slot-button { flex-basis: 98px; min-height: 95px; }
+  .slot-button { padding: 9px; }
+  .song-card-year { height: 54px; font-size: 25px; }
 }
 @media (max-width: 380px) {
+  .score-controls strong::before { display: none; }
+  .score-controls strong { font-size: 15px; }
   .nav .wrap { gap: 7px; }
   .nav .brand { font-size: 15px; }
   .nav button { min-width: 28px; }

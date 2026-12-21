@@ -152,6 +152,9 @@
       "scoreboard",
       "game-actions",
       "host-panel",
+      "host-panel-title",
+      "host-scores",
+      "score-adjustments",
       "sound-toggle-button",
       "end-game-button",
       "reset-game-button",
@@ -249,7 +252,7 @@
       els.revealButton.disabled = false;
     });
 
-    els.scoreboard.addEventListener("click", (event) => {
+    els.scoreAdjustments.addEventListener("click", (event) => {
       const button = event.target.closest("[data-score-team]");
       if (!button) return;
       adjustTeamScore(Number(button.dataset.scoreTeam), Number(button.dataset.scoreDelta));
@@ -396,6 +399,7 @@
     updateCategoryUi();
     renderRound();
     renderScoreboard();
+    renderHostScores();
     renderFinish();
     renderDiceOverlay();
     renderHistory();
@@ -628,13 +632,14 @@
 
   function adjustTeamScore(index, delta) {
     const team = state.teams[index];
-    if (!team) return;
+    if (!team || !state.started || state.finished || !els.hostPanel.open) return;
     team.score += delta;
-    if (!state.finished && team.score >= WINNING_SCORE) {
+    if (team.score >= WINNING_SCORE) {
       finishGame("score");
       return;
     }
     saveGame();
+    els.scoreAdjustments.children[index].querySelector("output").value = String(team.score);
     renderScoreboard();
   }
 
@@ -738,6 +743,7 @@
   function createTimelineCard(entry) {
     const card = document.createElement("article");
     card.className = "timeline-card";
+    card.dataset.decade = String(Math.floor(entry.year / 10) * 10);
     card.setAttribute("aria-label", `${entry.title} af ${entry.artist} fra ${entry.year}`);
 
     const year = document.createElement("strong");
@@ -823,13 +829,7 @@
       score.className = "score-value";
       score.textContent = String(team.score);
 
-      const controls = document.createElement("div");
-      controls.className = "score-controls";
-      controls.append(createScoreButton(index, -1), createScoreButton(index, 1));
-
-      const track = createScoreTrack(team.score);
-
-      row.append(name, controls, score, track);
+      row.append(name, score, createScoreTrack(team.score));
       els.scoreboard.append(row);
     });
   }
@@ -852,14 +852,39 @@
     return track;
   }
 
+  function renderHostScores() {
+    const playing = state.started && !state.finished;
+    const title = playing ? "Værtspanel" : "Indstillinger";
+    els.hostPanelTitle.textContent = title;
+    const settings = document.querySelector(".nav [data-dialog=host-panel]");
+    settings.setAttribute("aria-label", title);
+    settings.title = title;
+    els.hostScores.hidden = !playing;
+    els.scoreAdjustments.replaceChildren();
+    if (!playing) return;
+
+    state.teams.forEach((team, index) => {
+      const row = document.createElement("div");
+      row.className = "score-controls";
+      row.style.setProperty("--team-color", getTeamColor(index));
+      const name = document.createElement("strong");
+      name.textContent = team.name;
+      const score = document.createElement("output");
+      score.setAttribute("aria-label", team.name + ", point");
+      score.value = String(team.score);
+      row.append(name, createScoreButton(index, -1), score, createScoreButton(index, 1));
+      els.scoreAdjustments.append(row);
+    });
+  }
+
   function createScoreButton(index, delta) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "icon-button";
     button.dataset.scoreTeam = String(index);
     button.dataset.scoreDelta = String(delta);
-    button.textContent = delta > 0 ? "+" : "-";
-    button.ariaLabel = `${delta > 0 ? "Giv" : "Fjern"} point`;
+    button.textContent = delta > 0 ? "+" : "−";
+    button.setAttribute("aria-label", `${delta > 0 ? "Giv 1 point til" : "Træk 1 point fra"} ${state.teams[index].name}`);
     return button;
   }
 

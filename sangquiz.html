@@ -9,8 +9,8 @@
     name="description"
     content="Sangquiz er et musikquiz-spil med hold, tidslinjer, point og manuel eller valgfri Spotify-afspilning i Wutborg Arcade."
   />
-  <link rel="stylesheet" href="css/sangquiz.css?v=kyst-1" />
-  <link rel="stylesheet" href="css/sangquiz-player.css?v=kyst-1" />
+  <link rel="stylesheet" href="css/sangquiz.css?v=kyst-2" />
+  <link rel="stylesheet" href="css/sangquiz-player.css?v=kyst-2" />
 </head>
 <body>
   <svg width="0" height="0" class="icons" aria-hidden="true">
@@ -142,9 +142,16 @@
                     <linearGradient id="deckArm"><stop stop-color="#a96133"/><stop offset=".4" stop-color="#ffe8a6"/><stop offset=".65" stop-color="#ffcc80"/><stop offset="1" stop-color="#db822f"/></linearGradient>
                     <linearGradient id="deckLabel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff9249"/><stop offset="1" stop-color="#e2362a"/></linearGradient>
                     <linearGradient id="deckMeter" x1="0" y1="1" x2="0" y2="0"><stop stop-color="#7ed8b0"/><stop offset=".55" stop-color="#eee084"/><stop offset="1" stop-color="#ff9a60"/></linearGradient>
+                    <path id="labelTop" d="M-56 0a56 56 0 0 1 112 0"/>
+                    <path id="labelBottom" d="M-64 0a64 64 0 0 0 128 0"/>
+                    <radialGradient id="deckLight"><stop offset=".68" stop-color="#ffbf68" stop-opacity=".45"/><stop offset="1" stop-color="#ffbd7f" stop-opacity="0"/></radialGradient>
+                    <linearGradient id="deckShine" x1="0" x2="1" y1="0" y2="1">
+                      <stop stop-color="#ffedb9"/><stop offset=".35" stop-color="#bdd1ff" stop-opacity=".3"/><stop offset=".85" stop-color="#c5e1fc"/><stop offset="1" stop-color="#adcee8" stop-opacity=".2"/>
+                    </linearGradient>
                     <clipPath id="deckDiscClip"><circle r="159"/></clipPath>
                   </defs>
                   <g transform="translate(218 230)">
+                    <circle r="204" fill="url(#deckLight)"/>
                     <circle r="193" fill="none" stroke="#ffe8ad" stroke-width="1" opacity=".52"/>
                     <circle r="185" fill="none" stroke="#ffe8ad" stroke-width="1" opacity=".35"/>
                     <g class="deck-index-ring"><path d="M0-174v7" transform="rotate(0)" /><path d="M0-174v3" transform="rotate(7.5)" /><path d="M0-174v3" transform="rotate(15)" /><path d="M0-174v3" transform="rotate(22.5)" /><path d="M0-174v7" transform="rotate(30)" /><path d="M0-174v3" transform="rotate(37.5)" /><path d="M0-174v3" transform="rotate(45)" /><path d="M0-174v3" transform="rotate(52.5)" /><path d="M0-174v7" transform="rotate(60)" /><path d="M0-174v3" transform="rotate(67.5)" /><path d="M0-174v3" transform="rotate(75)" /><path d="M0-174v3" transform="rotate(82.5)" /><path d="M0-174v7" transform="rotate(90)" /><path d="M0-174v3" transform="rotate(97.5)" /><path d="M0-174v3" transform="rotate(105)" /><path d="M0-174v3" transform="rotate(112.5)" /><path d="M0-174v7" transform="rotate(120)" /><path d="M0-174v3" transform="rotate(127.5)" /><path d="M0-174v3" transform="rotate(135)" /><path d="M0-174v3" transform="rotate(142.5)" /><path d="M0-174v7" transform="rotate(150)" /><path d="M0-174v3" transform="rotate(157.5)" /><path d="M0-174v3" transform="rotate(165)" /><path d="M0-174v3" transform="rotate(172.5)" /><path d="M0-174v7" transform="rotate(180)" /><path d="M0-174v3" transform="rotate(187.5)" /><path d="M0-174v3" transform="rotate(195)" /><path d="M0-174v3" transform="rotate(202.5)" /><path d="M0-174v7" transform="rotate(210)" /><path d="M0-174v3" transform="rotate(217.5)" /><path d="M0-174v3" transform="rotate(225)" /><path d="M0-174v3" transform="rotate(232.5)" /><path d="M0-174v7" transform="rotate(240)" /><path d="M0-174v3" transform="rotate(247.5)" /><path d="M0-174v3" transform="rotate(255)" /><path d="M0-174v3" transform="rotate(262.5)" /><path d="M0-174v7" transform="rotate(270)" /><path d="M0-174v3" transform="rotate(277.5)" /><path d="M0-174v3" transform="rotate(285)" /><path d="M0-174v3" transform="rotate(292.5)" /><path d="M0-174v7" transform="rotate(300)" /><path d="M0-174v3" transform="rotate(307.5)" /><path d="M0-174v3" transform="rotate(315)" /><path d="M0-174v3" transform="rotate(322.5)" /><path d="M0-174v7" transform="rotate(330)" /><path d="M0-174v3" transform="rotate(337.5)" /><path d="M0-174v3" transform="rotate(345)" /><path d="M0-174v3" transform="rotate(352.5)" /></g>
@@ -160,9 +167,12 @@
                       <g class="deck-grooves"><circle r="80" /><circle r="86" /><circle r="92" /><circle r="98" /><circle r="104" /><circle r="110" /><circle r="116" /><circle r="122" /><circle r="128" /><circle r="134" /><circle r="140" /><circle r="146" /><circle r="152" /></g>
                       <g class="deck-sheen" clip-path="url(#deckDiscClip)"><path d="M0 0-176-74-110-150zM0 0 176 74 110 150z"/><path class="deck-sheen-fine" d="M0 0-170-122-147-148zM0 0 170 122 147 148z"/></g>
                       <circle r="75" fill="url(#deckLabel)"/>
-                      <circle r="66" stroke="#ffebaa" stroke-width="1.5" fill="none"/>
-                      <path class="deck-label-stripe" d="M-68-28a75 75 0 0 1 91-44L45-60a75 75 0 0 0-111 36zM68 28a75 75 0 0 1-91 44L-45 60a75 75 0 0 0 111-36z"/>
-                      <circle class="deck-label-dot" cx="0" cy="-65" r="3"/><circle class="deck-label-dot" cx="0" cy="65" r="3"/>
+                      <circle r="70" stroke="#ffe0a6" stroke-width="1.5" fill="none"/>
+                      <g fill="#fff5c8" text-anchor="middle" font-family="DM Sans, sans-serif" font-weight="900" letter-spacing="3">
+                        <text font-size="12"><textPath href="#labelTop" startOffset="50%">WUTBORG</textPath></text>
+                        <text font-size="10"><textPath href="#labelBottom" startOffset="50%">33 RPM</textPath></text>
+                        <path d="M-61-9q0 9 7 9-7 0-7 9 0-9-7-9 7 0 7-9M61-9q0 9 7 9-7 0-7 9 0-9-7-9 7 0 7-9"/>
+                      </g>
                     </g>
                     <circle class="deck-play-ripple" r="52"/>
                     <circle class="dance-control-core" r="49"/>
@@ -189,12 +199,23 @@
                     </g>
                   </g>
                   <g class="deck-tonearm">
-                    <circle cx="408" cy="101" r="29" fill="#081e16"/>
+                    <circle cx="408" cy="101" r="30" fill="#152237" stroke="#ffdb9e"/>
+                    <circle cx="408" cy="101" r="27" stroke="#ffdb9e" stroke-dasharray="1 3" stroke-width="3"/>
                     <circle cx="408" cy="101" r="23" fill="url(#deckMetal)"/>
                     <circle cx="408" cy="101" r="15" fill="#192238"/>
                     <path class="deck-arm-shadow" d="M408 101v72q0 14-10 25l-58 62"/>
                     <path class="deck-arm" d="M408 101v72q0 14-10 25l-58 62"/>
-                    <g transform="translate(338 262) rotate(42)"><rect class="deck-cartridge" x="-12" y="-8" width="24" height="41" rx="5"/><path d="M-6 22H6" stroke="#ffb170" stroke-width="5"/><path d="M0 33v8" stroke="#e9e2bf" stroke-width="2"/></g>
+                    <path d="M406 104v70q0 11-10 23l-55 59" fill="none" stroke="#fff4cc" stroke-width="2"/>
+                    <path d="M400 135h16v13h-16z" fill="#19253a" stroke="#e9b873"/>
+                    <path d="M401 138h14m-14 3h14m-14 3h14" stroke="#ffd484"/>
+                    <circle cx="408" cy="101" r="10" fill="url(#deckMetal)"/>
+                    <path d="M404 105l8-8" stroke="#462f20" stroke-width="2"/>
+                    <g transform="translate(338 262) rotate(42)">
+                      <path d="M0 33v10M11 15l16-9" stroke="#ffdf97" stroke-width="3"/>
+                      <rect class="deck-cartridge" x="-12" y="-8" width="24" height="41" rx="5"/>
+                      <path d="M-9 27H9" stroke="#ff673d" stroke-width="8"/>
+                      <path d="M-6-2V15M-2-2V15M2-2V15M6-2V15" stroke="#ffd692" stroke-width="1.5"/>
+                    </g>
                   </g>
                 </svg>
                 <span id="play-hidden-label" class="record-play-text">Åbn sang i Spotify</span>
@@ -298,6 +319,11 @@
       <h2 id="host-panel-title">Indstillinger</h2>
       <form method="dialog"><button class="icon-button" aria-label="Luk"><svg class="icon" aria-hidden="true"><use href="#i-cross"/></svg></button></form>
     </div>
+    <section id="host-scores" aria-labelledby="host-scores-title" hidden>
+      <h3 id="host-scores-title">Justér point</h3>
+      <div id="score-adjustments"></div>
+      <p class="hint">Ved 10 point slutter spillet med det samme.</p>
+    </section>
     <div class="mode-toggle" role="group" aria-label="Visningslayout">
       <button data-sangquiz-mode="screen">Storskærm</button>
       <button data-sangquiz-mode="phone">Kompakt</button>
@@ -352,6 +378,6 @@
   <script src="js/highscores.js"></script>
   <script src="js/sangquiz-data.js?v=20260922-origin100"></script>
   <script src="js/sangquiz-special-data.js?v=20260724-categories100"></script>
-  <script src="js/sangquiz.js?v=kyst-1"></script>
+  <script src="js/sangquiz.js?v=kyst-2"></script>
 </body>
 </html>

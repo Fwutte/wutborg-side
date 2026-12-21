@@ -2,6 +2,8 @@
   <style>
     @media (max-width: 680px) {
       .tower { transform: scale(2.4, .82); }
+      .cutter { transform: scale(1.95, .76); }
+      .village, .meteor { display: none; }
       .sky-star { transform: scale(2, .75); }
     }
     @media (min-width: 681px) and (max-width: 1300px) {
@@ -44,29 +46,71 @@
         <circle cx="336" cy="161" r=".9"/><circle cx="157" cy="155" r=".83"/><circle cx="241" cy="98" r=".9"/>
       </g>
     </pattern>
+    <linearGradient id="tide" x2="0" y2="1">
+      <stop stop-color="#f9c399"/><stop offset="1" stop-color="#cd6570" stop-opacity=".18"/>
+    </linearGradient>
+    <linearGradient id="haze" x1="0" x2=".28" y1=".1" y2="1">
+      <stop stop-color="#55b5c5" stop-opacity="0"/><stop offset=".71" stop-color="#57d2bf" stop-opacity=".21"/><stop offset="1" stop-color="#aeeef1" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="starlight">
+      <stop stop-color="#ffdc90" stop-opacity=".34"/><stop offset="1" stop-color="#fff5bb" stop-opacity="0"/>
+    </radialGradient>
+    <g id="cottage">
+      <path d="M-9 0v-8l5-5H5l5 5v8z" fill="#192642"/>
+      <path d="M-8-8l4-4 4 4v7h-8z" fill="#984e56"/>
+      <path d="M-6-6h3v3h-3zm9 0h2v3H3z" fill="#ffdb7b"/>
+      <circle r="14" cx="-3" cy="-4" fill="url(#starlight)"/>
+    </g>
+    <g id="village">
+      <use xlink:href="#cottage" transform="translate(-29) scale(.6)"/>
+      <use xlink:href="#cottage" transform="translate(-17) scale(.65)"/>
+      <use xlink:href="#cottage"/>
+      <use xlink:href="#cottage" transform="translate(22) scale(.7)"/>
+      <path d="M-51-2h3m8 0h3m73 1h2m4 0h3m11 1h2m8 0h3" stroke="#ffb675" stroke-width="2"/>
+    </g>
   </defs>
   <path fill="url(#sky)" d="M0 0h1600v610H0z"/>
   <path fill="url(#dusk)" d="M0 0h1600v610H0z"/>
+  <path fill="url(#haze)" d="M0 0h1136C553 56 407 390 0 357Z"/>
+  <path fill="url(#haze)" opacity=".58" d="M0 0h832C405 92 416 254 0 312Z"/>
+  <path fill="url(#haze)" opacity=".52" transform="translate(1600 -70) scale(-1 1)" d="M0 0h780C603 108 407 390 0 357Z"/>
+  <path fill="url(#stars)" opacity=".6" transform="translate(25 32) scale(.57 .56)" d="M0 0h2800v642H0z"/>
+  <g fill="url(#starlight)">
+    <circle cx="88" cy="198" r="32"/><circle class="meteor" cx="535" cy="172" r="20"/>
+    <circle class="meteor" cx="1063" cy="138" r="24"/><circle cx="1517" cy="337" r="30"/>
+  </g>
   <path fill="url(#stars)" d="M0 0h1600v437H0z"/>
   <g fill="#ffe1a0">
     <use xlink:href="#star" transform="translate(88 198) scale(.9)"/>
     <use xlink:href="#star" transform="translate(487 114) scale(.62)"/>
-    <use xlink:href="#star" transform="translate(1063 138) scale(.85)"/>
+    <use class="meteor" xlink:href="#star" transform="translate(1063 138) scale(.85)"/>
     <use xlink:href="#star" transform="translate(1517 337) scale(1.02)"/>
     <use xlink:href="#star" transform="translate(561 338) scale(.7)"/>
     <use xlink:href="#star" transform="translate(630 205) scale(.45)"/>
     <use xlink:href="#star" transform="translate(1435 112) scale(.5)"/>
-    <path d="M534 170l130-66-129 69Z" opacity=".65"/>
-    <use xlink:href="#star" transform="translate(535 172) scale(.47)"/>
+    <path class="meteor" d="M534 170l130-66-129 69Z" opacity=".65"/>
+    <use class="meteor" xlink:href="#star" transform="translate(535 172) scale(.47)"/>
   </g>
   <path fill="#ffc5a0" opacity=".5" d="M0 419l47 1 104 8-47 4H0zM1600 411l-118 6-94-1-62 7 191 1-49 5h132zM442 468l137-9 110 7-80-2-21 4zm503-12 156-2 34 3z"/>
   <path fill="#875575" d="M0 413l285 45 102 25 86-4 140 23 84-9 104 15 202-35 193 1 81-22 323-35v125H0z"/>
   <path fill="#534d74" d="M0 444l144-11 60 20 123 26 81 20 131-2 101 19 96-3 136-12 59 3 104-17 73 1 157-31 80-2 255-64v140H0z"/>
   <path fill="#303e63" d="M0 432l133 26 145 6 50 21 55 10 81 17 161 7 100 8H0zM1600 367l-165 45-59 31-87 5-120 39-77 5-42 14-99 11-126 11h775z"/>
   <path fill="url(#sea)" d="M0 522h1600v128H0z"/>
-  <path fill="url(#road)" d="M363 522h814l-70 9-179 1-38 10 91 19-207 46-183-35 96-30-198-7z"/>
-  <path fill="#ffe9ad" d="M423 522h606l-112 2H616zm195 6 154-3 142 3-139 2 31 1H694zm103 7 89-3h61l-88 5 51 3-19 2-81-4h-30zm-85-3 40 1-32 2zm250 2 23-2h49l-25 3zm-99 13h63l-31 2-88-2zm-15 7 63-2 26 4-51-1-28 3-40-3z"/>
-  <path fill="#203859" d="M186 534h284l-55 3h-89zm259 9 271 2-164 4-64-4zm408-3 167-2-63 7zm98-9 219-2-53 4z"/>
+  <g class="village">
+    <use xlink:href="#village" transform="translate(435 520) scale(.78)"/>
+    <use xlink:href="#village" transform="translate(1012 520) scale(-.66 .65)"/>
+  </g>
+  <path fill="url(#road)" d="M363 522h814l-70 9-184 1-47 10 126 7-42 9-109 4 144 15-54 18-167 12-156-21 49-7 117-6-110-12 77-8-37-11-195-7z"/>
+  <path fill="url(#tide)" d="M554 538l201 3-44 3-133-1zm122 26 181-3 114 4-185 3zm39 11 168-4-27 4 74 5-147 5z"/>
+  <path fill="#ffe9ad" d="M423 522h606l-112 2H616zm195 6 154-3 142 3-139 2 31 1H694zm103 7 89-3h61l-88 5 51 3-19 2-81-4h-30zm-85-3 40 1-32 2zm250 2 23-2h49l-25 3zm-99 13h63l-31 2-88-2zm-15 7 63-2 26 4-51-1-28 3-40-3zm-41 10 83-1 35 3-100 1zm48 11 76-3-15 3zm-66 3 65-1-38 4z"/>
+  <path fill="#203859" d="M186 534h284l-55 3h-89zm259 9 271 2-164 4-64-4zm408-3 167-2-63 7zm98-9 219-2-53 4zM510 553h179l-64 4zm363 14 150-10 45 4zM480 572l187-10 54 7-130 1z"/>
+  <path fill="#ffdc91" d="M410 529h26l-15 2zm14 6 20-1-4 2zm22-6h10l-6 2zm-21 11 15-1-7 2zm128 7h27l-7 1zm118 17 42-1-14 3zm297-37h45l-36 2z"/>
+  <g transform="translate(577 536)"><g class="cutter">
+    <path d="M-16-5h32L9 0H-9zM0-45h1v40H0zM-1-39-17-8h16zM3-34 16-9H3z" fill="#182641"/>
+    <path d="M-1-39v31h-6zM0-45l8 3-8 2z" fill="#ef8158"/>
+    <circle cx="1" cy="-46" r="1.5" fill="#fff4b1"/>
+    <path d="M-14 3h29L5 5l7 3H-8L2 6z" fill="#314062"/>
+  </g></g>
   <g fill="#1b2b4a">
     <use xlink:href="#wood" transform="translate(1344 468) rotate(-17) scale(1.8 1.04)"/>
     <use xlink:href="#wood" transform="translate(1449 439) rotate(-4) scale(1.65 1.66)"/>

@@ -48,7 +48,7 @@ assert(
   "Nye kategorisange skal ligge i kategorien for deres første udgivelsesår",
 );
 assert(html.includes("sangquiz-data.js?v=20260922-origin100"), "Siden skal cache-bryde det udvidede sangkatalog");
-assert(html.includes("sangquiz.js?v=kyst-1"), "Siden skal cache-bryde sangquiz-scriptet");
+assert(html.includes("sangquiz.js?v=kyst-2"), "Siden skal cache-bryde sangquiz-scriptet");
 assert(!gameSource.includes('count.className = "category-count"'), "Kategorikort må ikke vise sangantal");
 
 const carpark32 = songs.find((song) => song.title === "32" && song.artist.startsWith("Carpark North"));
@@ -96,7 +96,7 @@ context.localStorage = {
 vm.runInContext(gameSource.replace('document.addEventListener("DOMContentLoaded", init);', `
   window.filterTest = {
     getSongPool, getArtistLetter, normalizeFilters, normalizeState, createGameState,
-    getActiveSongPool, updateCategoryUi, validateManualSongLink, els,
+    getActiveSongPool, updateCategoryUi, validateManualSongLink, adjustTeamScore, els,
     select(category, filters) { selectedCategory = category; selectedFilters = normalizeFilters(filters); },
     setState(value) { state = value; },
   };
@@ -132,6 +132,19 @@ filters.select("90s", { origin: "international", letters: ["A"] });
 const restoredPool = filters.getActiveSongPool();
 assert(restoredPool.length > 0);
 assert(restoredPool.every((song) => song.category === "danish" && song.tags.includes("80s") && song.artist.startsWith("K")), "Et gemt spil skal bevare sine egne filtre");
+// Only the host dialog may change points manually, even in a restored round.
+const hostPanel = html.match(/<dialog id="host-panel".*?<\/dialog>/s)?.[0];
+assert(hostPanel?.includes('id="score-adjustments"'), "Pointjustering skal ligge i værtspanelet");
+const playing = filters.normalizeState(JSON.parse(JSON.stringify(game)));
+filters.setState(playing);
+filters.els.hostPanel = { open: false };
+filters.adjustTeamScore(0, 1);
+assert.equal(playing.teams[0].score, 0, "Point kan ikke ændres med lukket værtspanel");
+filters.els.hostPanel.open = true;
+playing.finished = true;
+filters.adjustTeamScore(0, -1);
+assert.equal(playing.teams[0].score, 0, "Point kan ikke ændres efter spillet er slut");
+
 const legacy = filters.normalizeState({ started: true, songCategory: "danish", teams: [] });
 assert.equal(legacy.songCategory, "mixed");
 assert.equal(legacy.songFilters.origin, "danish");

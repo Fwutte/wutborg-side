@@ -12,10 +12,8 @@
 .deck-orbit { fill: none; stroke: #ffe28c; stroke-width: 2; stroke-dasharray: 120 1000; transform: rotate(-100deg); opacity: .75; }
 .deck-record-spin { transform-box: view-box; transform-origin: 0 0; animation: deckSpin 6s linear infinite; animation-play-state: paused; }
 .deck-grooves { fill: none; stroke: #97b4cc; stroke-width: 1; opacity: .46; }
-.deck-sheen { fill: #c5e3c7; opacity: .12; }
+.deck-sheen { fill: url(#deckShine); opacity: .28; }
 .deck-sheen-fine { opacity: .5; }
-.deck-label-stripe { fill: #fff2c3; opacity: .55; }
-.deck-label-dot { fill: #7e3927; }
 .deck-play-ripple { fill: none; stroke: #ffdaa2; stroke-width: 2; opacity: 0; }
 .dance-play-scene .dance-control-core { fill: #fff2ce; stroke: #ba5029; stroke-width: 2; filter: none; }
 .dance-play-scene .dance-play-mark { fill: #182538; }
