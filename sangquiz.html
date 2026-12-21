@@ -9,7 +9,7 @@
     name="description"
     content="Sangquiz er et musikquiz-spil med hold, tidslinjer, point og manuel eller valgfri Spotify-afspilning i Wutborg Arcade."
   />
-  <link rel="stylesheet" href="css/sangquiz.css?v=kyst-2" />
+  <link rel="stylesheet" href="css/sangquiz.css?v=tidslinje-1" />
   <link rel="stylesheet" href="css/sangquiz-player.css?v=kyst-2" />
 </head>
 <body>
@@ -251,11 +251,13 @@
             <h2><svg class="icon" aria-hidden="true"><use href="#i-history"/></svg>Tidslinje</h2>
             <button id="reveal-button" class="primary-button">Vis svar <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
           </div>
-          <div id="placement-slots"></div>
+          <div id="timeline-songs" role="group" aria-label="Gemte sange i kronologisk rækkefølge"></div>
           <div id="timeline-nav" hidden>
             <button class="icon-button" aria-label="Vis tidligere år"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+            <span id="timeline-range" aria-live="polite"></span>
             <button class="icon-button" aria-label="Vis senere år"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
           </div>
+          <div id="placement-slots" role="group" aria-label="Placér sangen"></div>
         </section>
       </section>
       <aside class="score-panel panel" aria-label="Stilling">
@@ -378,6 +380,6 @@
   <script src="js/highscores.js"></script>
   <script src="js/sangquiz-data.js?v=20260922-origin100"></script>
   <script src="js/sangquiz-special-data.js?v=20260724-categories100"></script>
-  <script src="js/sangquiz.js?v=kyst-2"></script>
+  <script src="js/sangquiz.js?v=tidslinje-1"></script>
 </body>
 </html>

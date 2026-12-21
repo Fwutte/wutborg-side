@@ -138,6 +138,8 @@
       "restart-button",
       "dj-fallback-link",
       "reveal-button",
+      "timeline-songs",
+      "timeline-range",
       "placement-slots",
       "timeline-nav",
       "reveal-panel",
@@ -232,19 +234,21 @@
       updateSpotifyUi();
     });
 
-    const timeline = els.placementSlots;
-    new ResizeObserver(updateTimelineNav).observe(timeline);
-    timeline.addEventListener("scroll", updateTimelineNav);
-    [...els.timelineNav.children].forEach((button, index) => {
+    const songs = els.timelineSongs;
+    new ResizeObserver(updateTimelineNav).observe(songs);
+    songs.addEventListener("scroll", updateTimelineNav);
+    els.timelineNav.querySelectorAll("button").forEach((button, index) => {
       button.addEventListener("click", () => {
-        timeline.scrollBy({ left: (index ? 1 : -1) * timeline.clientWidth * 0.75 });
+        const step = songs.scrollWidth / songs.childElementCount;
+        songs.scrollBy({ left: index ? step : -step });
       });
     });
 
-    timeline.addEventListener("click", (event) => {
+    els.placementSlots.addEventListener("click", (event) => {
       const button = event.target.closest("[data-slot]");
       if (!button || state.phase !== "guess") return;
       state.selectedSlot = Number(button.dataset.slot);
+      showTimelineSlot(state.selectedSlot);
       saveGame();
       els.placementSlots.querySelectorAll("[data-slot]").forEach((slot) => {
         slot.setAttribute("aria-pressed", String(slot === button));
@@ -686,14 +690,30 @@
     updateSpotifyUi();
   }
 
+  // Centre the chosen interval on the nearest whole card without moving the page.
+  function showTimelineSlot(index) {
+    const songs = els.timelineSongs;
+    if (!songs.childElementCount) return;
+    const step = songs.scrollWidth / songs.childElementCount;
+    const visible = Math.round(songs.clientWidth / step);
+    songs.scrollLeft = Math.max(0, index - Math.ceil(visible / 2)) * step;
+  }
+
   function updateTimelineNav() {
-    const { scrollLeft, scrollWidth, clientWidth } = els.placementSlots;
-    els.timelineNav.hidden = scrollWidth <= clientWidth;
-    els.timelineNav.firstElementChild.disabled = scrollLeft < 1;
-    els.timelineNav.lastElementChild.disabled = scrollLeft + clientWidth >= scrollWidth - 1;
+    const { scrollLeft, scrollWidth, clientWidth, childElementCount: total } = els.timelineSongs;
+    els.timelineNav.hidden = scrollWidth <= clientWidth + 1;
+    if (els.timelineNav.hidden) return;
+    const step = scrollWidth / total;
+    const visible = Math.round(clientWidth / step);
+    const start = clamp(Math.round(scrollLeft / step), 0, total - visible);
+    els.timelineNav.firstElementChild.disabled = start === 0;
+    els.timelineNav.lastElementChild.disabled = start + visible === total;
+    const range = `${start + 1}–${start + visible} af ${total} sange`;
+    if (els.timelineRange.textContent !== range) els.timelineRange.textContent = range;
   }
 
   function renderPlacementTimeline(timeline) {
+    els.timelineSongs.replaceChildren(...timeline.map(createTimelineCard));
     els.placementSlots.replaceChildren();
     const song = state.phase === "reveal" ? getCurrentSong() : null;
     // A matching year can be placed on either side of the existing card.
@@ -701,49 +721,48 @@
       ? state.selectedSlot
       : getCorrectSlot(timeline, song.year);
 
-    if (!timeline.length) {
-      els.placementSlots.append(createSlotButton(0, "Første sang", "Placeringen er valgt automatisk", correctSlot));
-      state.selectedSlot = 0;
-      return;
-    }
-
+    if (!timeline.length) state.selectedSlot = 0;
     for (let index = 0; index <= timeline.length; index += 1) {
       if (isSelectableSlot(timeline, index)) {
-        els.placementSlots.append(createSlotButton(index, "Læg her", formatSlot(timeline, index), correctSlot));
+        els.placementSlots.append(createSlotButton(timeline, index, correctSlot));
       }
-      if (timeline[index]) els.placementSlots.append(createTimelineCard(timeline[index]));
     }
+    showTimelineSlot(song ? correctSlot : state.selectedSlot);
   }
 
-  function createSlotButton(index, mainLabel, hint, correctSlot) {
+  function slotLabel(timeline, index) {
+    if (!timeline.length) return "Første sang";
+    if (index === 0) return `Før ${timeline[0].year}`;
+    if (index === timeline.length) return `Efter ${timeline[index - 1].year}`;
+    return `${timeline[index - 1].year}–${timeline[index].year}`;
+  }
+
+  function createSlotButton(timeline, index, correctSlot) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "slot-button";
     button.dataset.slot = String(index);
     button.disabled = state.phase === "reveal";
-    button.setAttribute("aria-label", mainLabel === "Første sang" ? mainLabel : `Placér ${hint}`);
+    button.setAttribute("aria-label", `Placér ${formatSlot(timeline, index)}`);
     button.setAttribute("aria-pressed", index === state.selectedSlot ? "true" : "false");
     if (index === correctSlot) button.dataset.correctSlot = "true";
     if (state.phase === "reveal" && index === state.selectedSlot && index !== correctSlot) {
       button.dataset.missedSlot = "true";
     }
 
-    const main = document.createElement("span");
-    main.className = "slot-main";
-    main.textContent = mainLabel;
-
-    const detail = document.createElement("span");
-    detail.className = "slot-hint";
-    detail.textContent = hint;
-
-    button.append(main, detail);
+    button.textContent = slotLabel(timeline, index);
+    if (!timeline.length) {
+      const detail = document.createElement("span");
+      detail.className = "slot-hint";
+      detail.textContent = "Placeringen er valgt automatisk";
+      button.append(detail);
+    }
     return button;
   }
 
   function createTimelineCard(entry) {
     const card = document.createElement("article");
     card.className = "timeline-card";
-    card.dataset.decade = String(Math.floor(entry.year / 10) * 10);
     card.setAttribute("aria-label", `${entry.title} af ${entry.artist} fra ${entry.year}`);
 
     const year = document.createElement("strong");

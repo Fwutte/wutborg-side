@@ -315,57 +315,149 @@ body:not([data-sangquiz-phase=game]) .game-grid { display: none; }
 .score-row[data-matchball=true] .score-tick[data-target] { outline: 1px solid #ffcf77; }
 .score-panel .host-link { width: 100%; margin-top: 6px; border: 1px solid #c6dbff47; min-height: 44px; }
 .score-panel .host-link .icon { width: 18px; }
-#placement-slots { display: flex; gap: 10px; overflow: auto; padding: 6px; margin: -6px; }
-.timeline-card, .slot-button { flex: 1 0 124px; min-height: 112px; display: grid; align-content: center; text-align: center; padding: 12px; border-radius: 12px; }
-.slot-button { background: #fcfaf4; border: 1px dashed #918e88; gap: 4px; }
-.slot-button[aria-pressed=true], .slot-button[aria-pressed=true]:enabled:hover { background: #ffedc5; border: 2px solid #e8a12c; color: var(--ink); }
-.slot-hint, .song-card-artist { font-weight: 500; font-size: 13px; }
-.slot-button:disabled { opacity: 1; }
-.slot-button[data-correct-slot=true], .placement-result[data-correct=true] { background: #d8efe6; color: #18624c; border-color: #31826b; }
-.slot-button[data-missed-slot=true], .placement-result[data-correct=false] { background: #fce1d7; color: #982610; border-color: var(--red); }
-/* Each decade has its own sleeve colour. The artwork ends at the title band. */
-.timeline-card {
-  --sky: #ffd879;
-  --horizon: #ff8655;
-  background: var(--ink);
-  color: var(--card);
-  font-weight: 700;
-  font-size: 14px;
-  align-content: start;
-  padding: 0 0 10px;
-  overflow: hidden;
-}
-.timeline-card[data-decade="1970"], .timeline-card[data-decade="2010"] { --sky: #ffbf91; --horizon: #eb644f; }
-.timeline-card[data-decade="1980"], .timeline-card[data-decade="2020"] { --sky: #ddd2ff; --horizon: #f186a1; }
-.timeline-card[data-decade="1990"] { --sky: #a4e5e3; --horizon: #5da79d; }
-.song-card-year {
-  color: var(--ink);
-  font: 900 29px/1.26 var(--display);
-  letter-spacing: -.04em;
-  height: 63px;
-  padding-top: 3px;
-  background: url(../assets/sangquiz/aar.svg) bottom center / 100% 100% no-repeat, linear-gradient(var(--sky) 22%, var(--horizon));
-}
-.song-card-title { margin: 4px 8px 1px; line-height: 1.25; }
-.song-card-artist { margin-inline: 8px; }
 
-.song-card-artist { display: block; color: #dee2ea; }
-#game-screen:has(#reveal-panel:not([hidden])) .placement-box:has(.slot-button:only-child) { display: none; }
-.slot-button:only-child { min-height: 80px; cursor: default; position: relative; }
-.slot-button:only-child::before, .slot-button:only-child::after {
+/* Keep whole songs in view. Each snap step includes the space between cards. */
+.placement-box { container-type: inline-size; }
+#timeline-songs {
+  --columns: 2;
+  --gutter: 5px;
+  display: flex;
+  margin-inline: calc(-1 * var(--gutter));
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  background: linear-gradient(#d5c9b3, #d5c9b3) center bottom 6px / calc(100% - 24px) 2px no-repeat;
+}
+#timeline-songs:empty { display: none; }
+@container (min-width: 470px) {
+  #timeline-songs { --columns: 3; }
+}
+@container (min-width: 640px) {
+  #timeline-songs { --columns: 4; --gutter: 7px; }
+}
+.timeline-card {
+  position: relative;
+  isolation: isolate;
+  flex: 1 0 calc(100% / var(--columns));
+  min-width: 0;
+  scroll-snap-align: start;
+  display: grid;
+  align-content: start;
+  text-align: center;
+  padding: 14px calc(10px + var(--gutter)) 40px;
+  color: #fffaf0;
+  line-height: 1.25;
+}
+.timeline-card::before {
   content: "";
   position: absolute;
-  left: 3%;
-  top: 20%;
-  width: min(24%, calc(50% - 130px));
-  height: 60%;
-  background: url(../assets/sangquiz/lydboelge.svg) center / contain no-repeat;
+  inset: 0 var(--gutter) 25px;
+  z-index: -1;
+  background: #182841;
+  border-radius: 12px;
 }
-.slot-button:only-child::after { left: auto; right: 3%; transform: rotate(180deg); }
-.slot-button:only-child[aria-pressed=true], .slot-button:only-child[aria-pressed=true]:enabled:hover { border: 0; background: var(--paper); }
-#timeline-nav { display: flex; gap: 8px; justify-content: center; margin-top: 14px; }
-#timeline-nav button { min-width: 46px; }
+.timeline-card::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 1px;
+  transform: translateX(-50%);
+  width: 12px;
+  height: 12px;
+  background: #ffcd7a;
+  border: 3px solid #182841;
+  border-radius: 50%;
+  box-sizing: border-box;
+  box-shadow: 0 0 0 4px var(--card);
+}
+.song-card-year {
+  color: #ffcf80;
+  font: 800 clamp(30px, 10.5cqi, 38px)/1.05 var(--display);
+  letter-spacing: -.035em;
+  font-variant-numeric: lining-nums;
+}
+.song-card-title {
+  margin-top: 9px;
+  font-size: 15px;
+  font-weight: 750;
+  letter-spacing: -.015em;
+  text-wrap: balance;
+}
+.song-card-artist { margin-top: 4px; color: #d3dded; font-size: 14px; text-wrap: balance; }
+.timeline-card:only-child {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  text-align: left;
+  column-gap: 18px;
+  padding-inline: calc(20px + var(--gutter));
+}
+.timeline-card:only-child .song-card-year { grid-row: span 2; border-right: 1px solid #ffffff40; padding-right: 18px; }
+.timeline-card:only-child .song-card-title { margin: 0; }
+#timeline-nav { display: flex; gap: 16px; align-items: center; justify-content: center; margin-top: 8px; }
+#timeline-range { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+#timeline-nav button { width: 46px; min-height: 44px; }
 #timeline-nav button:first-child .icon { transform: rotate(180deg); }
+
+/* Every interval stays available, including ones outside the visible songs. */
+#placement-slots { display: flex; flex-wrap: wrap; gap: 8px; }
+#timeline-songs:not(:empty) ~ #placement-slots { margin-top: 12px; }
+.slot-button {
+  flex: 1 0 max(96px, (100% - 32px) / 5);
+  min-height: 48px;
+  padding: 8px 4px;
+  background: #faf6ed;
+  border: 1px solid #d5c9b3;
+  font-size: 14px;
+  letter-spacing: -.015em;
+  font-variant-numeric: tabular-nums;
+}
+.slot-button[aria-pressed=true], .slot-button[aria-pressed=true]:enabled:hover {
+  background: #ffebc5;
+  border-color: #bf740c;
+  box-shadow: inset 0 0 0 1px #bf740c;
+  color: #623408;
+}
+.slot-button:disabled { opacity: 1; }
+.slot-button[data-correct-slot=true], .placement-result[data-correct=true] { background: #d8efe6; color: #18624c; border-color: #31826b; box-shadow: none; }
+.slot-button[data-missed-slot=true], .placement-result[data-correct=false] { background: #fce1d7; color: #982610; border-color: var(--red); box-shadow: none; }
+@container (max-width: 407px) {
+  #placement-slots:has(:nth-child(4):last-child) .slot-button { flex-basis: 45%; }
+}
+@container (max-width: 319px) {
+  #placement-slots { gap: 6px; }
+  .slot-button { flex-basis: 81px; font-size: 13px; padding-inline: 2px; }
+  .timeline-card { padding-inline: calc(var(--gutter) + 6px); }
+  .song-card-title { font-size: 14px; }
+  .song-card-artist { font-size: 13px; }
+}
+#game-screen:has(#reveal-panel:not([hidden])) .placement-box:has(.slot-button:only-child) { display: none; }
+.slot-button:only-child[aria-pressed=true], .slot-button:only-child[aria-pressed=true]:enabled:hover {
+  min-height: 80px;
+  position: relative;
+  cursor: default;
+  display: grid;
+  gap: 4px;
+  align-content: center;
+  text-align: center;
+  border: 0;
+  background: var(--paper);
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 15px;
+}
+.slot-hint { font-weight: 500; font-size: 13px; }
+@container (min-width: 440px) {
+  .slot-button:only-child::before, .slot-button:only-child::after {
+    content: "";
+    position: absolute;
+    left: 3%;
+    top: 20%;
+    width: min(24%, calc(50% - 130px));
+    height: 60%;
+    background: url(../assets/sangquiz/lydboelge.svg) center / contain no-repeat;
+  }
+  .slot-button:only-child::after { left: auto; right: 3%; transform: rotate(180deg); }
+}
 #reveal-panel[data-feedback] .answer-year { animation: reveal .32s ease-out; }
 @keyframes reveal { from { opacity: 0; transform: translateY(9px); } }
 #reveal-panel { outline: none; scroll-margin-bottom: 20px; }
@@ -587,9 +679,6 @@ dialog input { margin-top: 6px; }
   .score-actions button { flex-basis: 100%; }
   .score-row { padding-block: 13px; gap: 9px; }
   .score-value { font-size: 33px; }
-  .timeline-card, .slot-button { flex-basis: 98px; min-height: 95px; }
-  .slot-button { padding: 9px; }
-  .song-card-year { height: 54px; font-size: 25px; }
 }
 @media (max-width: 380px) {
   .score-controls strong::before { display: none; }

@@ -48,7 +48,7 @@ assert(
   "Nye kategorisange skal ligge i kategorien for deres første udgivelsesår",
 );
 assert(html.includes("sangquiz-data.js?v=20260922-origin100"), "Siden skal cache-bryde det udvidede sangkatalog");
-assert(html.includes("sangquiz.js?v=kyst-2"), "Siden skal cache-bryde sangquiz-scriptet");
+assert(html.includes("sangquiz.js?v=tidslinje-1"), "Siden skal cache-bryde sangquiz-scriptet");
 assert(!gameSource.includes('count.className = "category-count"'), "Kategorikort må ikke vise sangantal");
 
 const carpark32 = songs.find((song) => song.title === "32" && song.artist.startsWith("Carpark North"));
@@ -97,11 +97,22 @@ vm.runInContext(gameSource.replace('document.addEventListener("DOMContentLoaded"
   window.filterTest = {
     getSongPool, getArtistLetter, normalizeFilters, normalizeState, createGameState,
     getActiveSongPool, updateCategoryUi, validateManualSongLink, adjustTeamScore, els,
+    slotLabel, isSelectableSlot, evaluatePlacement,
     select(category, filters) { selectedCategory = category; selectedFilters = normalizeFilters(filters); },
     setState(value) { state = value; },
   };
 `), context);
 const filters = context.window.filterTest;
+const timeline = [1970, 1973, 1973, 1982].map((year) => ({ year }));
+const labels = Array.from({ length: timeline.length + 1 }, (_, index) => index)
+  .filter(index => filters.isSelectableSlot(timeline, index))
+  .map(index => filters.slotLabel(timeline, index));
+assert.deepEqual(labels, ["Før 1970", "1970–1973", "1973–1982", "Efter 1982"]);
+assert.equal(filters.slotLabel([], 0), "Første sang");
+for (const index of [1, 3]) {
+  assert(filters.evaluatePlacement(timeline, { year: 1973 }, index).correct, "Begge sider af samme årstal skal give point");
+}
+
 for (const decade of ["70s", "80s", "90s", "00s", "10s"]) {
   for (const origin of ["danish", "international"]) {
     const pool = filters.getSongPool(decade, { origin });
