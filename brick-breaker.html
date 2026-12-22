@@ -1,694 +1,118 @@
 <!doctype html>
 <html lang="da">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#050817" />
-  <title>Neon Breaker | Wutborg Arcade</title>
-  <meta
-    name="description"
-    content="Spil Neon Breaker, et DX-Ball-inspireret brick breaker-spil med power-ups, eksplosionsblokke og 14 baner."
-  />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090625">
+  <title>Neon Breaker · Wutborg Minispil</title>
+  <link rel="stylesheet" href="css/neon-breaker.css">
   <style>
-    :root {
-      --night: #050817;
-      --panel: #0c1530;
-      --paper: #f8fbff;
-      --muted: #91a2c8;
-      --cyan: #55f6e7;
-      --pink: #ff4fa3;
-      --yellow: #ffe45e;
-      --purple: #9b78ff;
-      --border: rgba(255, 255, 255, 0.14);
-    }
-
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      min-width: 320px;
-      min-height: 100vh;
-      overflow-x: hidden;
-      color: var(--paper);
-      font-family: Inter, ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
-      background:
-        radial-gradient(circle at 14% 15%, rgba(85, 246, 231, 0.16), transparent 27rem),
-        radial-gradient(circle at 88% 78%, rgba(255, 79, 163, 0.15), transparent 30rem),
-        linear-gradient(145deg, #03050d, #081126 58%, #050817);
-    }
-
-    body::before {
-      content: "";
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      opacity: 0.34;
-      background-image:
-        linear-gradient(rgba(85, 246, 231, 0.035) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(85, 246, 231, 0.035) 1px, transparent 1px);
-      background-size: 46px 46px;
-      mask-image: linear-gradient(#000, transparent 92%);
-    }
-
-    button, a { -webkit-tap-highlight-color: transparent; }
-    button { font: inherit; }
-
-    .page {
-      position: relative;
-      width: min(1240px, calc(100% - 28px));
-      margin: 0 auto;
-      padding: 18px 0 38px;
-    }
-
-    .nav {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 16px;
-      padding: 11px 15px;
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      background: rgba(6, 12, 29, 0.76);
-      backdrop-filter: blur(18px);
-    }
-
-    .brand {
-      color: #fff;
-      text-decoration: none;
-      font-weight: 950;
-      letter-spacing: -0.035em;
-    }
-
-    .nav-link {
-      padding: 9px 14px;
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      color: var(--muted);
-      text-decoration: none;
-      font-size: 0.82rem;
-      font-weight: 850;
-      transition: color 0.2s ease, transform 0.2s ease;
-    }
-
-    .nav-link:hover {
-      color: #fff;
-      transform: translateX(-3px);
-    }
-
-    .game-card {
-      overflow: hidden;
-      border: 1px solid rgba(85, 246, 231, 0.18);
-      border-radius: 30px;
-      background:
-        linear-gradient(145deg, rgba(15, 27, 60, 0.95), rgba(4, 9, 24, 0.97));
-      box-shadow: 0 34px 90px rgba(0, 0, 0, 0.42);
-    }
-
-    .game-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 18px;
-      padding: 17px clamp(17px, 3vw, 28px);
-      border-bottom: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.025);
-    }
-
-    .title-block {
-      display: flex;
-      align-items: baseline;
-      gap: 13px;
-      min-width: 0;
-    }
-
-    .title-block h1 {
-      margin: 0;
-      color: transparent;
-      background: linear-gradient(105deg, #fff, var(--cyan) 58%, var(--pink));
-      background-clip: text;
-      -webkit-background-clip: text;
-      font-size: clamp(1.65rem, 4vw, 2.7rem);
-      line-height: 0.9;
-      letter-spacing: -0.055em;
-      white-space: nowrap;
-    }
-
-    .game-number {
-      color: var(--muted);
-      font-size: 0.68rem;
-      font-weight: 950;
-      letter-spacing: 0.13em;
-      text-transform: uppercase;
-      white-space: nowrap;
-    }
-
-    .hud {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(72px, 1fr));
-      gap: 8px;
-    }
-
-    .hud-item {
-      min-width: 76px;
-      padding: 8px 12px;
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      border-radius: 13px;
-      background: rgba(2, 7, 19, 0.48);
-    }
-
-    .hud-item span {
-      display: block;
-      color: var(--muted);
-      font-size: 0.58rem;
-      font-weight: 900;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-    }
-
-    .hud-item strong {
-      display: block;
-      margin-top: 2px;
-      font-size: 1.05rem;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .stage {
-      position: relative;
-      width: 100%;
-      background: #030612;
-      isolation: isolate;
-    }
-
-    canvas {
-      display: block;
-      width: 100%;
-      height: auto;
-      aspect-ratio: 48 / 31;
-      cursor: none;
-      touch-action: none;
-    }
-
-    .scanlines {
-      position: absolute;
-      inset: 0;
-      z-index: 2;
-      pointer-events: none;
-      opacity: 0.14;
-      background: repeating-linear-gradient(
-        to bottom,
-        transparent 0,
-        transparent 3px,
-        rgba(255, 255, 255, 0.05) 4px
-      );
-      mix-blend-mode: overlay;
-    }
-
-    .overlay {
-      position: absolute;
-      inset: 0;
-      z-index: 4;
-      display: grid;
-      place-items: center;
-      padding: 22px;
-      opacity: 0;
-      pointer-events: none;
-      background: rgba(2, 5, 15, 0.68);
-      backdrop-filter: blur(8px);
-      transition: opacity 0.25s ease;
-    }
-
-    .overlay.visible {
-      opacity: 1;
-      pointer-events: auto;
-    }
-
-    .overlay-card {
-      width: min(100%, 540px);
-      padding: clamp(24px, 5vw, 42px);
-      border: 1px solid rgba(85, 246, 231, 0.22);
-      border-radius: 26px;
-      background:
-        radial-gradient(circle at 50% 0%, rgba(85, 246, 231, 0.11), transparent 55%),
-        rgba(7, 14, 34, 0.93);
-      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.5);
-      text-align: center;
-    }
-
-    .overlay-kicker {
-      margin: 0 0 10px;
-      color: var(--cyan);
-      font-size: 0.68rem;
-      font-weight: 950;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-    }
-
-    .overlay-title {
-      display: block;
-      margin: 0;
-      font-size: clamp(2.7rem, 8vw, 5rem);
-      line-height: 0.86;
-      letter-spacing: -0.07em;
-    }
-
-    .overlay-text {
-      max-width: 410px;
-      margin: 20px auto 0;
-      color: var(--muted);
-      line-height: 1.55;
-    }
-
-    .overlay-actions {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 10px;
-      margin-top: 25px;
-    }
-
-    .button {
-      min-height: 46px;
-      padding: 0 19px;
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      cursor: pointer;
-      color: #fff;
-      background: rgba(255, 255, 255, 0.07);
-      font-weight: 950;
-      transition: transform 0.18s ease, background 0.18s ease;
-    }
-
-    .button:hover {
-      background: rgba(255, 255, 255, 0.13);
-      transform: translateY(-2px);
-    }
-
-    .button.primary {
-      border: 0;
-      color: #071329;
-      background: var(--cyan);
-      box-shadow: 0 13px 32px rgba(85, 246, 231, 0.23);
-    }
-
-    .controls-panel {
-      display: none;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 9px;
-      margin-top: 22px;
-      text-align: left;
-    }
-
-    .controls-panel.visible { display: grid; }
-
-    .control-tip {
-      padding: 12px 14px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 14px;
-      color: var(--muted);
-      background: rgba(255, 255, 255, 0.035);
-      font-size: 0.78rem;
-      line-height: 1.35;
-    }
-
-    .control-tip strong {
-      display: block;
-      margin-bottom: 3px;
-      color: #fff;
-    }
-
-    .game-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      min-height: 57px;
-      padding: 10px clamp(17px, 3vw, 28px);
-      border-top: 1px solid var(--border);
-    }
-
-    .status {
-      margin: 0;
-      color: var(--muted);
-      font-size: 0.82rem;
-      font-weight: 800;
-    }
-
-    .footer-controls {
-      display: flex;
-      gap: 8px;
-    }
-
-    .small-button {
-      padding: 8px 12px;
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      cursor: pointer;
-      color: var(--muted);
-      background: rgba(255, 255, 255, 0.04);
-      font-size: 0.75rem;
-      font-weight: 900;
-    }
-
-    .mobile-controls {
-      display: none;
-      align-items: center;
-      grid-template-columns: minmax(0, 1fr) auto;
-      gap: 10px;
-      padding: 10px 12px;
-      border-top: 1px solid var(--border);
-      background: rgba(3, 8, 22, 0.94);
-    }
-
-    .mobile-track-wrap {
-      min-width: 0;
-    }
-
-    .mobile-track-wrap > span {
-      display: block;
-      margin-bottom: 5px;
-      color: var(--muted);
-      font-size: 0.62rem;
-      font-weight: 900;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-
-    .mobile-paddle-track {
-      position: relative;
-      height: 44px;
-      overflow: hidden;
-      border: 2px solid rgba(85, 246, 231, 0.36);
-      border-radius: 15px;
-      outline: none;
-      touch-action: none;
-      background:
-        linear-gradient(90deg, rgba(85, 246, 231, 0.08), rgba(155, 120, 255, 0.12)),
-        #050a18;
-      box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.52);
-    }
-
-    .mobile-paddle-track:focus-visible {
-      border-color: var(--yellow);
-      box-shadow: 0 0 0 3px rgba(255, 228, 94, 0.2);
-    }
-
-    .mobile-paddle-track::before {
-      content: "";
-      position: absolute;
-      top: 50%;
-      left: 10px;
-      right: 10px;
-      height: 4px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.16);
-      transform: translateY(-50%);
-    }
-
-    .mobile-paddle-thumb {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      width: 74px;
-      height: 16px;
-      border-radius: 999px;
-      background: linear-gradient(90deg, var(--cyan), #fff, var(--purple));
-      box-shadow: 0 0 18px rgba(85, 246, 231, 0.55);
-      transform: translate(-50%, -50%);
-      pointer-events: none;
-    }
-
-    .mobile-launch-button {
-      min-width: 92px;
-      min-height: 48px;
-      padding: 0 13px;
-      border: 0;
-      border-radius: 14px;
-      color: #071329;
-      background: linear-gradient(145deg, var(--yellow), #ff9e4a);
-      box-shadow: 0 5px 0 #9d4b25;
-      font-size: 0.72rem;
-      font-weight: 950;
-      text-transform: uppercase;
-      touch-action: manipulation;
-    }
-
-    .mobile-launch-button:active {
-      transform: translateY(3px);
-      box-shadow: 0 2px 0 #9d4b25;
-    }
-
-    .power-legend {
-      display: grid;
-      grid-template-columns: repeat(9, minmax(82px, 1fr));
-      gap: 7px;
-      margin-top: 12px;
-    }
-
-    .power-chip {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      padding: 9px 11px;
-      border: 1px solid var(--border);
-      border-radius: 13px;
-      color: var(--muted);
-      background: rgba(8, 15, 35, 0.72);
-      font-size: 0.68rem;
-      font-weight: 850;
-      white-space: nowrap;
-    }
-
-    .power-chip i {
-      display: grid;
-      place-items: center;
-      flex: 0 0 23px;
-      width: 23px;
-      height: 23px;
-      border-radius: 7px;
-      color: #071329;
-      background: var(--power-color);
-      font-style: normal;
-      font-weight: 950;
-    }
-
-    @media (max-width: 940px) {
-      .game-header {
-        align-items: stretch;
-        flex-direction: column;
-      }
-
-      .hud { width: 100%; }
-      .hud-item { min-width: 0; }
-      .power-legend { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    }
-
-    @media (max-width: 620px) {
-      body { min-height: 100dvh; }
-      .page { width: 100%; padding: 0 0 max(8px, env(safe-area-inset-bottom)); }
-      .nav {
-        min-height: 44px;
-        margin: 0;
-        padding: max(7px, env(safe-area-inset-top)) 10px 7px;
-        border-width: 0 0 1px;
-        border-radius: 0;
-      }
-      .game-card { border-inline: 0; border-radius: 0; }
-      .game-header { padding: 7px 8px; }
-      .title-block { display: none; }
-      .game-number { font-size: 0.58rem; }
-      .hud { gap: 5px; }
-      .hud-item { padding: 6px 8px; text-align: center; }
-      .hud-item strong { font-size: 0.92rem; }
-      .overlay { padding: 10px; }
-      .overlay-card { border-radius: 19px; }
-      .overlay-title { font-size: clamp(2.2rem, 14vw, 3.5rem); }
-      .overlay-text { margin-top: 13px; font-size: 0.84rem; }
-      .overlay-actions { margin-top: 16px; }
-      .button { min-height: 42px; padding-inline: 15px; }
-      .controls-panel { grid-template-columns: 1fr; max-height: 145px; overflow: auto; }
-      .mobile-controls { display: grid; }
-      .game-footer { min-height: 49px; padding: 7px 10px; }
-      .status { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .small-button { padding: 7px 10px; }
-      .power-legend {
-        display: flex;
-        gap: 6px;
-        margin: 7px 7px 0;
-        padding-bottom: 5px;
-        overflow-x: auto;
-        scrollbar-width: none;
-        scroll-snap-type: x proximity;
-      }
-      .power-legend::-webkit-scrollbar { display: none; }
-      .power-chip { flex: 0 0 auto; scroll-snap-align: start; }
-      canvas { cursor: default; }
-    }
-
-    @media (pointer: coarse) and (min-width: 621px) {
-      .mobile-controls { display: grid; }
-    }
-
-    @media (orientation: landscape) and (max-height: 600px) and (max-width: 950px) {
-      html, body { height: 100%; overflow: hidden; }
-      .page { width: 100%; height: 100dvh; padding: 0; }
-      .nav, .power-legend { display: none; }
-      main { height: 100%; }
-      .game-card {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) 220px;
-        grid-template-rows: auto minmax(0, 1fr) auto;
-        width: 100%;
-        height: 100dvh;
-        border: 0;
-        border-radius: 0;
-      }
-      .stage {
-        grid-column: 1;
-        grid-row: 1 / 4;
-        display: grid;
-        place-items: center;
-        height: 100dvh;
-      }
-      canvas {
-        width: min(100%, calc(100dvh * 48 / 31));
-        max-height: 100dvh;
-      }
-      .game-header {
-        grid-column: 2;
-        grid-row: 1;
-        padding: 7px;
-        border-left: 1px solid var(--border);
-      }
-      .title-block { display: none; }
-      .hud { gap: 4px; }
-      .hud-item { min-width: 0; padding: 5px 3px; text-align: center; }
-      .mobile-controls {
-        grid-column: 2;
-        grid-row: 2;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        padding: 10px;
-        border-left: 1px solid var(--border);
-      }
-      .mobile-track-wrap { width: 100%; }
-      .mobile-paddle-track { height: 62px; }
-      .mobile-launch-button { width: 100%; }
-      .game-footer {
-        grid-column: 2;
-        grid-row: 3;
-        align-items: stretch;
-        flex-direction: column;
-        padding: 8px;
-        border-left: 1px solid var(--border);
-      }
-      .status { text-align: center; }
-      .footer-controls { justify-content: center; }
-      .overlay { padding: 8px; }
-      .overlay-card { max-height: calc(100dvh - 16px); overflow: auto; padding: 18px; }
-      .overlay-title { font-size: 2.5rem; }
-      .overlay-text { margin-top: 9px; }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
-      }
-    }
+    body { height: 100vh; height: 100dvh; }
+    [hidden] { display:none !important }
   </style>
 </head>
-<body>
-  <div class="page">
-    <nav class="nav">
-      <a class="brand" href="minispil.html">Wutborg Arcade</a>
-      <a class="nav-link" href="minispil.html">← Alle spil</a>
-    </nav>
+<body data-state="menu">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+    <symbol id="music" viewBox="0 0 24 24"><path d="M9 17V5l12-2v12M9 9l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></symbol>
+    <symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+    <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5-5 5"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+    <symbol id="exit" viewBox="0 0 24 24"><path d="M9 4v5H4m11-5v5h5m0 6h-5v5m-6 0v-5H4"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M5 4q0-2 2-1l14 8q1.5 1 0 2L7 21q-2 1-2-1z"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="5" d="M7 5v14M17 5v14"/></symbol>
+    <symbol id="trophy" viewBox="0 0 24 24"><path d="M6 3h12q0 12-6 12T6 3Zm0 2H2q0 7 6 7m10-7h4q0 7-6 7m-4 3v5m-4 1h8"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></symbol>
+    <symbol id="grid" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></symbol>
+    <symbol id="pad" viewBox="0 0 24 24"><path d="M8 17l-3 3q-5 2-3-7l1-4q1-5 6-4l3 1 3-1q5-1 6 4l1 4q2 9-3 7l-3-3zM6 11h4m-2-2v4m7-1h.01M18 10h.01"/></symbol>
+    <symbol id="bolt" viewBox="0 0 24 24"><path fill="currentColor" d="M11 2h8l-6 8h6L7 22l3-9H5z"/></symbol>
+    <symbol id="heart" viewBox="0 0 24 24"><path fill="currentColor" d="M12 21 3 12C-3 5 7 0 12 6c5-6 15-1 9 6z"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></symbol>
+  </svg>
+  <nav>
+    <a class="back" href="minispil.html"><svg><use href="#back"/></svg>Minispil</a>
+    <div class="record" aria-label="Personlig rekord"><svg><use href="#trophy"/></svg><span>Rekord</span> <b>0</b></div>
+    <button class="music-button icon" aria-label="Slå musik til" aria-pressed="false"><svg><use href="#music"/></svg></button>
+    <button class="audio-button icon" aria-label="Slå lydeffekter fra"><svg><use href="#sound"/></svg></button>
+    <button class="fullscreen-button icon" aria-label="Fuld skærm"><svg><use href="#expand"/></svg></button>
+  </nav>
 
-    <main>
-      <section class="game-card" aria-label="Neon Breaker">
-        <header class="game-header">
-          <div class="title-block">
-            <h1>Neon Breaker</h1>
-            <span class="game-number">Spil 03 · En spiller</span>
-          </div>
-
-          <div class="hud" aria-label="Spilstatus">
-            <div class="hud-item"><span>Score</span><strong class="score">0</strong></div>
-            <div class="hud-item"><span>Liv</span><strong class="lives">3</strong></div>
-            <div class="hud-item"><span>Bane</span><strong class="level">1 / 14</strong></div>
-          </div>
-        </header>
-
-        <div class="stage">
-          <canvas width="960" height="620" aria-label="Neon Breaker spilleplade"></canvas>
-          <div class="scanlines" aria-hidden="true"></div>
-
-          <div class="overlay visible">
-            <div class="overlay-card">
-              <p class="overlay-kicker">Wutborg Arcade præsenterer</p>
-              <strong class="overlay-title">Neon<br />Breaker</strong>
-              <p class="overlay-text">
-                Ryd alle neonblokke, fang power-ups, og kæmp dig gennem 14 håndbyggede baner.
-              </p>
-              <div class="overlay-actions">
-                <button class="button primary start-button" type="button">Start Game</button>
-                <button class="button controls-button" type="button">Controls</button>
-              </div>
-              <div class="controls-panel">
-                <div class="control-tip"><strong>Flyt paddle</strong>Mus, touch eller piletaster / A og D</div>
-                <div class="control-tip"><strong>Start bolden</strong>Klik på banen eller tryk mellemrum</div>
-                <div class="control-tip"><strong>Catch</strong>Fang bolden og slip den igen med klik eller mellemrum</div>
-                <div class="control-tip"><strong>Laser</strong>Skyder automatisk et dobbeltskud hvert sekund, mens power-up'en er aktiv</div>
-                <div class="control-tip"><strong>Pause</strong>Tryk P eller brug knappen under banen</div>
-              </div>
-            </div>
-          </div>
+  <main>
+    <section class="title-screen" aria-label="Hovedmenu">
+      <div class="stars" aria-hidden="true"></div>
+      <h1><img src="assets/breaker/logo.webp" alt="Neon Breaker" width="1200" height="600" fetchpriority="high"></h1>
+      <div class="menu-buttons">
+        <button class="start-button primary"><svg><use href="#play"/></svg><span>Start spil</span></button>
+        <div class="menu-row">
+          <button class="levels-button"><svg><use href="#grid"/></svg>Vælg bane</button>
+          <button class="controls-button"><svg><use href="#pad"/></svg>Sådan spiller du</button>
         </div>
-
-        <div class="mobile-controls" aria-label="Mobilstyring">
-          <div class="mobile-track-wrap">
-            <span>Træk for at styre</span>
-            <div class="mobile-paddle-track" role="slider" aria-label="Paddle-position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" tabindex="0">
-              <i class="mobile-paddle-thumb" aria-hidden="true"></i>
-            </div>
-          </div>
-          <button class="mobile-launch-button" type="button">Start / slip</button>
-        </div>
-
-        <footer class="game-footer">
-          <p class="status" role="status" aria-live="polite">Klar til at bryde neonmuren?</p>
-          <div class="footer-controls">
-            <button class="small-button pause-button" type="button">Pause</button>
-            <button class="small-button restart-button" type="button">Genstart</button>
-          </div>
-        </footer>
-      </section>
-
-      <div class="power-legend" aria-label="Power-ups og specialblokke">
-        <span class="power-chip" style="--power-color:#55f6e7"><i>W</i>Større paddle</span>
-        <span class="power-chip" style="--power-color:#ff6e8d"><i>S</i>Mindre paddle</span>
-        <span class="power-chip" style="--power-color:#8dff80"><i>+</i>Ekstra liv</span>
-        <span class="power-chip" style="--power-color:#6eb8ff"><i>↓</i>Langsom bold</span>
-        <span class="power-chip" style="--power-color:#ff9e4a"><i>↑</i>Hurtig bold</span>
-        <span class="power-chip" style="--power-color:#c18bff"><i>M</i>Multi-ball</span>
-        <span class="power-chip" style="--power-color:#ffe45e"><i>L</i>Laser</span>
-        <span class="power-chip" style="--power-color:#4dff9a"><i>C</i>Catch</span>
-        <span class="power-chip" style="--power-color:#ffffff"><i>T</i>Through</span>
-        <span class="power-chip" style="--power-color:#ff934f"><i>F</i>Fireball</span>
-        <span class="power-chip" style="--power-color:#d7e1f3"><i>Z</i>Zap metal</span>
-        <span class="power-chip" style="--power-color:#65bfff"><i>»</i>Bane-warp</span>
-        <span class="power-chip" style="--power-color:#ff4e63"><i>☠</i>Mist liv</span>
-        <span class="power-chip" style="--power-color:#ff5b45"><i>E</i>Eksplosionsblok</span>
-        <span class="power-chip" style="--power-color:#ff7ac8"><i>?</i>Skjult blok</span>
-        <span class="power-chip" style="--power-color:#b8c7dc"><i>◆</i>Metalblok</span>
       </div>
-    </main>
-  </div>
+      <img class="hero-bat" src="assets/breaker/paddle.webp" alt="" width="960" height="320">
+    </section>
 
+    <section class="cabinet" aria-label="Spilleplade" hidden>
+      <header>
+        <div class="readout"><label>Bane</label><strong class="level">1 / 14</strong></div>
+        <div class="readout"><label>Point</label><strong class="score">0</strong></div>
+        <div class="hearts" aria-label="Liv"><svg><use href="#heart"/></svg><strong class="lives">3</strong></div>
+        <button class="pause-button icon" aria-label="Pause" title="Pause (P)"><svg><use href="#pause"/></svg></button>
+      </header>
+      <div class="frame">
+        <canvas width="960" height="620" tabindex="0" aria-label="Flyt battet med musen, fingeren eller piletasterne. Mellemrum sender bolden afsted."></canvas>
+        <div class="callout" hidden></div>
+        <div class="overlay" hidden>
+          <div>
+            <p class="overlay-kicker"></p>
+            <h2 class="overlay-title"></h2>
+            <p class="overlay-text"></p>
+            <button class="continue primary">Fortsæt</button>
+            <div class="menu-row">
+              <button class="restart-button">Start forfra</button>
+              <button class="menu-button">Hovedmenu</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <footer>
+        <button class="pulse-button" disabled><svg><use href="#bolt"/></svg><span>Puls</span><b>0%</b></button>
+        <div class="status" role="status"></div>
+        <div class="effects"></div>
+        <button class="info-button icon" aria-label="Sådan spiller du" title="Sådan spiller du"><svg><use href="#pad"/></svg></button>
+      </footer>
+      <div class="mobile-controls">
+        <div class="mobile-paddle-track" role="slider" aria-label="Styr battet" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" tabindex="0">
+          <i class="mobile-paddle-thumb"></i>
+        </div>
+        <button class="mobile-launch-button">Skyd</button>
+      </div>
+    </section>
+  </main>
+
+  <dialog class="level-panel" aria-labelledby="levels-title">
+    <form method="dialog"><button class="icon" aria-label="Luk"><svg><use href="#close"/></svg></button></form>
+    <h2 id="levels-title">Vælg bane</h2>
+    <p>Ryd en bane for at låse den næste op. Du starter med tre liv og nul point.</p>
+    <div class="level-grid"></div>
+    <p>Få en stjerne for hver bedrift på banen. Ryd den, behold alle liv, og nå en kombination på ×4.</p>
+  </dialog>
+  <dialog class="controls-panel" aria-labelledby="guide-title">
+    <form method="dialog"><button class="icon" aria-label="Luk"><svg><use href="#close"/></svg></button></form>
+    <h2 id="guide-title">Sådan spiller du</h2>
+    <p>Knus blokkene og hold bolden i spil gennem 14 baner. Du starter med tre liv. Rekorder og oplåste baner gemmes på denne enhed.</p>
+    <h3>Styring</h3>
+    <p>Flyt battet med musen, piletasterne, A og D eller ved at trække. Klik, tryk på Skyd, eller brug mellemrum for at sende bolden afsted. Tryk P eller Esc for pause.</p>
+    <p>Den stiplede linje viser dit skud. Ram med kanten af battet for en skrå retur. Ram midt på for en stejl retur.</p>
+    <h3>Kombinationer og puls</h3>
+    <p>Knus flere blokke inden for tre sekunder for op til fem gange så mange point. Hvert træf oplader pulsen. Når den er klar, tryk på Puls eller mellemrum for at ramme op til seks blokke. Når du holder en bold, slipper mellemrum den først.</p>
+    <h3>Blokke og bonusser</h3>
+    <p>Små streger viser, hvor mange slag en blok tåler. Blokke med kryds sprænger naboerne. Pink konturer skjuler blokke. Metal og panser kan blive stående. På bane 7 og 14 skal du også bryde vogterens skjold. Hvert træf fjerner en del af skjoldet. Fang de lysende bonusser med battet og undgå de røde.</p>
+    <div class="legend"></div>
+  </dialog>
+  <script src="js/game-storage.js"></script>
   <script src="js/highscores.js"></script>
+  <script src="js/neon-breaker-music.js"></script>
+  <script src="js/neon-breaker-view.js"></script>
   <script>
     class NeonBreaker {
       constructor(canvas) {
@@ -707,7 +131,16 @@
         this.flash = 0;
         this.shake = 0;
         this.throughUntil = 0;
-        this.overlayAction = () => this.startGame();
+        this.clock = 0;
+        this.energy = 0;
+        this.chain = 0;
+        this.multiplier = 1;
+        this.reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        this.music = new BreakerMusic();
+        this.musicOn = WutborgGameStorage.getItem("breaker.music")==="1";
+        this.muted = WutborgGameStorage.getItem("breaker.mute") === "1";
+        this.best = window.WutborgHighscores?.best("neon-breaker")?.score || 0;
+        this.startLevel = 0;
         this.score = 0;
         this.lives = 3;
         this.levelIndex = 0;
@@ -729,12 +162,13 @@
         // Hvert tegn beskriver en blok; 2/3 kræver flere hits, M er metal og tæller ikke mod level-clear.
         this.levels = [
           [
-            "11111111111111",
-            "12222222222221",
-            "10000000000001",
-            "11111111111111",
             "01111111111110",
-            "00111111111100"
+            "11111111111111",
+            "11221111112211",
+            "11E11111111E11",
+            "01111000011110",
+            "00111100111100",
+            "00001111110000"
           ],
           [
             "11111111111111",
@@ -850,146 +284,236 @@
             "00111111111100"
           ],
           [
-            "3E3E3E3E3E3E3E",
-            "E2E2E2E2E2E2E2",
-            "21Y11111111Y12",
-            "12M222EE222M21",
-            "21Y30000003Y12",
+            "03330033003330",
+            "31E13333331E13",
+            "21Y11222211Y12",
+            "12M21P11P12M21",
+            "E11220EE02211E",
             "12M11111111M21",
-            "E2E2E2E2E2E2E2",
-            "3E3E3E3E3E3E3E"
+            "021E210012E120",
+            "00333000033300"
           ]
         ];
 
         this.powerDefinitions = {
-          wide: { label: "W", color: "#65bfff", name: "Større paddle", tone: "good" },
-          small: { label: "S", color: "#ff536a", name: "Mindre paddle", tone: "bad" },
-          life: { label: "+", color: "#65bfff", name: "Ekstra liv", tone: "good" },
+          wide: { label: "W", color: "#65bfff", name: "Bredt bat", tone: "good" },
+          small: { label: "S", color: "#ff536a", name: "Smalt bat", tone: "bad" },
+          life: { label: "+", color: "#78ffbf", name: "Ekstra liv", tone: "good" },
           slow: { label: "↓", color: "#65bfff", name: "Langsommere bold", tone: "good" },
           fast: { label: "↑", color: "#ff536a", name: "Hurtigere bold", tone: "bad" },
-          multi: { label: "M", color: "#65bfff", name: "Multi-ball", tone: "good" },
-          laser: { label: "L", color: "#65bfff", name: "Automatisk laser", tone: "good" },
-          catch: { label: "C", color: "#65bfff", name: "Grab paddle", tone: "good" },
-          through: { label: "T", color: "#65bfff", name: "Through-ball", tone: "good" },
-          fire: { label: "F", color: "#65bfff", name: "Fireball", tone: "good" },
+          multi: { label: "M", color: "#b197ff", name: "Flere bolde", tone: "good" },
+          laser: { label: "L", color: "#ffea66", name: "Automatisk laser", tone: "good" },
+          catch: { label: "C", color: "#65bfff", name: "Magnet", tone: "good" },
+          through: { label: "T", color: "#65bfff", name: "Gennembrud", tone: "good" },
+          fire: { label: "F", color: "#ff994b", name: "Fireball", tone: "good" },
           zap: { label: "Z", color: "#c5cad7", name: "Zap metal", tone: "neutral" },
           warp: { label: "»", color: "#65bfff", name: "Bane-warp", tone: "good" },
           death: { label: "☠", color: "#ff536a", name: "Mist et liv", tone: "bad" }
         };
 
+        this.progress = this.levels.map((_, i) => Number(WutborgGameStorage.getItem("breaker.stars." + i)) & 7);
+        this.names = ["Første lys","Tvillingerne","Saturn","Mørkets port","Nova","Kædereaktion","Borgen","Pulsslag","Sort hul","Rumstationen","Rød kæmpe","Nedslag","Kernen","Supernova"];
+        this.view = new BreakerView(canvas, this.reduced);
         this.bindElements();
         this.bindEvents();
         this.resetWorld();
-        this.draw();
+        this.showMenu();
+        this.animationFrame = requestAnimationFrame(time => this.loop(time));
       }
 
       bindElements() {
-        this.scoreElement = document.querySelector(".score");
-        this.livesElement = document.querySelector(".lives");
-        this.levelElement = document.querySelector(".level");
-        this.statusElement = document.querySelector(".status");
-        this.overlay = document.querySelector(".overlay");
-        this.overlayKicker = document.querySelector(".overlay-kicker");
-        this.overlayTitle = document.querySelector(".overlay-title");
-        this.overlayText = document.querySelector(".overlay-text");
-        this.startButton = document.querySelector(".start-button");
-        this.controlsButton = document.querySelector(".controls-button");
-        this.controlsPanel = document.querySelector(".controls-panel");
-        this.pauseButton = document.querySelector(".pause-button");
-        this.restartButton = document.querySelector(".restart-button");
-        this.mobilePaddleTrack = document.querySelector(".mobile-paddle-track");
-        this.mobilePaddleThumb = document.querySelector(".mobile-paddle-thumb");
-        this.mobileLaunchButton = document.querySelector(".mobile-launch-button");
+        const get = selector => document.querySelector(selector);
+        this.scoreElement = get(".score");
+        this.livesElement = get(".lives");
+        this.levelElement = get(".level");
+        this.statusElement = get(".status");
+        this.overlay = get(".overlay");
+        this.callout = get(".callout");
+        this.cabinet = get(".cabinet");
+        this.titleScreen = get(".title-screen");
+        this.controlsPanel = get(".controls-panel");
+        this.levelPanel = get(".level-panel");
+        this.mobilePaddleTrack = get(".mobile-paddle-track");
+        this.mobilePaddleThumb = get(".mobile-paddle-thumb");
+        this.mobileLaunchButton = get(".mobile-launch-button");
+        this.effects = get(".effects");
+        this.record = get(".record b");
+        this.nav = get("nav");
+        this.header = get("header");
+        this.row = get(".level-grid");
+        for (const id of ["start","levels","controls","info","pause","restart","pulse","menu","music","audio","fullscreen"]) {
+          this[id + "Button"] = get("." + id + "-button");
+        }
+        this.continueButton = get(".continue");
+        this.fullscreenButton.hidden = !document.fullscreenEnabled;
+        this.syncMusic();
+        this.setIcon(this.audioButton, this.muted ? "mute" : "sound", this.muted ? "Slå lydeffekter til" : "Slå lydeffekter fra");
+        const descriptions = {
+          laser: "Laser · dobbeltskud hvert sekund", catch: "Magnet · fang og skyd igen",
+          through: "Gennembrud · flyv gennem blokke", fire: "Ildkugle · spræng naboer",
+          zap: "Zap · gør metal skrøbeligt", warp: "Spring banen over"
+        };
+        for (const [type,def] of Object.entries(this.powerDefinitions)) {
+          const el = document.createElement("div");
+          const badge = document.createElement("b");
+          badge.style.color = def.color;
+          badge.textContent = def.label;
+          el.append(badge, descriptions[type] || def.name);
+          get(".legend").append(el);
+        }
+        for (let i=0;i<60;i++) {
+          const star = document.createElement("i");
+          star.style.cssText = `left:${Math.random()*100}%;top:${Math.random()*85}%;animation-delay:-${Math.random()*5}s`;
+          get(".stars").append(star);
+        }
+      }
+
+      setIcon(button,id,text) {
+        button.querySelector("use").setAttribute("href","#"+id);
+        button.title = text;
+        button.setAttribute("aria-label",text);
+      }
+
+      syncMusic() {
+        this.musicButton.setAttribute("aria-pressed",this.musicOn);
+        this.setIcon(this.musicButton,"music",this.musicOn ? "Slå musik fra" : "Slå musik til");
+        if (!this.musicOn) this.music.stop();
       }
 
       bindEvents() {
-        this.startButton.addEventListener("click", () => this.overlayAction());
-        this.controlsButton.addEventListener("click", () => {
-          this.controlsPanel.classList.toggle("visible");
-          this.controlsButton.textContent = this.controlsPanel.classList.contains("visible")
-            ? "Skjul controls"
-            : "Controls";
+        window.addEventListener("resize", () => this.rotateBoard());
+        this.musicButton?.addEventListener("click", () => {
+          this.musicOn = !this.musicOn;
+          WutborgGameStorage.setItem("breaker.music",Number(this.musicOn));
+          this.syncMusic();
+          if (this.musicOn) this.ensureAudio(true);
+          if (this.active()) this.canvas.focus();
         });
-        this.pauseButton.addEventListener("click", () => this.togglePause());
-        this.restartButton.addEventListener("click", () => this.startGame());
-
-        document.addEventListener("keydown", (event) => {
-          if (["ArrowLeft", "ArrowRight", "Space"].includes(event.code)) event.preventDefault();
-          if (event.code === "ArrowLeft" || event.code === "KeyA") this.keys.left = true;
-          if (event.code === "ArrowRight" || event.code === "KeyD") this.keys.right = true;
-          if (event.code === "Space") this.launchServe();
-          if (event.code === "KeyP" || event.code === "Escape") this.togglePause();
-        });
-
-        document.addEventListener("keyup", (event) => {
-          if (event.code === "ArrowLeft" || event.code === "KeyA") this.keys.left = false;
-          if (event.code === "ArrowRight" || event.code === "KeyD") this.keys.right = false;
-        });
-
-        const movePointer = (event) => {
-          const rect = this.canvas.getBoundingClientRect();
-          const scale = this.width / rect.width;
-          this.pointerActive = true;
-          this.paddle.x = this.clamp(
-            (event.clientX - rect.left) * scale - this.paddle.width / 2,
-            0,
-            this.width - this.paddle.width
-          );
+        const help = () => {
+          if (["serve","playing"].includes(this.state)) this.togglePause();
+          this.controlsPanel.showModal();
         };
-
-        this.canvas.addEventListener("pointermove", movePointer);
-        this.canvas.addEventListener("pointerdown", (event) => {
-          movePointer(event);
-          this.canvas.setPointerCapture?.(event.pointerId);
-          this.launchServe();
+        this.startButton.addEventListener("click", () => this.startGame());
+        this.controlsButton.addEventListener("click", help);
+        this.infoButton?.addEventListener("click", help);
+        this.levelsButton?.addEventListener("click", () => this.showLevels());
+        this.pauseButton.addEventListener("click", () => this.togglePause());
+        this.restartButton.addEventListener("click", () => this.startGame(this.startLevel));
+        this.menuButton?.addEventListener("click", () => this.showMenu());
+        this.continueButton?.addEventListener("click", () => {
+          if (this.state === "paused") this.togglePause();
+          else this.startGame(this.startLevel);
         });
-
+        this.audioButton?.addEventListener("click", () => {
+          this.muted = !this.muted;
+          WutborgGameStorage.setItem("breaker.mute", this.muted ? "1" : "0");
+          this.setIcon(this.audioButton,this.muted ? "mute" : "sound",this.muted ? "Slå lydeffekter til" : "Slå lydeffekter fra");
+          if (!this.muted) this.playSound("launch");
+          if (this.active()) this.canvas.focus();
+        });
+        this.fullscreenButton?.addEventListener("click", async () => {
+          try {
+            if (document.fullscreenElement) await document.exitFullscreen();
+            else await document.documentElement.requestFullscreen();
+          } catch { this.fullscreenButton.hidden = true; }
+          if (this.active()) this.canvas.focus();
+        });
+        document.addEventListener("fullscreenchange", () => {
+          this.setIcon(this.fullscreenButton, document.fullscreenElement ? "exit" : "expand",
+            document.fullscreenElement ? "Afslut fuld skærm" : "Fuld skærm");
+        });
+        this.pulseButton?.addEventListener("click", () => this.pulse());
+        document.addEventListener("keydown", event => {
+          if (this.controlsPanel?.open || this.levelPanel?.open || event.ctrlKey || event.altKey || event.metaKey) return;
+          const onButton = event.target?.closest?.("button,a");
+          if (["KeyP","Escape"].includes(event.code) && !event.repeat) this.togglePause();
+          if (onButton && ["Enter","Space"].includes(event.code)) return;
+          if (!event.repeat && ["Enter","Space"].includes(event.code)) {
+            event.preventDefault();
+            if (this.state === "menu") this.startGame();
+            else if (this.state === "paused") this.togglePause();
+            else if (!this.launchServe()) this.pulse();
+          }
+          if (!this.active()) return;
+          if (["ArrowLeft","ArrowRight"].includes(event.code)) event.preventDefault();
+          if (["ArrowLeft","KeyA"].includes(event.code)) this.keys.left = true;
+          if (["ArrowRight","KeyD"].includes(event.code)) this.keys.right = true;
+        });
+        document.addEventListener("keyup", event => {
+          if (["ArrowLeft","KeyA"].includes(event.code)) this.keys.left = false;
+          if (["ArrowRight","KeyD"].includes(event.code)) this.keys.right = false;
+        });
         const pauseOnLeave = () => {
-          this.keys.left = false;
-          this.keys.right = false;
-          this.pointerActive = false;
-          if (!["menu", "paused", "gameover", "win"].includes(this.state)) this.togglePause();
+          this.keys.left = this.keys.right = this.pointerActive = false;
+          if (this.active()) this.togglePause();
+          this.music?.stop();
         };
         window.addEventListener("blur", pauseOnLeave);
-        document.addEventListener("visibilitychange", () => {
-          if (document.hidden) pauseOnLeave();
-        });
+        document.addEventListener("visibilitychange", () => { if (document.hidden) pauseOnLeave(); });
 
-        const moveFromMobileTrack = (event) => {
-          const rect = this.mobilePaddleTrack.getBoundingClientRect();
-          const ratio = this.clamp((event.clientX - rect.left) / rect.width, 0, 1);
-          this.pointerActive = true;
-          this.paddle.x = this.clamp(
-            ratio * this.width - this.paddle.width / 2,
-            0,
-            this.width - this.paddle.width
-          );
-          this.updateMobilePaddleIndicator();
-        };
-
-        this.mobilePaddleTrack.addEventListener("pointerdown", (event) => {
-          moveFromMobileTrack(event);
-          this.mobilePaddleTrack.setPointerCapture?.(event.pointerId);
-        });
-        this.mobilePaddleTrack.addEventListener("pointermove", (event) => {
-          if (event.buttons || event.pressure > 0) moveFromMobileTrack(event);
-        });
-        this.mobilePaddleTrack.addEventListener("keydown", (event) => {
-          if (!["ArrowLeft", "ArrowRight"].includes(event.code)) return;
-          event.preventDefault();
-          const direction = event.code === "ArrowLeft" ? -1 : 1;
-          this.paddle.x = this.clamp(this.paddle.x + direction * 38, 0, this.width - this.paddle.width);
-          this.updateMobilePaddleIndicator();
-        });
+        for (const surface of [this.canvas,this.mobilePaddleTrack]) {
+          const move = event => {
+            if (!this.active() || !event.isPrimary) return;
+            const rect = surface.getBoundingClientRect();
+            const x = (event.clientX - rect.left) / rect.width * this.width;
+            this.pointerActive = true;
+            this.paddle.x = this.clamp(x-this.paddle.width/2,0,this.width-this.paddle.width);
+            this.updateMobilePaddleIndicator();
+          };
+          surface.addEventListener("pointermove", e => {
+            if (surface === this.canvas || e.buttons) move(e);
+          });
+          surface.addEventListener("pointerdown", e => {
+            if (!this.active() || !e.isPrimary) return;
+            surface.setPointerCapture(e.pointerId);
+            move(e);
+            if (surface === this.canvas) this.launchServe();
+          });
+        }
         this.mobileLaunchButton.addEventListener("click", () => this.launchServe());
+      }
+
+      active() {
+        return this.state === "playing" || this.state === "serve";
+      }
+
+      showMenu() {
+        this.state = document.body.dataset.state = "menu";
+        this.keys.left = this.keys.right = false;
+        this.cabinet.hidden = true;
+        this.titleScreen.hidden = false;
+        this.nav.append(this.musicButton,this.audioButton,this.fullscreenButton);
+        this.record.textContent = this.best.toLocaleString("da-DK");
+      }
+
+      showLevels() {
+        this.row.replaceChildren();
+        this.levels.forEach((rows,i) => {
+          const button = document.createElement("button");
+          button.disabled = i>0 && !this.progress[i-1];
+          if (button.disabled) {
+            button.innerHTML = '<svg aria-hidden="true"><use href="#lock"/></svg>';
+          } else {
+            button.append(this.view.preview(rows,i));
+          }
+          const stars = document.createElement("span");
+          stars.textContent = [1,2,4].map(bit => this.progress[i]&bit ? "★" : "☆").join("");
+          button.append((i+1)+" · "+this.names[i],stars);
+          button.onclick = () => {
+            this.levelPanel.close();
+            this.startGame(i);
+          };
+          this.row.append(button);
+        });
+        this.levelPanel.showModal();
       }
 
       resetWorld() {
         this.paddle = {
           x: this.width / 2 - this.basePaddleWidth / 2,
-          y: this.height - 48,
+          y: this.height - (this.tall ? 85 : 48),
           width: this.basePaddleWidth,
-          height: 16,
+          height: this.tall ? 24 : 18,
           speed: 790,
           sizeMode: "normal",
           sizeUntil: 0,
@@ -1007,46 +531,126 @@
         this.updateMobilePaddleIndicator();
       }
 
-      startGame() {
-        this.ensureAudio();
-        this.score = 0;
+      startGame(level = 0) {
+        this.ensureAudio(this.musicOn);
+        this.score = this.energy = this.clock = this.statusTimer = 0;
+        this.flash = this.shake = this.recoil = 0;
         this.lives = 3;
-        this.levelIndex = 0;
-        this.state = "serve";
-        this.overlay.classList.remove("visible");
-        this.overlayAction = () => this.startGame();
-        this.controlsPanel.classList.remove("visible");
-        this.controlsButton.textContent = "Controls";
-        this.controlsButton.style.display = "";
+        this.levelIndex = this.startLevel = level;
+        this.startBest = this.best;
+        this.fitBoard(matchMedia("(orientation: portrait)").matches);
+        this.titleScreen.hidden = true;
+        this.cabinet.hidden = false;
+        this.header.insertBefore(this.musicButton,this.pauseButton);
+        this.header.insertBefore(this.audioButton,this.pauseButton);
+        this.header.insertBefore(this.fullscreenButton,this.pauseButton);
+        this.keys.left = this.keys.right = false;
+        this.overlay.hidden = true;
         this.resetWorld();
+        this.beginLevel();
+        this.lastTime = performance.now();
+        this.canvas.focus({preventScroll:true});
+      }
+
+      fitBoard(tall) {
+        this.tall = tall;
+        this.height = tall ? 1020 : 620;
+        this.basePaddleWidth = tall ? 156 : 136;
+        this.cabinet.style.setProperty("--aspect", this.width / this.height);
+        const scale = Math.min(2, Math.max(1, Math.ceil(window.innerWidth*devicePixelRatio/this.width)));
+        this.canvas.width = this.width*scale;
+        this.canvas.height = this.height*scale;
+        this.context.setTransform(scale,0,0,scale,0,0);
+      }
+
+      rotateBoard() {
+        const portrait = matchMedia("(orientation: portrait)").matches;
+        if (this.state==="menu" || this.tall===portrait) return;
+        if (this.active()) this.togglePause();
+        const oldHeight = this.height;
+        this.fitBoard(portrait);
+        const scale = this.height/oldHeight;
+        const bat = this.paddle;
+        const center = bat.x + bat.width/2;
+        if (bat.sizeMode==="normal") bat.width = this.basePaddleWidth;
+        bat.x = this.clamp(center-bat.width/2,0,this.width-bat.width);
+        bat.y = this.height-(portrait ? 85 : 48);
+        bat.height = portrait ? 24 : 18;
+        for (const ball of this.balls) {
+          ball.radius = portrait ? 13 : 10;
+          ball.trail = [];
+          ball.catchOffset = this.clamp(ball.catchOffset,ball.radius,bat.width-ball.radius);
+          if (ball.stuck) {
+            if (this.previousState==="serve") ball.catchOffset = bat.width/2;
+            ball.x = bat.x + ball.catchOffset;
+            ball.y = bat.y-ball.radius-2;
+          } else {
+            ball.y = Math.max(ball.radius,ball.y*scale);
+          }
+        }
+        for (const b of this.bricks) {
+          if (b.guardian) {
+            b.y = portrait ? 236 : 125;
+            b.height = portrait ? 82 : 58;
+          } else {
+            b.height = portrait ? 42 : 27;
+            b.y = (portrait ? 76 : 43)+b.row*(b.height+7);
+          }
+        }
+        for (const d of this.powerUps) {
+          d.y *= scale;
+          d.width = portrait ? 72 : 47;
+          d.height = portrait ? 44 : 28;
+          d.vy = portrait ? 220 : 160;
+        }
+        for (const shot of this.bullets) shot.y *= scale;
+        this.particles = [];
+        this.rays = [];
+        this.popups = [];
+        this.view.draw(this);
+        this.updateMobilePaddleIndicator();
+      }
+
+      beginLevel() {
+        this.state = document.body.dataset.state = "serve";
+        this.chain = this.maxChain = this.lost = 0;
+        this.multiplier = 1;
+        this.guaranteeDrop = true;
+        this.guardian = null;
+        this.lastHit = this.clock;
+        this.popups = [];
+        this.warped = false;
+        this.rays = [];
+        this.powerUps = [];
+        this.bullets = [];
+        this.particles = [];
+        this.resetPaddleEffects();
+        this.paddle.x = (this.width-this.paddle.width)/2;
         this.loadLevel();
         this.createServeBall();
+        this.setStatus(this.names[this.levelIndex]);
         this.updateHud();
-        this.setStatus("Level 1 · Klik eller tryk mellemrum for at starte");
-        this.pauseButton.textContent = "Pause";
-        this.lastTime = performance.now();
-        cancelAnimationFrame(this.animationFrame);
-        this.animationFrame = requestAnimationFrame((time) => this.loop(time));
       }
 
       loadLevel() {
         const pattern = this.levels[this.levelIndex];
         const columns = pattern[0].length;
-        const gap = 5;
-        const side = 30;
-        const top = 54;
+        const gap = 7;
+        const side = 26;
+        const top = this.tall ? 76 : 43;
         const brickWidth = (this.width - side * 2 - gap * (columns - 1)) / columns;
-        const brickHeight = 22;
-        const palette = ["#55f6e7", "#6eb8ff", "#9b78ff", "#ff4fa3", "#ff7c67", "#ffe45e", "#8dff80", "#55d6ff"];
+        const brickHeight = this.tall ? 42 : 27;
+        const palette = ["#ff3680", "#ff7027", "#ffcb28", "#3cef9e", "#12dcff", "#4875ff", "#a358ff", "#ec49ff"];
 
         this.bricks = [];
         pattern.forEach((row, rowIndex) => {
           [...row].forEach((cell, columnIndex) => {
             const type = this.brickTypes[cell];
             if (!type) return;
-            const baseColor = type.color || palette[(rowIndex + columnIndex + this.levelIndex * 2) % palette.length];
-            const colors = type.colors || [baseColor];
+            const baseColor = type.color || palette[(rowIndex + this.levelIndex * 2) % palette.length];
+            const colors = [baseColor];
             this.bricks.push({
+              row: rowIndex,
               x: side + columnIndex * (brickWidth + gap),
               y: top + rowIndex * (brickHeight + gap),
               width: brickWidth,
@@ -1070,10 +674,10 @@
       createServeBall() {
         this.balls = [{
           x: this.paddle.x + this.paddle.width / 2,
-          y: this.paddle.y - 11,
+          y: this.paddle.y - (this.tall ? 15 : 12),
           vx: 0,
           vy: 0,
-          radius: 8,
+          radius: this.tall ? 13 : 10,
           trail: [],
           catchOffset: this.paddle.width / 2,
           launchSpeed: this.levelSpeed(),
@@ -1081,87 +685,129 @@
         }];
       }
 
+      // The guide uses exactly the same launch angle as the serve.
+      launchRatio(ball, index = 0) {
+        const offset = ball.catchOffset ?? this.paddle.width / 2;
+        const center = this.paddle.x + this.paddle.width/2;
+        const angle = (this.width/2-center)/this.width*1.6 + (offset/this.paddle.width-.5) + .25;
+        const ratio = this.clamp(angle,-.78,.78);
+        return (Math.sign(ratio)||1)*Math.max(.14,Math.abs(ratio))*(index%2 ? -1 : 1);
+      }
+
       launchServe() {
-        if (this.state === "menu" || this.state === "gameover" || this.state === "win") return false;
-        if (this.state === "paused") {
-          this.togglePause();
-          return true;
-        }
-
-        const stuckBalls = this.balls.filter((ball) => ball.stuck);
-        if (!stuckBalls.length || !["serve", "playing"].includes(this.state)) return false;
-
-        stuckBalls.forEach((ball, index) => {
-          const speed = this.clamp(ball.launchSpeed || this.levelSpeed(), this.minBallSpeed, this.maxBallSpeed);
-          const offset = ball.catchOffset ?? this.paddle.width / 2;
-          let impact = this.clamp((offset - this.paddle.width / 2) / (this.paddle.width / 2), -0.72, 0.72);
-          if (Math.abs(impact) < 0.18) impact = (index % 2 === 0 ? 1 : -1) * 0.36;
+        if (!this.active()) return false;
+        const held = this.balls.filter(ball => ball.stuck);
+        if (!held.length) return false;
+        held.forEach((ball,i) => {
+          const speed = this.clamp(ball.launchSpeed || this.levelSpeed(),this.minBallSpeed,this.maxBallSpeed);
+          const ratio = this.launchRatio(ball,i);
+          ball.x = this.paddle.x + ball.catchOffset;
+          ball.vx = speed * ratio;
+          ball.vy = -speed * Math.sqrt(1-ratio*ratio);
           ball.stuck = false;
-          ball.catchOffset = 0;
-          ball.launchSpeed = 0;
-          ball.vx = speed * impact;
-          ball.vy = -Math.sqrt(speed * speed - ball.vx * ball.vx);
-          this.ensurePlayableAngle(ball, impact || 1);
         });
-        this.state = "playing";
-        this.setStatus(`Level ${this.levelIndex + 1} er i gang`);
+        this.state = document.body.dataset.state = "playing";
         this.playSound("launch");
+        this.canvas.focus({preventScroll:true});
         return true;
       }
 
       levelSpeed() {
-        return Math.min(this.maxBallSpeed, 390 + this.levelIndex * 28);
+        return Math.min(this.maxBallSpeed,390 + this.levelIndex * 28);
       }
 
-      loop(time) {
-        const delta = Math.min((time - this.lastTime) / 1000, 0.025);
-        this.lastTime = time;
+      // Game time is advanced only while the board is running. Effects,
+      // combos and laser shots all stop together when the game is paused.
+      now() { return this.clock ?? performance.now(); }
 
-        if (this.state !== "paused" && this.state !== "menu" && this.state !== "gameover" && this.state !== "win") {
-          this.update(delta);
+      loop(time) {
+        if (this.musicOn && this.state!=="paused" && !document.hidden) this.music.update(this.audioContext,this.levelIndex);
+        else this.music.stop();
+        let remaining = this.clamp((time-this.lastTime)/1000,0,.1);
+        this.lastTime = time;
+        if (this.active() || this.state === "levelComplete") {
+          while (remaining>0 && (this.active() || this.state === "levelComplete")) {
+            const dt = Math.min(1/180,remaining);
+            this.update(dt);
+            remaining -= dt;
+          }
+          this.updateMobilePaddleIndicator();
+          this.updateHud();
+          this.view.draw(this);
         }
-        this.draw();
-        this.animationFrame = requestAnimationFrame((nextTime) => this.loop(nextTime));
+        this.animationFrame = requestAnimationFrame(next => this.loop(next));
       }
 
       update(delta) {
-        this.updatePaddle(delta);
-        this.updateEffects(delta);
-        this.updatePowerUps(delta);
-        this.updateBullets(delta);
+        this.clock += delta*1000;
         this.updateParticles(delta);
-        this.flash = Math.max(0, this.flash - delta * 3.5);
-        this.shake = Math.max(0, this.shake - delta * 28);
-
-        if (this.statusTimer > 0) this.statusTimer -= delta;
-
-        if (this.state === "serve") {
-          const ball = this.balls[0];
-          if (ball) {
-            ball.x = this.paddle.x + this.paddle.width / 2;
-            ball.y = this.paddle.y - ball.radius - 2;
-          }
-          return;
-        }
-
+        this.flash = Math.max(0,this.flash-delta*4);
+        this.shake = Math.max(0,this.shake-delta*30);
+        this.recoil = Math.max(0,this.recoil-delta*7);
+        this.statusTimer = Math.max(0,this.statusTimer-delta);
         if (this.state === "levelComplete") {
           this.levelTimer -= delta;
-          if (this.levelTimer <= 0) this.advanceLevel();
+          if (this.levelTimer<=0) this.advanceLevel();
           return;
         }
-
-        if (this.state !== "playing") return;
-
-        // Små fysiktrin forhindrer hurtige bolde i at springe gennem paddle eller blokke.
-        const maxTravel = Math.max(...this.balls.map((ball) => Math.hypot(ball.vx, ball.vy)), 1) * delta;
-        const steps = Math.max(1, Math.ceil(maxTravel / 5));
-        const stepDelta = delta / steps;
-        for (let step = 0; step < steps; step += 1) {
-          this.updateBalls(stepDelta);
-          if (this.state !== "playing") break;
+        this.updatePaddle(delta);
+        if (this.state === "playing") this.updateEffects(delta);
+        if (this.guardian?.active) {
+          const g = this.guardian;
+          g.phase += delta * (this.levelIndex===6 ? .68 : .95);
+          g.x = (this.width-g.width)/2 + Math.sin(g.phase)*(this.width-g.width-72)/2;
         }
+        if (this.state === "serve") {
+          this.balls[0].x = this.paddle.x + this.paddle.width/2;
+          return;
+        }
+        if (this.clock - this.lastHit > 3000) {
+          this.chain = 0;
+          this.multiplier = 1;
+        }
+        if (this.clock - this.lastHit > 6000 && this.energy<100) {
+          this.energy = Math.min(100,this.energy+9*delta);
+        }
+        this.updatePowerUps(delta);
+        if (this.state !== "playing") return;
+        this.updateBullets(delta);
+        if (this.state !== "playing") return;
+        this.updateBalls(delta);
+        if (!this.balls.length && this.state === "playing") this.loseLife();
+      }
 
-        if (this.balls.length === 0 && this.state === "playing") this.loseLife();
+      reward(brick,points) {
+        this.chain = (this.chain || 0) + 1;
+        this.maxChain = Math.max(this.maxChain || 0,this.chain);
+        this.multiplier = Math.min(5,1+Math.floor(this.chain/2));
+        this.lastHit = this.clock;
+        this.energy = Math.min(100,(this.energy || 0) + 11);
+        const gain = points * (this.levelIndex+1) * this.multiplier;
+        this.score += gain;
+        if (this.popups && !this.reduced && this.popups.length < 5) {
+          this.popups.push({x:brick.x+brick.width/2,y:brick.y,at:this.clock,gain});
+        }
+      }
+
+      pulse() {
+        if (this.energy < 100 || this.state !== "playing" || this.guardian?.glow > this.clock) return;
+        const x = this.paddle.x + this.paddle.width/2;
+        const y = this.paddle.y;
+        const targets = this.bricks.filter(b=>b.active && !b.solid)
+          .sort((a,b) => Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y));
+        this.rays = [];
+        for (const brick of targets) {
+          if (!brick.active) continue;
+          this.rays.push({x,y,tx:brick.x+brick.width/2,ty:brick.y+brick.height/2,at:this.clock});
+          this.hitBrickWithPoweredBall(brick,false);
+          if (this.rays.length===6) break;
+        }
+        // Hits from a pulse never recharge the same pulse.
+        this.energy = 0;
+        this.playSound("pulse");
+        this.shake = 6;
+        this.checkLevelComplete();
+        this.canvas.focus({preventScroll:true});
       }
 
       updatePaddle(delta) {
@@ -1171,11 +817,13 @@
           this.paddle.x += direction * this.paddle.speed * delta;
         }
         this.paddle.x = this.clamp(this.paddle.x, 0, this.width - this.paddle.width);
-        this.updateMobilePaddleIndicator();
       }
 
       updateMobilePaddleIndicator() {
         if (!this.mobilePaddleThumb || !this.mobilePaddleTrack || !this.paddle) return;
+        if (this.lastPaddleX === this.paddle.x && this.lastWidth === this.paddle.width) return;
+        this.lastPaddleX = this.paddle.x;
+        this.lastWidth = this.paddle.width;
         const center = (this.paddle.x + this.paddle.width / 2) / this.width;
         const width = this.clamp((this.paddle.width / this.width) * 100, 18, 46);
         this.mobilePaddleThumb.style.left = `${center * 100}%`;
@@ -1184,12 +832,13 @@
       }
 
       updateEffects(delta) {
-        const now = performance.now();
+        const now = this.now();
         if (this.paddle.sizeMode !== "normal" && now > this.paddle.sizeUntil) {
           const center = this.paddle.x + this.paddle.width / 2;
           this.paddle.width = this.basePaddleWidth;
           this.paddle.x = this.clamp(center - this.paddle.width / 2, 0, this.width - this.paddle.width);
           this.paddle.sizeMode = "normal";
+          this.paddle.sizeUntil = 0;
         }
 
         if (this.paddle.catchUntil && now > this.paddle.catchUntil) this.paddle.catchUntil = 0;
@@ -1222,7 +871,7 @@
           ball.y += ball.vy * delta;
 
           ball.trail.unshift({ x: ball.x, y: ball.y });
-          if (ball.trail.length > 8) ball.trail.pop();
+          if (ball.trail.length > 21) ball.trail.pop();
 
           if (ball.x - ball.radius <= 0) {
             ball.x = ball.radius;
@@ -1242,6 +891,7 @@
 
           this.collideWithPaddle(ball, previousY);
           this.collideWithBricks(ball, previousX, previousY);
+          if (this.state !== "playing") return;
 
           if (ball.y - ball.radius > this.height) {
             this.balls.splice(this.balls.indexOf(ball), 1);
@@ -1263,7 +913,7 @@
           1
         );
         const speed = this.clamp(Math.hypot(ball.vx, ball.vy) * 1.015, this.minBallSpeed, this.maxBallSpeed);
-        if (performance.now() < this.paddle.catchUntil) {
+        if (this.now() < this.paddle.catchUntil) {
           ball.stuck = true;
           ball.catchOffset = this.clamp(ball.x - paddle.x, ball.radius, paddle.width - ball.radius);
           ball.launchSpeed = speed;
@@ -1271,7 +921,7 @@
           ball.vy = 0;
           ball.trail = [];
           this.spawnParticles(ball.x, paddle.y, "#4dff9a", 10);
-          this.setStatus("Catch: klik eller tryk mellemrum for at slippe bolden", 1.6);
+          this.setStatus("Magnet · Slip bolden med mellemrum eller klik", 1.6);
           return;
         }
         const angle = impact * 1.08;
@@ -1279,6 +929,10 @@
         ball.vy = -Math.abs(speed * Math.cos(angle));
         this.ensurePlayableAngle(ball, impact || Math.sign(ball.vx) || 1);
         this.spawnParticles(ball.x, paddle.y, "#55f6e7", 8);
+        // Offer a way out of long rallies against the last few bricks.
+        const stragglers = this.bricks.filter(b=>b.active && !b.solid).length <= 4;
+        this.energy = Math.min(100, this.energy + (stragglers ? 25 : 6));
+        this.recoil = 1;
         this.playSound("paddle");
       }
 
@@ -1291,7 +945,7 @@
           const result = throughActive || fireActive
             ? this.hitBrickWithPoweredBall(brick, fireActive)
             : this.hitBrick(brick, 0.2);
-          if (!throughActive) {
+          if (!throughActive || brick.guardian) {
             this.reflectBallFromBrick(ball, brick, previousX, previousY);
             this.ensurePlayableAngle(ball);
           }
@@ -1302,16 +956,16 @@
       }
 
       hitBrickWithPoweredBall(brick, explode) {
+        if (brick.guardian) return this.hitBrick(brick,0);
         if (brick.solid) {
           brick.active = false;
-          this.score += 300 * (this.levelIndex + 1);
+          this.reward(brick, 300);
           this.spawnParticles(brick.x + brick.width / 2, brick.y + brick.height / 2, brick.color, 14);
         } else {
           brick.hits = 1;
           this.hitBrick(brick, 0.2);
         }
         if (explode && !brick.explosive) this.detonateBrick(brick);
-        this.updateHud();
         return { destroyed: true, solid: false };
       }
 
@@ -1323,25 +977,39 @@
           return { destroyed: false, solid: true };
         }
 
+        if (brick.guardian) {
+          if (brick.glow > this.clock) return {destroyed:false,solid:true};
+          brick.glow = this.clock + 180;
+          brick.active = --brick.hits > 0;
+          this.reward(brick,brick.active ? 250 : 1000);
+          this.energy = Math.min(100,this.energy+15);
+          if (brick.hits === 2) this.dropPowerUp(brick, "multi");
+          this.spawnParticles(brick.x+brick.width/2,brick.y+brick.height/2,brick.color,32);
+          this.playSound(brick.active ? "metal" : "explosion");
+          this.shake = 5;
+          return {destroyed:!brick.active,solid:true};
+        }
         brick.hits -= 1;
         const destroyed = brick.hits <= 0;
         if (destroyed) {
           brick.active = false;
-          this.score += brick.scoreValue * (this.levelIndex + 1);
+          this.reward(brick, brick.scoreValue);
           this.spawnParticles(brick.x + brick.width / 2, brick.y + brick.height / 2, brick.color, 14);
           this.shake = Math.min(8, this.shake + 2.2);
-          if (Math.random() < dropChance) this.dropPowerUp(brick);
+          if (this.guaranteeDrop || Math.random() < dropChance) this.dropPowerUp(brick);
           if (brick.explosive) this.detonateBrick(brick);
           else this.playSound("brick");
         } else {
           const damageIndex = this.clamp(brick.maxHits - brick.hits, 0, brick.colors.length - 1);
           brick.color = brick.colors[damageIndex];
           this.score += 25 * (this.levelIndex + 1);
+          this.energy = Math.min(100, this.energy + 5);
+          brick.glow = this.clock + 130;
+          this.playSound("metal");
           this.spawnParticles(brick.x + brick.width / 2, brick.y + brick.height / 2, brick.color, 6);
           this.shake = Math.min(8, this.shake + 1.1);
         }
 
-        this.updateHud();
         return { destroyed, solid: false };
       }
 
@@ -1361,7 +1029,7 @@
           if (!beside || !nearbyRow) continue;
 
           brick.active = false;
-          this.score += (brick.solid ? 300 : brick.scoreValue) * (this.levelIndex + 1);
+          this.reward(brick, brick.solid ? 300 : brick.scoreValue);
           this.spawnParticles(centerX, centerY, brick.explosive ? "#ff5b45" : brick.color, 10);
           if (brick.explosive) this.detonateBrick(brick, visited);
           else visited.add(brick);
@@ -1373,34 +1041,35 @@
       }
 
       reflectBallFromBrick(ball, brick, previousX, previousY) {
-        const wasAbove = previousY + ball.radius <= brick.y;
-        const wasBelow = previousY - ball.radius >= brick.y + brick.height;
-        const wasLeft = previousX + ball.radius <= brick.x;
-        const wasRight = previousX - ball.radius >= brick.x + brick.width;
-
-        if (wasAbove) {
-          ball.y = brick.y - ball.radius;
-          ball.vy = -Math.abs(ball.vy);
-        } else if (wasBelow) {
-          ball.y = brick.y + brick.height + ball.radius;
-          ball.vy = Math.abs(ball.vy);
-        } else if (wasLeft) {
-          ball.x = brick.x - ball.radius;
-          ball.vx = -Math.abs(ball.vx);
-        } else if (wasRight) {
-          ball.x = brick.x + brick.width + ball.radius;
-          ball.vx = Math.abs(ball.vx);
+        // Use the nearest face or the true corner normal. Resolve penetration
+        // before continuing, so a glancing blow cannot score twice.
+        const nx = this.clamp(ball.x,brick.x,brick.x+brick.width);
+        const ny = this.clamp(ball.y,brick.y,brick.y+brick.height);
+        let dx = ball.x-nx, dy = ball.y-ny;
+        const d = Math.hypot(dx,dy);
+        if (d>0) {
+          dx /= d;
+          dy /= d;
+        } else if (previousY<brick.y || previousY>brick.y+brick.height) {
+          dy = previousY<brick.y ? -1 : 1;
         } else {
-          ball.vy *= -1;
+          dx = previousX<brick.x ? -1 : 1;
+        }
+        ball.x += dx*(ball.radius-d+.05);
+        ball.y += dy*(ball.radius-d+.05);
+        const toward = dx*ball.vx+dy*ball.vy;
+        if (toward < 0) {
+          ball.vx -= 2*toward*dx;
+          ball.vy -= 2*toward*dy;
         }
       }
 
       isThroughActive() {
-        return performance.now() < this.throughUntil;
+        return this.now() < this.throughUntil;
       }
 
       isFireActive() {
-        return performance.now() < this.fireUntil;
+        return this.now() < this.fireUntil;
       }
 
       circleHitsRect(ball, rect) {
@@ -1413,7 +1082,7 @@
 
       ensurePlayableAngle(ball, preferredDirection = 0) {
         let speed = this.clamp(Math.hypot(ball.vx, ball.vy), this.minBallSpeed, this.maxBallSpeed);
-        let xRatio = Math.abs(ball.vx) / speed;
+        let xRatio = Math.abs(ball.vx) / (Math.hypot(ball.vx, ball.vy) || 1);
         const ySign = Math.sign(ball.vy) || -1;
         let xSign = Math.sign(ball.vx) || Math.sign(preferredDirection) || (Math.random() > 0.5 ? 1 : -1);
 
@@ -1426,70 +1095,79 @@
       }
 
       loseLife() {
-        this.lives -= 1;
-        this.updateHud();
+        this.lives--;
+        this.lost++;
+        this.chain = 0;
+        this.multiplier = 1;
         this.powerUps = [];
         this.bullets = [];
         this.resetPaddleEffects();
-
-        if (this.lives <= 0) {
-          this.endGame(false);
-          return;
-        }
-
-        this.state = "serve";
-        this.paddle.x = this.width / 2 - this.paddle.width / 2;
+        this.playSound("lose");
+        if (!this.lives) return this.endGame(false);
+        this.state = document.body.dataset.state = "serve";
+        this.paddle.x = (this.width-this.paddle.width)/2;
         this.createServeBall();
         this.flash = 1;
-        this.playSound("lose");
-        this.setStatus(`Du mistede et liv · ${this.lives} tilbage · Klik for at fortsætte`);
+        this.setStatus("Mistet liv · "+this.lives+" tilbage",2);
       }
 
       checkLevelComplete() {
-        if (this.state !== "playing" || this.bricks.some((brick) => brick.active && !brick.solid)) return;
-        this.state = "levelComplete";
-        this.levelTimer = 1.35;
-        this.score += 1000 * (this.levelIndex + 1);
-        this.updateHud();
+        if (this.state !== "playing" || this.bricks.some(brick => brick.active && !brick.solid)) return;
+        this.state = document.body.dataset.state = "levelComplete";
+        if ([6,13].includes(this.levelIndex) && !this.guardian) {
+          this.startGuardian();
+          return;
+        }
+        this.levelTimer = 1.8;
+        this.score += 1000*(this.levelIndex+1);
+        this.stars = this.warped ? 1 : 1 | (this.lost ? 0 : 2) | (this.maxChain>=6 ? 4 : 0);
+        this.progress[this.levelIndex] |= this.stars;
+        WutborgGameStorage.setItem("breaker.stars."+this.levelIndex,this.progress[this.levelIndex]);
         this.playSound("level");
-        this.setStatus(`Level ${this.levelIndex + 1} klaret!`);
+        this.setStatus("Bane "+(this.levelIndex+1)+" klaret!",2);
       }
 
       advanceLevel() {
-        if (this.levelIndex >= this.levels.length - 1) {
-          this.endGame(true);
-          return;
-        }
-
-        this.levelIndex += 1;
-        this.powerUps = [];
-        this.bullets = [];
-        this.resetPaddleEffects();
-        this.loadLevel();
-        this.createServeBall();
-        this.state = "serve";
-        this.updateHud();
-        this.setStatus(`Level ${this.levelIndex + 1} · Højere fart, nyt layout`);
+        if (this.levelIndex === this.levels.length-1) return this.endGame(true);
+        this.levelIndex++;
+        this.beginLevel();
       }
 
-      dropPowerUp(brick) {
-        const types = Object.keys(this.powerDefinitions);
-        const type = types[Math.floor(Math.random() * types.length)];
+      startGuardian() {
+        const hits = this.levelIndex===6 ? 4 : 6;
+        this.guardian = {
+          x:360,y:this.tall ? 236 : 125,width:240,height:this.tall ? 82 : 58,
+          color:this.levelIndex===6 ? "#62faff" : "#ff5099",
+          active:true,guardian:true,hits,maxHits:hits,phase:0,glow:0
+        };
+        this.bricks = [this.guardian];
+        this.powerUps = [];
+        this.bullets = [];
+        this.rays = [];
+        this.state = document.body.dataset.state = "serve";
+        this.resetPaddleEffects();
+        this.createServeBall();
+        this.setStatus("Bryd vogterens skjold",4);
+        this.playSound("pulse");
+      }
+
+      dropPowerUp(brick, forced) {
+        const choices = Object.keys(this.powerDefinitions).filter(t =>
+          (t!=="zap" || this.bricks.some(b=>b.solid && b.active)) &&
+          (t!=="death" || this.levelIndex>=2) && (t!=="warp" || (this.levelIndex>0 && ![6,13].includes(this.levelIndex))));
+        const type = forced || (this.guaranteeDrop ? ["multi","laser","fire"][this.levelIndex%3]
+          : choices[Math.floor(Math.random()*choices.length)]);
+        this.guaranteeDrop = false;
         this.powerUps.push({
-          type,
-          x: brick.x + brick.width / 2,
-          y: brick.y + brick.height / 2,
-          width: 44,
-          height: 24,
-          vy: 150,
-          rotation: 0
+          type, x:brick.x+brick.width/2, y:brick.y+brick.height/2,
+          width:this.tall ? 72 : 47, height:this.tall ? 44 : 28,
+          vy:this.tall ? 220 : 160
         });
       }
 
       updatePowerUps(delta) {
         for (const powerUp of [...this.powerUps]) {
           powerUp.y += powerUp.vy * delta;
-          powerUp.rotation += delta * 2.4;
 
           const caught =
             powerUp.y + powerUp.height / 2 >= this.paddle.y &&
@@ -1498,8 +1176,9 @@
             powerUp.x - powerUp.width / 2 <= this.paddle.x + this.paddle.width;
 
           if (caught) {
-            this.applyPowerUp(powerUp.type);
             this.powerUps.splice(this.powerUps.indexOf(powerUp), 1);
+            this.applyPowerUp(powerUp.type);
+            if (this.state !== "playing") return;
           } else if (powerUp.y - powerUp.height > this.height) {
             this.powerUps.splice(this.powerUps.indexOf(powerUp), 1);
           }
@@ -1508,7 +1187,7 @@
 
       applyPowerUp(type) {
         const definition = this.powerDefinitions[type];
-        const now = performance.now();
+        const now = this.now();
 
         // Paddle-effekter udløber; fart, liv og multi-ball virker med det samme.
         if (type === "wide" || type === "small") {
@@ -1545,7 +1224,8 @@
           this.fireUntil = now + 10000;
         } else if (type === "zap") {
           this.zapSolidBricks();
-        } else if (type === "warp") {
+        } else if (type === "warp" && !this.guardian) {
+          this.warped = true;
           this.bricks.forEach((brick) => {
             if (!brick.solid) brick.active = false;
           });
@@ -1561,7 +1241,7 @@
           18
         );
         this.playSound(definition.tone === "bad" ? "badPower" : "power");
-        this.setStatus(`Power-up: ${definition.name}`, 2.3);
+        if (this.state === "playing") this.setStatus(definition.name, 2.3);
       }
 
       zapSolidBricks() {
@@ -1584,7 +1264,7 @@
         const sourceBalls = [...this.balls];
         for (const source of sourceBalls) {
           if (this.balls.length >= this.maxBalls) break;
-          if (source.stuck) continue;
+          if (source.stuck) this.launchServe();
           const speed = Math.hypot(source.vx, source.vy);
           const baseAngle = Math.atan2(source.vy, source.vx);
           for (const offset of [-0.3, 0.3]) {
@@ -1628,6 +1308,7 @@
               this.hitBrick(brick, 0.16);
               this.bullets.splice(this.bullets.indexOf(bullet), 1);
               this.checkLevelComplete();
+              if (this.state !== "playing") return;
               break;
             }
           }
@@ -1653,6 +1334,8 @@
       }
 
       spawnParticles(x, y, color, count) {
+        if (this.reduced) return;
+        count = Math.min(count, 240 - this.particles.length);
         for (let index = 0; index < count; index += 1) {
           const angle = Math.random() * Math.PI * 2;
           const speed = 45 + Math.random() * 180;
@@ -1670,360 +1353,106 @@
       }
 
       updateParticles(delta) {
-        for (const particle of [...this.particles]) {
+        for (const particle of this.particles) {
           particle.x += particle.vx * delta;
           particle.y += particle.vy * delta;
           particle.vy += 100 * delta;
           particle.life -= delta;
-          if (particle.life <= 0) this.particles.splice(this.particles.indexOf(particle), 1);
         }
+        if (this.particles.length) this.particles = this.particles.filter(p => p.life > 0);
+        if (this.popups.length) this.popups = this.popups.filter(p => this.clock-p.at < 580);
       }
 
       togglePause() {
-        if (["menu", "gameover", "win"].includes(this.state)) return;
-
         if (this.state === "paused") {
-          this.state = this.previousState || "playing";
-          this.overlay.classList.remove("visible");
-          this.controlsButton.style.display = "";
-          this.pauseButton.textContent = "Pause";
+          this.state = document.body.dataset.state = this.previousState;
+          this.overlay.hidden = true;
           this.lastTime = performance.now();
-          this.setStatus("Spillet fortsætter");
-          return;
+          this.canvas.focus({preventScroll:true});
+        } else if (this.active()) {
+          this.previousState = this.state;
+          this.state = document.body.dataset.state = "paused";
+          this.keys.left = this.keys.right = false;
+          this.showOverlay("Bane "+(this.levelIndex+1)+" · "+this.names[this.levelIndex],"Pause","Fortsæt");
         }
-
-        this.previousState = this.state;
-        this.state = "paused";
-        this.showOverlay(
-          "Pause",
-          "Pause",
-          "Boldene venter. Tryk P, Escape eller knappen for at fortsætte.",
-          "Fortsæt"
-        );
-        this.overlayAction = () => this.togglePause();
-        this.controlsButton.style.display = "none";
-        this.pauseButton.textContent = "Fortsæt";
       }
 
-      endGame(didWin) {
-        this.state = didWin ? "win" : "gameover";
-        this.showOverlay(
-          didWin ? "Alle levels klaret" : "Ingen liv tilbage",
-          didWin ? "Neon<br />Master!" : "Game<br />Over",
-          didWin
-            ? `Du ryddede hele neonarkaden med ${this.score.toLocaleString("da-DK")} point.`
-            : `Din final score blev ${this.score.toLocaleString("da-DK")} point.`,
-          "Spil igen"
-        );
-        this.overlayAction = () => this.startGame();
-        this.controlsButton.style.display = "";
-        this.pauseButton.textContent = "Pause";
-        this.setStatus(didWin ? `Sejr! Alle ${this.levels.length} baner er klaret.` : "Game over");
+      endGame(won) {
+        this.state = document.body.dataset.state = won ? "win" : "gameover";
+        this.best = Math.max(this.best,this.score);
+        this.showOverlay(this.score>this.startBest ? "Ny rekord!" : "Bane "+(this.levelIndex+1),
+          won ? "Du vandt!" : "Spillet er slut","Spil igen");
         void window.WutborgHighscores?.submit({
-          gameKey: "neon-breaker",
-          gameTitle: "Neon Breaker",
-          score: this.score,
-          outcome: didWin ? "won" : "gameover",
-          details: {
-            levelsCleared: didWin ? this.levels.length : this.levelIndex,
-            lives: this.lives
-          }
+          gameKey:"neon-breaker",gameTitle:"Neon Breaker",score:this.score,outcome:won ? "won":"gameover",
+          details:{levelsCleared:this.levelIndex-this.startLevel+Number(won),startLevel:this.startLevel+1,lives:this.lives}
         });
       }
 
-      showOverlay(kicker, title, text, buttonText) {
-        this.overlayKicker.textContent = kicker;
-        this.overlayTitle.innerHTML = title;
-        this.overlayText.textContent = text;
-        this.startButton.textContent = buttonText;
-        this.overlay.classList.add("visible");
+      showOverlay(kicker,title,action) {
+        this.overlay.querySelector(".overlay-kicker").textContent = kicker;
+        this.overlay.querySelector(".overlay-title").textContent = title;
+        this.overlay.querySelector(".overlay-text").textContent = this.score.toLocaleString("da-DK")+" point";
+        this.restartButton.hidden = this.state!=="paused";
+        this.continueButton.textContent = action;
+        this.overlay.hidden = false;
+        this.callout.hidden = true;
+        this.continueButton.focus({preventScroll:true});
+        this.updateHud();
       }
 
-      setStatus(text, duration = 0) {
-        this.statusElement.textContent = text;
+      setStatus(text,duration=0) {
+        this.message = text;
         this.statusTimer = duration;
       }
 
       updateHud() {
-        this.scoreElement.textContent = this.score.toLocaleString("da-DK");
-        this.livesElement.textContent = this.lives;
-        this.levelElement.textContent = `${this.levelIndex + 1} / ${this.levels.length}`;
+        const write = (node,text) => { if (node.textContent!==String(text)) node.textContent=text; };
+        const toggle = (node,attr,value) => { if (node[attr]!==value) node[attr]=value; };
+        write(this.scoreElement,this.score.toLocaleString("da-DK"));
+        write(this.livesElement,this.lives);
+        write(this.levelElement,(this.levelIndex+1)+" / "+this.levels.length);
+        const held = this.balls.some(b=>b.stuck);
+        const playing = this.state==="playing";
+        const clear = this.state==="levelComplete";
+        const ready = this.energy===100 && playing && !(this.guardian?.glow>this.clock);
+        toggle(this.pulseButton,"disabled",!ready);
+        const percent = Math.floor(this.energy);
+        if (this.lastEnergy!==percent) {
+          this.pulseButton.style.setProperty("--charge",percent+"%");
+          write(this.pulseButton.querySelector("b"),percent===100 ? "Klar" : percent+"%");
+          this.lastEnergy = percent;
+        }
+        toggle(this.mobileLaunchButton,"disabled",!held || !this.active());
+        toggle(this.pauseButton,"disabled",!this.active());
+        toggle(this.callout,"hidden",!clear && !(held && this.active() && this.balls.every(b=>b.stuck)));
+        if (clear) {
+          write(this.callout,"Bane klaret!  "+[1,2,4].map(bit=>this.stars&bit ? "★" : "☆").join(""));
+        } else if (held) {
+          write(this.callout, matchMedia("(pointer:coarse)").matches ? "Tryk for at skyde" : "Klik eller tryk mellemrum");
+        }
+        const effects = [
+          [this.paddle.sizeMode,this.paddle.sizeUntil],["catch",this.paddle.catchUntil],
+          ["laser",this.paddle.laserUntil],["fire",this.fireUntil],["through",this.throughUntil]
+        ];
+        const badges = [];
+        for (const [type,end] of effects) {
+          if (end<=this.clock) continue;
+          const def = this.powerDefinitions[type];
+          badges.push(`<span title="${def.name}" style="color:${def.color}">${def.label} ${Math.ceil((end-this.clock)/1000)}s</span>`);
+        }
+        const content = badges.join("");
+        if (this.badges!==content) {
+          this.effects.innerHTML = content;
+          this.badges = content;
+        }
+        write(this.statusElement,this.statusTimer>0 ? this.message :
+          held && playing ? "Magnet · Slip bolden med et tryk" :
+          ready ? "Puls klar · Tryk på Puls eller mellemrum" :
+          this.guardian ? "Vogter · "+this.guardian.hits+" træf tilbage" : this.names[this.levelIndex]);
       }
 
-      draw() {
-        const ctx = this.context;
-        ctx.save();
-        ctx.clearRect(0, 0, this.width, this.height);
-
-        const shakeX = this.shake > 0 ? (Math.random() - 0.5) * this.shake : 0;
-        const shakeY = this.shake > 0 ? (Math.random() - 0.5) * this.shake : 0;
-        ctx.translate(shakeX, shakeY);
-
-        this.drawBackground(ctx);
-        this.drawBricks(ctx);
-        this.drawPowerUps(ctx);
-        this.drawBullets(ctx);
-        this.drawPaddle(ctx);
-        this.drawBalls(ctx);
-        this.drawParticles(ctx);
-
-        if (this.state === "serve") this.drawCenterMessage(ctx, "KLIK ELLER MELLEMRUM");
-        if (this.state === "levelComplete") this.drawCenterMessage(ctx, `LEVEL ${this.levelIndex + 1} KLARET`);
-
-        if (this.flash > 0) {
-          ctx.fillStyle = `rgba(255, 79, 163, ${this.flash * 0.2})`;
-          ctx.fillRect(0, 0, this.width, this.height);
-        }
-
-        ctx.restore();
-      }
-
-      drawBackground(ctx) {
-        const gradient = ctx.createLinearGradient(0, 0, 0, this.height);
-        gradient.addColorStop(0, "#071127");
-        gradient.addColorStop(0.65, "#04091a");
-        gradient.addColorStop(1, "#02050e");
-        ctx.fillStyle = gradient;
-        ctx.fillRect(0, 0, this.width, this.height);
-
-        ctx.strokeStyle = "rgba(85, 246, 231, 0.045)";
-        ctx.lineWidth = 1;
-        for (let x = 0; x <= this.width; x += 48) {
-          ctx.beginPath();
-          ctx.moveTo(x, 0);
-          ctx.lineTo(x, this.height);
-          ctx.stroke();
-        }
-        for (let y = 0; y <= this.height; y += 48) {
-          ctx.beginPath();
-          ctx.moveTo(0, y);
-          ctx.lineTo(this.width, y);
-          ctx.stroke();
-        }
-
-        const floor = ctx.createLinearGradient(0, this.height * 0.72, 0, this.height);
-        floor.addColorStop(0, "rgba(155, 120, 255, 0)");
-        floor.addColorStop(1, "rgba(155, 120, 255, 0.08)");
-        ctx.fillStyle = floor;
-        ctx.fillRect(0, this.height * 0.72, this.width, this.height * 0.28);
-      }
-
-      drawBricks(ctx) {
-        const now = performance.now() * 0.003;
-        for (const brick of this.bricks) {
-          if (!brick.active) continue;
-          const glow = 10 + Math.sin(now + brick.pulse) * 3;
-          if (brick.hidden) {
-            const shimmer = 0.025 + Math.max(0, Math.sin(now * 0.55 + brick.pulse)) * 0.035;
-            ctx.save();
-            ctx.globalAlpha = shimmer;
-            ctx.fillStyle = brick.color;
-            ctx.fillRect(brick.x, brick.y, brick.width, brick.height);
-            ctx.restore();
-            continue;
-          }
-          ctx.save();
-          ctx.shadowColor = brick.color;
-          ctx.shadowBlur = glow;
-          ctx.fillStyle = brick.color;
-          ctx.beginPath();
-          ctx.roundRect(brick.x, brick.y, brick.width, brick.height, 7);
-          ctx.fill();
-
-          const shine = ctx.createLinearGradient(brick.x, brick.y, brick.x, brick.y + brick.height);
-          shine.addColorStop(0, "rgba(255,255,255,0.48)");
-          shine.addColorStop(0.35, "rgba(255,255,255,0.08)");
-          shine.addColorStop(1, "rgba(0,0,0,0.3)");
-          ctx.fillStyle = shine;
-          ctx.fill();
-          if (brick.explosive) {
-            ctx.fillStyle = "#fff4a8";
-            ctx.beginPath();
-            ctx.arc(brick.x + brick.width / 2, brick.y + brick.height / 2, 5.5, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.strokeStyle = "rgba(80, 10, 18, 0.78)";
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(brick.x + brick.width / 2 - 12, brick.y + brick.height / 2);
-            ctx.lineTo(brick.x + brick.width / 2 + 12, brick.y + brick.height / 2);
-            ctx.moveTo(brick.x + brick.width / 2, brick.y + 3);
-            ctx.lineTo(brick.x + brick.width / 2, brick.y + brick.height - 3);
-            ctx.stroke();
-          } else if (brick.solid) {
-            ctx.strokeStyle = "rgba(255,255,255,0.72)";
-            ctx.lineWidth = 2;
-            ctx.stroke();
-            ctx.strokeStyle = "rgba(2,7,19,0.32)";
-            ctx.lineWidth = 1;
-            for (let stripe = -brick.height; stripe < brick.width; stripe += 14) {
-              ctx.beginPath();
-              ctx.moveTo(brick.x + stripe, brick.y + brick.height);
-              ctx.lineTo(brick.x + stripe + brick.height, brick.y);
-              ctx.stroke();
-            }
-            if (brick.armored) {
-              ctx.fillStyle = "rgba(94, 61, 10, 0.7)";
-              ctx.beginPath();
-              ctx.arc(brick.x + brick.width / 2, brick.y + brick.height / 2, 4, 0, Math.PI * 2);
-              ctx.fill();
-            }
-          } else if (brick.maxHits > 1 && brick.hits > 1) {
-            ctx.fillStyle = "rgba(2,7,19,0.42)";
-            for (let pip = 0; pip < brick.hits; pip += 1) {
-              ctx.fillRect(brick.x + brick.width - 8 - pip * 7, brick.y + brick.height - 7, 4, 4);
-            }
-          }
-          ctx.restore();
-        }
-      }
-
-      drawPaddle(ctx) {
-        const now = performance.now();
-        const laserActive = now < this.paddle.laserUntil;
-        const catchActive = now < this.paddle.catchUntil;
-        const throughActive = this.isThroughActive();
-        const leftColor = laserActive ? "#ffe45e" : catchActive ? "#4dff9a" : throughActive ? "#ffffff" : "#55f6e7";
-        const rightColor = laserActive ? "#ff9e4a" : catchActive ? "#8dff80" : throughActive ? "#c18bff" : "#6eb8ff";
-        ctx.save();
-        ctx.shadowColor = leftColor;
-        ctx.shadowBlur = laserActive ? 25 : 18;
-        const gradient = ctx.createLinearGradient(
-          this.paddle.x,
-          this.paddle.y,
-          this.paddle.x + this.paddle.width,
-          this.paddle.y
-        );
-        gradient.addColorStop(0, leftColor);
-        gradient.addColorStop(0.5, "#f8fbff");
-        gradient.addColorStop(1, rightColor);
-        ctx.fillStyle = gradient;
-        ctx.beginPath();
-        ctx.roundRect(this.paddle.x, this.paddle.y, this.paddle.width, this.paddle.height, 8);
-        ctx.fill();
-        if (throughActive) {
-          ctx.strokeStyle = "rgba(255,255,255,0.72)";
-          ctx.lineWidth = 2;
-          ctx.stroke();
-        }
-        ctx.restore();
-
-        if (laserActive) {
-          ctx.fillStyle = "#ffe45e";
-          ctx.fillRect(this.paddle.x + 12, this.paddle.y - 8, 9, 10);
-          ctx.fillRect(this.paddle.x + this.paddle.width - 21, this.paddle.y - 8, 9, 10);
-        }
-        if (catchActive) {
-          ctx.save();
-          ctx.strokeStyle = "#4dff9a";
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.arc(this.paddle.x + 12, this.paddle.y + 1, 10, Math.PI, Math.PI * 1.72);
-          ctx.arc(this.paddle.x + this.paddle.width - 12, this.paddle.y + 1, 10, Math.PI * 1.28, Math.PI * 2);
-          ctx.stroke();
-          ctx.restore();
-        }
-      }
-
-      drawBalls(ctx) {
-        const throughActive = this.isThroughActive();
-        const fireActive = this.isFireActive();
-        for (const ball of this.balls) {
-          ball.trail.forEach((point, index) => {
-            const alpha = (1 - index / ball.trail.length) * 0.2;
-            ctx.fillStyle = throughActive ? `rgba(255, 255, 255, ${alpha})` : `rgba(85, 246, 231, ${alpha})`;
-            ctx.beginPath();
-            ctx.arc(point.x, point.y, Math.max(1, ball.radius - index * 0.7), 0, Math.PI * 2);
-            ctx.fill();
-          });
-
-          ctx.save();
-          ctx.shadowColor = fireActive ? "#ff5b32" : throughActive ? "#ffffff" : "#55f6e7";
-          ctx.shadowBlur = fireActive ? 34 : throughActive ? 28 : 22;
-          const ballGradient = ctx.createRadialGradient(
-            ball.x - 3,
-            ball.y - 4,
-            1,
-            ball.x,
-            ball.y,
-            ball.radius
-          );
-          ballGradient.addColorStop(0, "#ffffff");
-          ballGradient.addColorStop(0.45, fireActive ? "#ffe45e" : throughActive ? "#ffe45e" : "#aafff7");
-          ballGradient.addColorStop(1, fireActive ? "#ff3d20" : throughActive ? "#ff4fa3" : "#36b8e8");
-          ctx.fillStyle = ballGradient;
-          ctx.beginPath();
-          ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        }
-      }
-
-      drawPowerUps(ctx) {
-        for (const powerUp of this.powerUps) {
-          const definition = this.powerDefinitions[powerUp.type];
-          ctx.save();
-          ctx.translate(powerUp.x, powerUp.y);
-          ctx.rotate(Math.sin(powerUp.rotation) * 0.16);
-          ctx.shadowColor = definition.color;
-          ctx.shadowBlur = 18;
-          ctx.fillStyle = definition.color;
-          ctx.beginPath();
-          ctx.roundRect(-powerUp.width / 2, -powerUp.height / 2, powerUp.width, powerUp.height, powerUp.height / 2);
-          ctx.fill();
-          ctx.strokeStyle = definition.tone === "bad" ? "#ffd0d6" : definition.tone === "neutral" ? "#ffffff" : "#dff8ff";
-          ctx.lineWidth = 2;
-          ctx.stroke();
-          ctx.shadowBlur = 0;
-          ctx.fillStyle = "#071329";
-          ctx.font = "950 14px system-ui";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(definition.label, 0, 0.5);
-          ctx.restore();
-        }
-      }
-
-      drawBullets(ctx) {
-        ctx.save();
-        ctx.strokeStyle = "#ffe45e";
-        ctx.lineWidth = 4;
-        ctx.shadowColor = "#ffe45e";
-        ctx.shadowBlur = 13;
-        for (const bullet of this.bullets) {
-          ctx.beginPath();
-          ctx.moveTo(bullet.x, bullet.y + 12);
-          ctx.lineTo(bullet.x, bullet.y - 7);
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
-
-      drawParticles(ctx) {
-        for (const particle of this.particles) {
-          ctx.globalAlpha = Math.max(0, particle.life / particle.maxLife);
-          ctx.fillStyle = particle.color;
-          ctx.fillRect(particle.x, particle.y, particle.size, particle.size);
-        }
-        ctx.globalAlpha = 1;
-      }
-
-      drawCenterMessage(ctx, text) {
-        ctx.save();
-        ctx.fillStyle = "rgba(2, 5, 15, 0.72)";
-        ctx.beginPath();
-        ctx.roundRect(this.width / 2 - 160, this.height / 2 - 28, 320, 56, 28);
-        ctx.fill();
-        ctx.strokeStyle = "rgba(85, 246, 231, 0.35)";
-        ctx.stroke();
-        ctx.fillStyle = "#f8fbff";
-        ctx.font = "900 16px system-ui";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(text, this.width / 2, this.height / 2 + 1);
-        ctx.restore();
-      }
-
-      ensureAudio() {
+      ensureAudio(forMusic=false) {
+        if (this.muted && !forMusic) return null;
         if (this.audioContext) {
           if (this.audioContext.state === "suspended") this.audioContext.resume();
           return this.audioContext;
@@ -2053,7 +1482,12 @@
         const sounds = {
           launch: () => { this.tone(280, 0.08); this.tone(520, 0.1, "square", 0.025, 0.05); },
           paddle: () => this.tone(190, 0.055, "triangle", 0.028),
-          brick: () => this.tone(430, 0.045, "square", 0.022),
+          brick: () => {
+            const pitch = [392,494,587,784,988,1175,1568][Math.min(6,this.chain-1)];
+            this.tone(pitch, 0.13, "triangle", 0.085);
+            this.tone(pitch*2, 0.07, "sine", 0.024);
+          },
+          pulse: () => [196,392,587,784,1175].forEach((note,i) => this.tone(note,0.22,"triangle",0.08,i*.04)),
           metal: () => { this.tone(125, 0.07, "square", 0.03); this.tone(170, 0.05, "triangle", 0.02, 0.025); },
           explosion: () => { this.tone(95, 0.22, "sawtooth", 0.045); this.tone(58, 0.3, "square", 0.025, 0.04); },
           laser: () => { this.tone(920, 0.065, "sawtooth", 0.022); this.tone(620, 0.08, "square", 0.016, 0.025); },

@@ -111,6 +111,8 @@ checkModule("js/borgstorm/scene.mjs", "borgstorm v3 graphics");
 checkModule("js/borgstorm/audio.mjs", "borgstorm v3 sound");
 checkModule("js/borgstorm/game.mjs", "borgstorm v3 controller");
 checkModule("js/pokemon/battle-ui.js", "pokemon battle UI");
+checkModule("js/neon-breaker-view.js", "neon breaker renderer");
+checkModule("js/neon-breaker-music.js", "neon breaker music");
 checkHtmlScript("brick-breaker.html", "brick breaker client");
 checkHtmlScript("fire-paa-stribe.html", "fire paa stribe client");
 checkHtmlScript("geometry-dash.html", "geometry dash client");

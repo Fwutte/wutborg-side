@@ -155,3 +155,69 @@ inputGame.state = "menu";
 inputListeners.blur.forEach(callback => callback());
 assert.equal(inputGame.state, "menu");
 console.log("Neon Breaker: baner, power-ups og pause ved vinduesskift bestået.");
+
+// Timer, combo, power and campaign regressions. Use the same game class as the browser.
+const saved = new Map();
+sandbox.WutborgGameStorage = { setItem(key, value) { saved.set(key,value); } };
+sandbox.document.body = {dataset:{}};
+const run = Object.create(NeonBreaker.prototype);
+Object.assign(run,{
+  clock:2000,names:["Første lys"],energy:0,chain:0,score:0,levelIndex:0,shake:0,width:960,height:620,
+  audioContext:null, state:"playing",reduced:true,bullets:[],rays:[],maxChain:0,
+  maxBallSpeed:760,minBallSpeed:350,basePaddleWidth:136,
+  paddle:{x:412,y:572,width:136,sizeMode:"normal",laserUntil:5000,laserCooldown:1},
+  canvas:{focus(){}},keys:{},progress:levels.map(()=>0),
+  overlay:{hidden:true},playSound(){},setStatus(){},showOverlay(){},updateHud(){},dropPowerUp(){}
+});
+run.togglePause();
+assert.equal(run.state,"paused");
+now+=25000;
+run.togglePause();
+run.updateEffects(.5);
+assert.equal(run.paddle.laserUntil,5000,"Pauser må ikke bruge lasertid");
+run.createServeBall();
+const aim=run.launchRatio(run.balls[0]);
+run.launchServe();
+assert.equal(run.balls[0].vx,390*aim,"Sigtelinjen følger den faktiske affyring");
+
+const corner={x:94,y:92,radius:10,vx:300,vy:400};
+run.reflectBallFromBrick(corner,{x:100,y:100,width:60,height:26},91,88);
+assert.ok(corner.vx<0 && corner.vy<0);
+assert.ok(Math.abs(Math.hypot(corner.vx,corner.vy)-500)<.001,"Hjørnestød bevarer farten");
+assert.ok(!run.circleHitsRect(corner,{x:100,y:100,width:60,height:26}));
+
+run.bricks=Array.from({length:12},(_,i)=>({
+  x:i*68,y:100,width:60,height:27,active:true,scoreValue:100,hits:1
+}));
+run.energy=99;
+run.pulse();
+assert.equal(run.bricks.filter(b=>b.active).length,12);
+run.energy=100;
+run.pulse();
+assert.equal(run.bricks.filter(b=>b.active).length,6);
+assert.equal(run.rays.length,6);
+assert.equal(run.energy,0,"En puls må ikke lade sig selv op");
+assert.equal(run.multiplier,4);
+assert.equal(run.score,1500,"Seks blokke giver 1+2+2+3+3+4 gange grundpoint");
+for (let i=0;i<8;i++) run.reward(run.bricks[0],100);
+assert.equal(run.multiplier,5);
+
+for (const index of [6,13]) {
+  Object.assign(run,{state:"playing",levelIndex:index,bricks:[],guardian:null,lost:0});
+  run.checkLevelComplete();
+  assert.equal(run.state,"serve");
+  const boss=run.guardian;
+  const hp=index===6 ? 4 : 6;
+  assert.equal(boss.hits,hp);
+  run.launchServe();
+  for(let i=hp;i>0;i--) {
+    run.clock+=200;
+    run.hitBrickWithPoweredBall(boss,true);
+    run.hitBrickWithPoweredBall(boss,true);
+    assert.equal(boss.hits,i-1,"Kun ét skjold pr. træf");
+    run.checkLevelComplete();
+    assert.equal(run.state,i===1?"levelComplete":"playing");
+  }
+  assert.equal(saved.get("breaker.stars."+index),7);
+}
+console.log("Neon Breaker: sigte, hjørnestød, puls, pause, vogtere og stjerner bestået.");
