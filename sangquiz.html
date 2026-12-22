@@ -9,7 +9,7 @@
     name="description"
     content="Sangquiz er et musikquiz-spil med hold, tidslinjer, point og manuel eller valgfri Spotify-afspilning i Wutborg Arcade."
   />
-  <link rel="stylesheet" href="css/sangquiz.css?v=tidslinje-1" />
+  <link rel="stylesheet" href="css/sangquiz.css?v=tidslinje-2" />
   <link rel="stylesheet" href="css/sangquiz-player.css?v=kyst-2" />
 </head>
 <body>
@@ -118,8 +118,7 @@
       </div>
     </section>
 
-    <div class="wrap game-grid">
-      <section id="game-screen" aria-label="Sangquiz" hidden>
+    <section id="game-screen" class="wrap game-grid" aria-label="Sangquiz" hidden>
         <div class="stage">
           <div class="current-card">
             <div class="turn">
@@ -259,13 +258,12 @@
           </div>
           <div id="placement-slots" role="group" aria-label="Placér sangen"></div>
         </section>
-      </section>
       <aside class="score-panel panel" aria-label="Stilling">
         <div class="heading"><h2><svg class="icon" aria-hidden="true"><use href="#i-cup"/></svg>Stilling</h2><span>Først til 10</span></div>
         <div id="scoreboard"></div>
         <button class="host-link" data-dialog="host-panel"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg>Værtspanel</button>
       </aside>
-    </div>
+    </section>
 
     <section id="finish-screen" class="panel" aria-label="Resultat" hidden>
       <div class="finish-card">
