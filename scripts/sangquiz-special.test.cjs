@@ -48,7 +48,7 @@ assert(
   "Nye kategorisange skal ligge i kategorien for deres første udgivelsesår",
 );
 assert(html.includes("sangquiz-data.js?v=20260922-origin100"), "Siden skal cache-bryde det udvidede sangkatalog");
-assert(html.includes("sangquiz.js?v=tidslinje-1"), "Siden skal cache-bryde sangquiz-scriptet");
+assert(html.includes("sangquiz.js?v=spil-2"), "Siden skal cache-bryde sangquiz-scriptet");
 assert(!gameSource.includes('count.className = "category-count"'), "Kategorikort må ikke vise sangantal");
 
 const carpark32 = songs.find((song) => song.title === "32" && song.artist.startsWith("Carpark North"));
@@ -97,7 +97,8 @@ vm.runInContext(gameSource.replace('document.addEventListener("DOMContentLoaded"
   window.filterTest = {
     getSongPool, getArtistLetter, normalizeFilters, normalizeState, createGameState,
     getActiveSongPool, updateCategoryUi, validateManualSongLink, adjustTeamScore, els,
-    slotLabel, isSelectableSlot, evaluatePlacement,
+    slotLabel, isSelectableSlot, evaluatePlacement, remainingSongCount, drawNextSong,
+    scoreSpotifyTrack, saveGameResult, playCurrentSong, cancelPendingPlayback,
     select(category, filters) { selectedCategory = category; selectedFilters = normalizeFilters(filters); },
     setState(value) { state = value; },
   };
@@ -156,6 +157,24 @@ playing.finished = true;
 filters.adjustTeamScore(0, -1);
 assert.equal(playing.teams[0].score, 0, "Point kan ikke ændres efter spillet er slut");
 
+const resumed = filters.normalizeState({ ...game, phase: "reveal", selectedSlot: 0, bonusGuess: true });
+assert.equal(resumed.bonusGuess, true, "Gem et afkrydset bonuspoint frem til pointtildeling");
+filters.setState(resumed);
+const beforeDraw = filters.remainingSongCount();
+assert(filters.drawNextSong());
+assert.equal(filters.remainingSongCount(), beforeDraw - 1, "Den aktuelle sang er allerede trukket");
+assert.equal(resumed.bonusGuess, false, "Bonuspoint følger ikke med til næste hold");
+
+const result = { ...game, finished: true, resultId: "test-result" };
+filters.setState(result);
+filters.els.resultSaveStatus = {};
+const write = context.localStorage.setItem;
+context.localStorage.setItem = () => { throw new Error("QuotaExceededError"); };
+filters.saveGameResult();
+assert.notEqual(result.resultSaveDecision, "saved");
+assert.match(filters.els.resultSaveStatus.textContent, /ikke gemt/);
+context.localStorage.setItem = write;
+
 const legacy = filters.normalizeState({ started: true, songCategory: "danish", teams: [] });
 assert.equal(legacy.songCategory, "mixed");
 assert.equal(legacy.songFilters.origin, "danish");
@@ -179,6 +198,19 @@ assert.equal(originButtons[2].disabled, true, "En international delpulje med und
 filters.select("70s", { origin: "danish" });
 filters.updateCategoryUi();
 assert(originButtons.every((button) => !button.disabled), "Alle tre kunstnervalg skal have mindst 100 sange i årtierne");
+
+// A matching title must not be enough to play a cover by a different artist.
+const yellow = { title: "Yellow", artist: "Coldplay" };
+const track = (name, ...artists) => ({ name, artists: artists.map(name => ({ name })) });
+assert.equal(filters.scoreSpotifyTrack(yellow, track("Yellow", "Kashmir")), 0);
+assert.equal(filters.scoreSpotifyTrack(yellow, track("Yellow Submarine", "Coldplay")), 0);
+assert(filters.scoreSpotifyTrack(yellow, track("Yellow - Remastered", "Coldplay")) >= 55);
+const audit = JSON.parse(fs.readFileSync(path.join(root, "data/sangquiz-link-audit.json"), "utf8"));
+for (const record of audit.results.filter(item => item.status === "verified")) {
+  const song = songs.find(candidate => candidate.id === record.id);
+  if (!song || song.spotifyUrl !== record.url) continue;
+  assert(filters.scoreSpotifyTrack(song, track(record.actualTitle, ...record.actualArtists)) >= 55, song.title);
+}
 
 const imports = JSON.parse(fs.readFileSync(path.join(root, "data/sangquiz-expansion-sources.json"), "utf8")).imports;
 const expansion = standard.filter((song) => song.tags.includes("origin-expansion"));
@@ -206,5 +238,22 @@ console.log(`Sangquiz new categories: ${newCategories.map((category) => `${categ
   }
   context.fetch = async () => { throw new Error("network offline"); };
   assert.equal((await filters.validateManualSongLink(directSong)).valid, true);
+  // Delay the link check until the next team's turn. It must not skip the new track.
+  context.AbortController = AbortController;
+  const round = { ...game, currentSongId: directSong.id, songFilters: {}, songCategory: "mixed" };
+  filters.setState(round);
+  for (const id of ["spotifyLoginButton", "spotifyConnectButton", "spotifyForgetButton", "playHiddenButton", "pauseButton", "restartButton"]) {
+    filters.els[id] = { setAttribute() {} };
+  }
+  let reply;
+  context.fetch = () => new Promise(resolve => { reply = resolve; });
+  const pending = filters.playCurrentSong();
+  filters.cancelPendingPlayback();
+  round.currentSongId = songs.find(song => song.id !== directSong.id).id;
+  const nextId = round.currentSongId;
+  reply({ status: 404, ok: false });
+  await pending;
+  assert.equal(round.currentSongId, nextId);
+  assert.equal(round.usedSongIds.length, 0);
   console.log("Sangquiz links: missing tracks are excluded; temporary Spotify errors and network failures are not");
 })().catch((error) => { console.error(error); process.exitCode = 1; });

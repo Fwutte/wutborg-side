@@ -69,7 +69,7 @@
   let splashTimer = 0;
   let feedbackTimer = 0;
   let equalizerFrame = 0;
-  let playbackChecking = false;
+  let pendingPlayback = null;
   let spotify = {
     deviceId: "",
     player: null,
@@ -96,6 +96,14 @@
     spotify.positions = { ...state.playbackPositions };
 
     bindEvents();
+    // A catalogue update can retire the song in a saved round. Keep the team's turn.
+    if (state.started && !state.finished && state.phase !== "starting" && !getCurrentSong()) {
+      state.round = Math.max(0, state.round - 1);
+      state.currentSongId = "";
+      state.phase = "guess";
+      drawNextSong();
+      saveGame();
+    }
     updateRedirectUri();
     renderSetupTeams();
     render();
@@ -210,6 +218,11 @@
     els.endGameButton.addEventListener("click", () => finishGame("manual"));
     els.newGameButton.addEventListener("click", resetGame);
     els.revealButton.addEventListener("click", revealSong);
+    els.bonusGuess.addEventListener("change", () => {
+      if (state.phase !== "reveal") return;
+      state.bonusGuess = els.bonusGuess.checked;
+      saveGame();
+    });
     els.playHiddenButton.addEventListener("click", playCurrentSong);
     els.pauseButton.addEventListener("click", () => pausePlayback());
     els.restartButton.addEventListener("click", () => playCurrentSong({ restart: true }));
@@ -300,6 +313,7 @@
       round: 0,
       activeTeamIndex: 0,
       selectedSlot: -1,
+      bonusGuess: false,
       currentSongId: "",
       songCategory: selectedCategory,
       songFilters: normalizeFilters(selectedFilters),
@@ -336,16 +350,23 @@
     next.usedSongIds = Array.isArray(next.usedSongIds) ? next.usedSongIds : [];
     next.brokenSongIds = Array.isArray(next.brokenSongIds) ? next.brokenSongIds : [];
     next.teams = Array.isArray(next.teams) ? next.teams : [];
-    next.teams = next.teams.map((team, index) => ({
+    next.round = Math.max(0, Math.trunc(Number(next.round) || 0));
+    next.teams = next.teams.filter(Boolean).map((team, index) => ({
       id: team.id || `team-${index}`,
       name: String(team.name || `Hold ${index + 1}`),
       score: Number.isFinite(Number(team.score)) ? Number(team.score) : 0,
       playedSongIds: Array.isArray(team.playedSongIds) ? team.playedSongIds : [],
-      timeline: Array.isArray(team.timeline) ? team.timeline.slice().sort(byYear) : [],
+      timeline: Array.isArray(team.timeline)
+        ? team.timeline.filter(entry => entry && typeof entry.title === "string" && Number.isInteger(entry.year)).sort(byYear)
+        : [],
     }));
-    next.activeTeamIndex = clamp(Number(next.activeTeamIndex) || 0, 0, Math.max(0, next.teams.length - 1));
+    if (!next.teams.length) {
+      next.started = false;
+      next.finished = false;
+    }
+    next.activeTeamIndex = clamp(Math.trunc(Number(next.activeTeamIndex) || 0), 0, Math.max(0, next.teams.length - 1));
     const activeTimelineLength = getActiveTimeline(next).length;
-    const slotValue = Number.isFinite(Number(next.selectedSlot)) ? Number(next.selectedSlot) : -1;
+    const slotValue = Number.isInteger(next.selectedSlot) ? next.selectedSlot : -1;
     next.selectedSlot = clamp(slotValue, activeTimelineLength ? -1 : 0, activeTimelineLength);
     next.selectedSlot = coerceSelectableSlot(getActiveTimeline(next), next.selectedSlot);
     next.songCategory = normalizeCategory(next.songCategory || selectedCategory);
@@ -364,8 +385,14 @@
           : next.started
             ? "guess"
             : "setup";
+    if (next.phase === "reveal" && next.selectedSlot < 0) next.phase = "guess";
+    next.bonusGuess = next.phase === "reveal" && next.bonusGuess === true;
     next.highscoreSubmitted = Boolean(next.highscoreSubmitted);
     next.startingRoll = normalizeStartingRoll(next.startingRoll, next.teams.length);
+    if (next.phase === "starting" && !next.startingRoll?.rounds.length) {
+      next.startingRoll = rollForStartingTeam(next.teams.length);
+      next.activeTeamIndex = next.startingRoll.winnerIndex;
+    }
     next.resultId = String(next.resultId || "");
     next.resultSaveDecision = ["saved", "skipped"].includes(next.resultSaveDecision)
       ? next.resultSaveDecision
@@ -465,7 +492,10 @@
 
   function addSetupTeam() {
     if (setupTeamNames.length >= 6) return;
-    setupTeamNames.push(`Hold ${setupTeamNames.length + 1}`);
+    const taken = new Set(collectTeamNames().map(canonicalTeamName));
+    let number = setupTeamNames.length + 1;
+    while (taken.has(`hold ${number}`)) number += 1;
+    setupTeamNames.push(`Hold ${number}`);
     saveSetupTeams();
     renderSetupTeams();
     els.setupTeams.querySelector(".team-row:last-child input").select();
@@ -563,7 +593,7 @@
     state.round += 1;
     state.phase = "guess";
     state.selectedSlot = team?.timeline.length ? -1 : 0;
-    if (els.bonusGuess) els.bonusGuess.checked = false;
+    state.bonusGuess = false;
     return true;
   }
 
@@ -571,7 +601,7 @@
     const song = getCurrentSong();
     const team = getActiveTeam();
     const timeline = team ? team.timeline.slice().sort(byYear) : [];
-    if (!song || state.selectedSlot < 0) return;
+    if (!song || state.phase !== "guess" || state.selectedSlot < 0) return;
 
     const result = evaluatePlacement(timeline, song, state.selectedSlot);
     state.phase = "reveal";
@@ -586,10 +616,10 @@
   function applyScoreAction(action) {
     const song = getCurrentSong();
     const team = getActiveTeam();
-    if (!song || !team) return;
+    if (!song || !team || state.phase !== "reveal") return;
 
     const pointDelta = action === "award" ? 1 : action === "penalty" ? -1 : 0;
-    const bonusDelta = els.bonusGuess.checked ? 1 : 0;
+    const bonusDelta = state.bonusGuess ? 1 : 0;
     const shouldKeep = action === "award" || action === "keep";
     const awardedPoints = pointDelta + bonusDelta > 0;
 
@@ -602,7 +632,7 @@
     void pausePlayback(song.id, { forgetPosition: true });
     state.currentSongId = "";
     state.selectedSlot = -1;
-    els.bonusGuess.checked = false;
+    state.bonusGuess = false;
 
     if (team.score >= WINNING_SCORE) {
       finishGame("score");
@@ -611,11 +641,6 @@
 
     state.phase = "guess";
     state.activeTeamIndex = (state.activeTeamIndex + 1) % state.teams.length;
-
-    if (remainingSongCount() <= 0) {
-      finishGame("deck");
-      return;
-    }
 
     if (!drawNextSong()) return;
     saveGame();
@@ -649,6 +674,10 @@
 
   function finishGame(reason) {
     const currentSongId = state.currentSongId;
+    // A manual stop or score correction can end the game before this draw was scored.
+    if (currentSongId && !state.usedSongIds.includes(currentSongId)) {
+      state.round = Math.max(0, state.round - 1);
+    }
     state.finished = true;
     state.phase = "finished";
     state.finishReason = reason;
@@ -680,9 +709,6 @@
     els.activeTeamName.style.setProperty("--letters", els.activeTeamName.textContent.length);
     els.revealButton.hidden = state.phase === "reveal";
     els.revealButton.disabled = !song || state.phase === "reveal" || state.selectedSlot < 0;
-    els.playHiddenButton.disabled = !song || playbackChecking;
-    els.pauseButton.disabled = !song || (!spotify.deviceId && !playbackActive);
-    els.restartButton.disabled = !song || playbackChecking;
 
     renderPlacementTimeline(timeline);
     updateTimelineNav();
@@ -782,6 +808,7 @@
   }
 
   function renderRevealPanel(song, timeline) {
+    els.bonusGuess.checked = state.bonusGuess;
     els.revealPanel.hidden = state.phase !== "reveal" || !song;
     if (!song) return;
 
@@ -915,9 +942,10 @@
     els.finishTitle.textContent = winners.length
       ? winners.map((winner) => winner.name).join(" & ")
       : "Spillet er slut";
+    const rounds = `${state.round} ${state.round === 1 ? "runde" : "runder"} spillet`;
     els.finishSummary.textContent = state.finishReason === "score"
-      ? `Først til ${WINNING_SCORE} point · ${state.round} runder spillet`
-      : `${state.round} runder spillet · vinderpoint ${maxScore}`;
+      ? `Først til ${WINNING_SCORE} point · ${rounds}`
+      : `${rounds} · vinderpoint ${maxScore}`;
     els.winnerList.replaceChildren();
 
     state.teams.forEach((team, index) => {
@@ -1030,7 +1058,10 @@
           score: team.score,
         })),
       });
-      safeSetStorage(HISTORY_KEY, JSON.stringify(history.slice(-1000)));
+      if (!safeSetStorage(HISTORY_KEY, JSON.stringify(history.slice(-1000)))) {
+        els.resultSaveStatus.textContent = "Resultatet blev ikke gemt. Tjek browserens lagerplads og tilladelser, og prøv igen.";
+        return;
+      }
     }
 
     state.resultSaveDecision = "saved";
@@ -1209,7 +1240,7 @@
   }
 
   function remainingSongCount() {
-    return getActiveSongPool().filter((song) => !state.usedSongIds.includes(song.id)).length;
+    return getActiveSongPool().filter(song => song.id !== state.currentSongId && !state.usedSongIds.includes(song.id)).length;
   }
 
   function teamSongCount(team) {
@@ -1407,8 +1438,9 @@
   function safeSetStorage(key, value) {
     try {
       localStorage.setItem(key, value);
+      return true;
     } catch {
-      /* localStorage is optional for the quiz flow. */
+      return false;
     }
   }
 
@@ -1472,6 +1504,7 @@
   }
 
   function skipBrokenSong(song, reason) {
+    cancelPendingPlayback();
     setPlaybackActive(false);
     markBrokenLink(song, reason);
     delete spotify.positions[song.id];
@@ -1700,7 +1733,7 @@
     els.spotifyConnectButton.textContent = spotify.connecting ? "Forbinder…" : spotify.ready ? "Forbind igen" : "Forbind afspiller";
     els.spotifyForgetButton.disabled = !(hasToken || hasPendingLogin || spotify.player);
     setSpotifyStatus(spotify.status);
-    const playLabel = playbackChecking
+    const playLabel = pendingPlayback
       ? "Tjekker sanglink…"
       : playbackActive
       ? "Musik kører"
@@ -1710,8 +1743,9 @@
     els.playHiddenButton.setAttribute("aria-label", playLabel);
     if (els.playHiddenLabel) els.playHiddenLabel.textContent = playLabel;
     else els.playHiddenButton.textContent = playLabel;
-    els.pauseButton.disabled = !getCurrentSong() || (!spotify.deviceId && !playbackActive);
-    els.restartButton.disabled = !getCurrentSong() || playbackChecking;
+    els.playHiddenButton.disabled = !song || Boolean(pendingPlayback);
+    els.pauseButton.disabled = !song || !playbackActive;
+    els.restartButton.disabled = els.playHiddenButton.disabled;
     updateManualFallbackLink(
       song,
       Boolean(song && spotify.manualFallbackSongId === song.id),
@@ -1852,6 +1886,7 @@
   }
 
   function forgetSpotifyLogin() {
+    cancelPendingPlayback();
     const player = spotify.player;
     spotify.sessionVersion += 1;
     spotify.player = null;
@@ -1886,6 +1921,7 @@
   }
 
   async function getAccessToken() {
+    const sessionVersion = spotify.sessionVersion;
     const token = readToken();
     if (token?.access_token && Number(token.expires_at) > Date.now()) return token.access_token;
     if (!token?.refresh_token) return "";
@@ -1911,6 +1947,7 @@
     }
 
     const refreshed = await response.json();
+    if (sessionVersion !== spotify.sessionVersion) return "";
     saveToken(refreshed);
     return refreshed.access_token;
   }
@@ -1950,6 +1987,8 @@
         player.addListener("not_ready", () => {
           if (spotify.player !== player) return;
           spotify.ready = false;
+          spotify.deviceId = "";
+          setPlaybackActive(false);
           setSpotifyStatus("Spotify afspiller ikke klar");
           updateSpotifyUi();
         });
@@ -2001,7 +2040,11 @@
       const script = document.createElement("script");
       script.src = "https://sdk.scdn.co/spotify-player.js";
       script.async = true;
-      script.onerror = () => reject(new Error("SDK script kunne ikke hentes"));
+      script.onerror = () => {
+        spotify.sdkPromise = null;
+        script.remove();
+        reject(new Error("SDK script kunne ikke hentes"));
+      };
       window.onSpotifyWebPlaybackSDKReady = () => resolve();
       document.head.append(script);
     });
@@ -2009,20 +2052,29 @@
     return spotify.sdkPromise;
   }
 
+  function cancelPendingPlayback() {
+    pendingPlayback?.abort();
+    pendingPlayback = null;
+  }
+
   async function playCurrentSong(options = {}) {
-    if (playbackChecking) return;
+    if (pendingPlayback) return;
     activateSpotifyElement();
 
     const song = getCurrentSong();
     if (!song) return;
     const restart = Boolean(options?.restart);
-    playbackChecking = true;
+    // A reply for a previous turn must never open, skip or start another team's song.
+    const request = new AbortController();
+    const { signal } = request;
+    pendingPlayback = request;
     updateSpotifyUi();
 
     try {
       const savedToken = readToken();
       if (!savedToken?.access_token && !savedToken?.refresh_token) {
         const linkCheck = await validateManualSongLink(song);
+        if (signal.aborted) return;
         if (linkCheck.checked && !linkCheck.valid) {
           skipBrokenSong(song, linkCheck.reason);
           return;
@@ -2043,6 +2095,7 @@
       }
 
       const token = await getAccessToken();
+      if (signal.aborted) return;
       if (!token) {
         const fallbackOpened = openDjFallback(song);
         setPlaybackActive(fallbackOpened);
@@ -2052,7 +2105,8 @@
 
       if (!spotify.ready || !spotify.deviceId) {
         await connectSpotifyPlayer();
-        if (!spotify.deviceId) {
+        if (signal.aborted) return;
+        if (!spotify.ready || !spotify.deviceId) {
           const fallbackOpened = openDjFallback(song);
           setPlaybackActive(fallbackOpened);
           setSpotifyStatus(getFallbackStatus(fallbackOpened));
@@ -2061,22 +2115,28 @@
       }
 
       const uri = await getPlayableSpotifyUri(token, song);
+      if (signal.aborted) return;
       if (!uri) {
-        skipBrokenSong(song, "Spotify-linket kunne ikke finde en afspillelig sang");
+        spotify.manualFallbackSongId = song.id;
+        setSpotifyStatus("Intet sikkert match. Find sangen manuelt i Spotify.");
         return;
       }
 
       const savedPosition = Number(spotify.positions[song.id] ?? state.playbackPositions[song.id]) || 0;
       const positionMs = restart ? 0 : clamp(savedPosition, 0, Math.max(0, spotify.durationMs - 1000));
-      const playbackResult = await startSpotifyUri(token, uri, positionMs);
+      const playbackResult = await startSpotifyUri(token, uri, positionMs, signal);
+      if (signal.aborted) return;
       if (!playbackResult.ok) {
-        if (playbackResult.linkBroken) {
-          skipBrokenSong(song, `Spotify afviste sanglinket (${playbackResult.status})`);
-          return;
+        // The player endpoint can return 404 for a missing device, even for a valid track.
+        if (playbackResult.status === 404) {
+          spotify.ready = false;
+          spotify.deviceId = "";
         }
-        const fallbackOpened = openDjFallback(song);
-        setPlaybackActive(fallbackOpened);
-        setSpotifyStatus(getFallbackStatus(fallbackOpened));
+        spotify.manualFallbackSongId = song.id;
+        setPlaybackActive(false);
+        setSpotifyStatus(playbackResult.status === 403
+          ? "Spotify afviste afspilning. Tjek Premium, eller åbn sangen manuelt."
+          : "Afspilleren er ikke klar. Prøv igen, eller åbn sangen manuelt.");
         return;
       }
 
@@ -2090,11 +2150,15 @@
       setPlaybackActive(true);
       setSpotifyStatus(positionMs > 0 && !restart ? "Fortsætter fra pausen" : "Afspiller sang");
     } catch (error) {
+      if (signal.aborted) return;
+      spotify.manualFallbackSongId = song.id;
       setPlaybackActive(false);
       setSpotifyStatus(`Sangen kunne ikke kontrolleres: ${error.message}`);
     } finally {
-      playbackChecking = false;
-      updateSpotifyUi();
+      if (pendingPlayback === request) {
+        pendingPlayback = null;
+        updateSpotifyUi();
+      }
     }
   }
 
@@ -2105,7 +2169,8 @@
   }
 
   function getFallbackStatus(opened) {
-    if (!opened) return "Automatisk åbning blev blokeret. Brug Åbn sang i Spotify";
+    // With noopener, browsers may return null even when the new tab opened.
+    if (!opened) return "Hvis Spotify ikke åbnede, så tryk på Åbn sang i Spotify.";
     return "Sangen er åbnet manuelt i Spotify";
   }
 
@@ -2232,25 +2297,26 @@
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
       .toLocaleLowerCase("da-DK")
-      .replace(/\b(feat|featuring|version|remaster(?:ed)?)\b.*$/u, "")
-      .replace(/[^a-z0-9]+/g, " ")
+      .replace(/\s+\b(feat|featuring|remaster(?:ed)?)\b.*$/u, "")
+      .replace(/[^\p{L}\p{N}]+/gu, " ")
       .trim();
   }
 
   function scoreSpotifyTrack(song, track) {
-    const wantedTitle = normalizeTrackText(song.title);
-    const trackTitle = normalizeTrackText(track.name);
-    const wantedArtist = normalizeTrackText(song.artist).split(" feat ")[0];
-    const trackArtists = normalizeTrackText((track.artists || []).map((artist) => artist.name).join(" "));
-    let score = wantedTitle === trackTitle ? 70 : 0;
-    if (wantedTitle && (wantedTitle.includes(trackTitle) || trackTitle.includes(wantedTitle))) score += 24;
-    const artistWords = wantedArtist.split(" ").filter((word) => word.length > 2);
-    score += artistWords.filter((word) => trackArtists.includes(word)).length * 16;
-    return score;
+    const title = normalizeTrackText(song.title);
+    const artist = normalizeTrackText(song.artist);
+    if (!title || !artist) return 0;
+
+    // A title alone is ambiguous. Spotify may list a collaboration as separate artists.
+    const credits = (track.artists || []).map(item => normalizeTrackText(item.name));
+    if (!credits.includes(artist) && credits.join(" ") !== artist) return 0;
+    if (normalizeTrackText(track.name) === title) return 100;
+    const baseTitle = String(track.name || "").split(/\s+(?:[-–—]\s|\(|\[)/u)[0];
+    return normalizeTrackText(baseTitle) === title ? 70 : 0;
   }
 
-  async function startSpotifyUri(token, uri, positionMs = 0) {
-    const response = await fetch(
+  async function startSpotifyUri(token, uri, positionMs, signal) {
+    return fetch(
       `https://api.spotify.com/v1/me/player/play?device_id=${encodeURIComponent(spotify.deviceId)}`,
       {
         method: "PUT",
@@ -2258,17 +2324,10 @@
           authorization: `Bearer ${token}`,
           "content-type": "application/json",
         },
+        signal,
         body: JSON.stringify({ uris: [uri], position_ms: Math.max(0, Math.round(positionMs)) }),
       },
     );
-
-    if (response.ok || response.status === 204) return { ok: true, status: response.status, linkBroken: false };
-    if (response.status === 403) setSpotifyStatus("Spotify Premium kræves til browserafspilning");
-    return {
-      ok: false,
-      status: response.status,
-      linkBroken: response.status === 400 || response.status === 404,
-    };
   }
 
   async function resolveSongUri(token, song) {
@@ -2290,67 +2349,60 @@
 
   function syncSpotifyPlaybackState(playbackState, fallbackSongId = "") {
     const uri = playbackState.track_window?.current_track?.uri || "";
-    const matchedSong = ALL_SONGS.find((song) => {
-      return song.spotifyUri === uri
-        || spotify.resolvedUris[song.id] === uri
-        || spotify.validatedUris[song.id] === uri;
-    });
-    const songId = matchedSong?.id || fallbackSongId || spotify.activeSongId || getCurrentSong()?.id || "";
+    const song = getCurrentSong();
+    if (!song) return;
+    if (uri && ![song.spotifyUri, spotify.resolvedUris[song.id], spotify.validatedUris[song.id]].includes(uri)) return;
+    const songId = song.id;
+    if (!uri && (fallbackSongId || spotify.activeSongId) !== songId) return;
     const position = Math.max(0, Number(playbackState.position) || 0);
     spotify.activeSongId = songId;
     spotify.positionMs = position;
     spotify.positionUpdatedAt = performanceNow();
     spotify.durationMs = Number(playbackState.duration) || spotify.durationMs;
     spotify.paused = Boolean(playbackState.paused);
-    if (songId) {
-      spotify.positions[songId] = position;
-      state.playbackPositions[songId] = position;
-    }
-    setPlaybackActive(!spotify.paused && Boolean(songId));
+    spotify.positions[songId] = position;
+    state.playbackPositions[songId] = position;
+    setPlaybackActive(!spotify.paused);
   }
 
-  async function pausePlayback(songId = "", options = {}) {
-    const targetSongId = typeof songId === "string"
-      ? songId
-      : getCurrentSong()?.id || spotify.activeSongId || "";
-    const forgetPosition = Boolean(options?.forgetPosition);
-
-    if (spotify.player?.getCurrentState) {
-      try {
-        const playbackState = await spotify.player.getCurrentState();
-        if (playbackState) syncSpotifyPlaybackState(playbackState, targetSongId);
-      } catch {
-        /* Web API-pause nedenfor er fallback. */
+  async function pausePlayback(songId = state.currentSongId, { forgetPosition = false } = {}) {
+    cancelPendingPlayback();
+    const player = spotify.player;
+    if (forgetPosition) {
+      // Clear synchronously before the caller saves the next round or resets the game.
+      delete spotify.positions[songId];
+      delete state.playbackPositions[songId];
+      spotify.activeSongId = "";
+      spotify.manualFallbackSongId = "";
+      spotify.positionMs = 0;
+      spotify.durationMs = 0;
+      setSpotifyStatus(spotify.ready ? "Spotify afspiller klar" : "Manuel DJ klar");
+    } else if (songId) {
+      if (player?.getCurrentState) {
+        const playbackState = await player.getCurrentState().catch(() => null);
+        if (player !== spotify.player || songId !== state.currentSongId || pendingPlayback) return;
+        if (playbackState) syncSpotifyPlaybackState(playbackState, songId);
       }
+      state.playbackPositions[songId] = spotify.positions[songId] ?? 0;
+      saveGame();
+      setSpotifyStatus(spotify.manualFallbackSongId === songId ? "Sæt sangen på pause i Spotify" : "Sangen er sat på pause");
     }
 
-    setPlaybackActive(false);
     spotify.paused = true;
     spotify.positionUpdatedAt = performanceNow();
-
-    if (targetSongId && !forgetPosition) {
-      state.playbackPositions[targetSongId] = spotify.positions[targetSongId] || spotify.positionMs || 0;
-      saveGame();
-    }
-
-    if (spotify.player?.pause) {
-      await spotify.player.pause().catch(() => {});
+    setPlaybackActive(false);
+    if (!songId) return;
+    if (player?.pause) {
+      await player.pause().catch(() => {});
     } else if (spotify.deviceId) {
-      const token = await getAccessToken();
-      if (token) {
+      const token = await getAccessToken().catch(() => "");
+      if (token && !pendingPlayback && !playbackActive) {
         await fetch(`https://api.spotify.com/v1/me/player/pause?device_id=${encodeURIComponent(spotify.deviceId)}`, {
           method: "PUT",
           headers: { authorization: `Bearer ${token}` },
         }).catch(() => {});
       }
     }
-
-    if (targetSongId && forgetPosition) {
-      delete spotify.positions[targetSongId];
-      delete state.playbackPositions[targetSongId];
-      saveGame();
-    }
-    updateSpotifyUi();
   }
 
   function randomString(length) {
