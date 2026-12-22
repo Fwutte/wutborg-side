@@ -117,7 +117,9 @@ checkHtmlScript("geometry-dash.html", "geometry dash client");
 checkHtmlScript("kalender.html", "kalender client");
 checkHtmlScript("madplan/index.html", "madplan client");
 checkHtmlScript("minispil.html", "minispil client");
-checkHtmlScript("snake.html", "snake client");
+checkModule("js/snake-engine.js", "snake simulation");
+checkModule("js/snake-view.js", "snake renderer");
+checkModule("js/snake.js", "snake client");
 checkHtmlScript("tetris.html", "tetris client");
 
 console.log("\n=== Migrations ===");
