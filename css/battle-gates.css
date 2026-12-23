@@ -12,3 +12,77 @@ main{width:min(1440px,91%);margin:auto}.heading{display:flex;align-items:center;
 @media(max-width:760px){.topbar{height:66px;padding:0 5%;gap:10px}.brand{font-size:10px}.brand-icon{font-size:28px;width:26px}.brand small{font-size:7px}.nav-actions{gap:14px}.nav-actions .quiet span,.back-link span{display:none}.quiet{font-size:20px}.back-link{font-size:20px;padding-left:13px}.heading{padding:25px 3px 22px}.heading .eyebrow{font-size:7px;letter-spacing:1.3px}.heading h1{font-size:44px}.heading>p{font-size:12px}.game-layout{grid-template-columns:1fr}.stage{min-height:390px}.world-intro{top:24px;left:25px}.world-intro h2{font-size:36px}.world-intro p{font-size:12px}.chapter-tag{font-size:8px}.stage-caption{bottom:22px}.stage-caption .compass{font-size:34px}.stage-caption strong{font-size:11px}.stage-caption div>span{font-size:9px}.campaign{border-left:0;border-top:1px solid #6a70584d;padding:23px 23px 0}.campaign-top{margin-bottom:20px}.map-summary{margin-top:17px}.region-header{font-size:12px}.region-header span{font-size:10px}.region-row{margin-bottom:17px}.region-levels{gap:14px}.level{min-height:43px}.level strong{font-size:14px}.level small{font-size:8px}.region-levels:before{top:21px}.mission{margin:4px -23px 0;padding:22px 23px}.mission h3{font-size:28px}.mission>p{font-size:11px}.mission .save-note{font-size:9px}.primary{font-size:13px;min-height:49px}.difficulty-label{font-size:11px}.difficulty-label select{font-size:12px;padding:6px 11px}.campaign-tabs button{font-size:12px}.below-stage{flex-direction:column;text-align:center;gap:10px;padding:16px 0}.field-notes{display:none}footer{font-size:7px;letter-spacing:0;gap:12px}.footer-dot{margin:0 4px}.game-app[data-view=playing]{height:100dvh;display:flex;flex-direction:column;overflow:hidden}.game-app[data-view=playing] .topbar{height:56px;min-height:56px}.game-app[data-view=playing] main{width:100%;flex:1;min-height:0;display:flex;flex-direction:column}.game-app[data-view=playing] .game-layout{margin:0;border:0;border-radius:0;width:100%;flex:1;min-height:0;display:flex}.game-app[data-view=playing] .stage{height:100%;min-height:0;max-height:none;flex:1}.game-app[data-view=playing] .below-stage{display:none}.hud-top{padding:15px}.mission-hud{padding:9px 12px}.mission-hud strong{font-size:12px}.mission-hud small{font-size:7px}.route{top:88px;left:15px;right:15px;font-size:8px}.enemy-panel{top:130px}.play-controls{padding:19px 14px max(15px,env(safe-area-inset-bottom));}.message{font-size:10px;margin-bottom:9px}.choices{gap:9px}.choices button{padding:10px 12px;gap:10px;min-height:64px}.choice-copy strong{font-size:23px}.choices kbd{display:none}.army-hud{left:15px;bottom:137px;padding:9px 12px;min-width:83px}.army-hud>strong{font-size:31px}.army-hud>span{font-size:7px}.roster{gap:7px;font-size:9px}.combo-hud{bottom:142px;right:17px;font-size:28px}.stage:has(.abilities:not([hidden])) .army-hud,.stage:has(.abilities:not([hidden])) .combo-hud{bottom:190px}.abilities{gap:8px}.abilities button{padding:8px 10px;font-size:10px}.abilities kbd{display:none}.floating-message{font-size:22px;top:45%}}
 @media(max-height:560px) and (orientation:landscape){.game-app[data-view=playing] .topbar{height:46px;min-height:46px}.game-app[data-view=playing] main{width:100%}.game-app[data-view=playing] .game-layout{margin:0;border:0;border-radius:0}.game-app[data-view=playing] .stage{height:calc(100dvh - 46px);min-height:0}.game-app[data-view=playing] .below-stage{display:none}.hud-top{padding:10px 15px}.mission-hud{padding:7px 10px}.route{top:65px}.enemy-panel{top:15px;width:250px;padding:8px}.army-hud{bottom:120px}.play-controls{padding:8px 15px}.message{margin-bottom:6px}.choices button{min-height:51px;padding:5px 12px}.abilities{position:absolute;left:20px;bottom:70px;flex-direction:column}.abilities button{min-height:32px}.stage:has(.abilities:not([hidden])) .army-hud{bottom:160px}.combo-hud{bottom:90px}.floating-message{top:37%}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+
+/* Borgstorm */
+:root{--bg:#060f20;--panel:#102442;--gold:#ffda8b;--green:#fbd177;--muted:#bdd1e8;--line:#455368}
+.game-app[data-view=menu]{min-height:100svh;display:grid;align-items:center;background:linear-gradient(90deg,#020817b5,transparent 65%),url(../assets/borgstorm-3d/banner.webp) 62% center/cover}
+[data-view=menu] main,[data-view=playing] .title-screen,[data-view=playing] .bar{display:none}
+.bar{position:absolute;inset:clamp(16px,4vh,44px) 3vw auto;display:flex;gap:12px;z-index:2}
+.bar>*{display:grid;grid-auto-flow:column;place-content:center;gap:8px;height:42px;padding:0 18px;font:600 14px system-ui;color:#fff4d8;background:#061126d9;border:1px solid #efd39877;border-radius:22px}
+.bar a{margin-right:auto}
+#help{width:42px;font: bold 22px Georgia}
+.title-screen{text-align:center;width:54%;padding:95px 0 55px;color:var(--gold);filter:drop-shadow(0 3px 6px #030816)}
+.title-screen h1{font:bold 7.3vw/.98 Georgia,serif;letter-spacing:-.055em;text-transform:uppercase;margin:8px 0 18px;background:linear-gradient(#fffde2 10%,#ffe8ae 46%,#df9f45 52%,#ffe9a7 85%);background-clip:text;color:transparent;filter:drop-shadow(0 3px #884516) drop-shadow(0 3px #210f0a)}
+.crest,.legend{display:flex;justify-content:center;align-items:center;gap:16px}
+.crest:before,.crest:after,.legend:before,.legend:after{content:'';height:1px;width:9vw;background:linear-gradient(90deg,transparent,#ffdf94)}
+.crest:after,.legend:after{transform:rotate(180deg)}
+.legend{font:600 clamp(12px,1.25vw,23px) Georgia;letter-spacing:.3em;text-transform:uppercase}
+.actions{width:min(380px,78%);margin:clamp(35px,8vh,95px) auto 0}
+.actions button{border-radius:8px;font:bold 17px Georgia;border:1px solid #c6a363;background:linear-gradient(#1a355a,#091931);box-shadow:0 4px #030918,inset 0 0 0 3px #051224;display:flex;justify-content:center;align-items:center;gap:10px;height:56px;transition:.18s}
+#start{width:100%;height:72px;font-size:25px;letter-spacing:.045em;text-transform:uppercase;background:linear-gradient(#ffe69c,#efad40);border:2px solid #fff0b2;box-shadow:0 4px #995016,0 8px 30px #ffae282a,inset 0 0 0 3px #c98128;color:#321b0d}
+#start:before{content:'';border:10px solid transparent;border-left:15px solid;border-right:0}
+.sub{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0 24px}
+.sub svg{width:22px;fill:none;stroke:var(--gold);stroke-width:1.6}
+.sub button{color:#fff4dc}
+.actions button:hover,.bar>*:hover{filter:brightness(1.2);transform:translateY(-2px)}
+.current{font:500 14px system-ui;color:#fff0d6;letter-spacing:.03em}
+#mission-number{color:var(--gold);letter-spacing:.14em;font-size:12px;font-weight:bold}
+dialog,#atlas .campaign{background:linear-gradient(135deg,#162d4d,#071225);border-color:#ad905c}
+#atlas{padding:0;text-align:left;width:min(460px,95vw)}
+#atlas .campaign{padding:24px;display:block}
+#atlas .close{position:absolute;right:13px;top:10px;background:none;border:none;font-size:30px}
+.campaign-top{padding-right:40px}
+#atlas .mission{position:static;background:none;margin:0;padding:12px 0 0}
+#atlas h3{margin:0;font-size:19px}
+#atlas .level,#atlas .upgrade,dialog .secondary,.abilities button,.choices button{background:#12294a;border-color:#7892bc}
+#atlas .level.selected,dialog .primary{background:#ffcf74;color:#162338}
+#atlas .level.selected *{color:#162338}
+.game-app[data-view=playing] :is(main,.game-layout,.stage){margin:0;padding:0;max-width:none;width:100%;height:100dvh;min-height:0;border:0;border-radius:0}
+#battle-canvas{width:100%;height:100%;touch-action:none}
+.play-controls{background:linear-gradient(transparent,#051024e8 27%,#051024)}
+.hud .army-hud{top:15px;bottom:auto;left:50%;transform:translateX(-50%);padding:6px 12px;text-align:center;background:#061833dc}
+.hud .army-hud strong{font-size:25px}
+.hud .route{top:95px}
+.hud .enemy-panel{top:125px}
+#left{background:#103678ef}#right{background:#006452ed}
+.choices button[data-danger=true]{background:#832535!important}
+.choices button:hover{filter:brightness(1.3)}
+@media(max-width:850px) and (orientation:portrait){
+.game-app[data-view=menu]{align-items:end;background:linear-gradient(transparent 27%,#030d2099 48%,#030c1c 86%),url(../assets/borgstorm-3d/banner.webp) 79% top/auto 74svh no-repeat,#030c1c}
+.title-screen{width:100%;padding:33svh 0 6svh}
+.title-screen h1{font-size:13vw}
+.crest svg{width:50px}
+.actions{width:min(390px,90%);margin-top:5svh}
+.sub button{font-size:15px;gap:6px}
+.bar{gap:6px}.bar>*{padding:0 13px}
+}
+@media(max-width:700px),(max-height:620px){
+.hud .army-hud{left:auto;right:62px;transform:none;top:10px;min-width:60px}
+.army-hud .roster,.army-hud>span,.message{display:none}
+.hud .route{top:65px}.hud .enemy-panel{top:91px;padding:5px}
+.play-controls{padding:8px}.choices button{min-height:48px}
+}
+@media(orientation:landscape) and (max-height:600px){
+.title-screen{padding:65px 0 10px}.crest{display:none}.actions{margin-top:16px;width:88%}
+#start{height:48px;font-size:18px}.sub{margin:10px 0}.sub button{height:40px;font-size:13px}
+}
+#hud .army-hud{bottom:auto}
+#floating-message{top:26%;font-size:clamp(17px,2.4vw,27px);text-shadow:0 2px 3px #000,0 0 8px #000}
+#hud .combo-hud{bottom:auto;top:30%}
+#hud .mission-hud,#hud .square{background:#091b36ed}
+@media(orientation:landscape) and (max-height:560px){
+#hud .enemy-panel{top:6px;width:32%}
+#hud .route{top:55px;left:8px;right:auto}
+#hud .route progress,#hud .route span:last-child{display:none}
+#floating-message{top:21%;font-size:15px}
+}

@@ -31,6 +31,16 @@ const assert = require('node:assert/strict');
     }
     return {r,phases};
   }
+  const bonus=new Run(LEVELS[0]);bonus.start();bonus.choose(0);
+  for(let i=0;i<55;i++)bonus.update(1/60);
+  assert.equal(bonus.army,28,'collect four soldiers once');
+  bonus.choose(1);
+  while(bonus.state==='running')bonus.update(1/60);
+  assert.equal(bonus.units.archer,7,'can change lanes after a pickup');
+  bonus.beginSiege();bonus.combat.warning=.01;bonus.combat.lane=-.8;
+  const hp=bonus.combat.health;
+  bonus.update(1/60);
+  assert.ok(bonus.combat.health<hp-14,'archers counterattack after dodging');
   let simulations=0;
   for(const difficulty of Object.keys(DIFFICULTIES))for(const level of LEVELS){
     const {r,phases}=play(level,difficulty);

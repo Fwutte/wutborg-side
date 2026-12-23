@@ -38,6 +38,10 @@ export const LEVELS = Array.from({ length: 20 }, (_, i) => {
   ];
   if (i >= 4) pairs.splice(3, 0, [multiply(1.5), recruit('giant', 12 + region)]);
   if (i >= 12) pairs.splice(5, 0, [add(22), recruit('shield', 16)]);
+  // Change the order of the approach and add an optional fight on boss levels.
+  if (n % 4 === 2) [pairs[1], pairs[2]] = [pairs[2], pairs[1]];
+  if (n % 4 === 3) pairs.unshift(pairs.splice(2, 1)[0]);
+  if (boss) pairs.splice(2, 0, [enemy(22 + i), hazard(18 + i)]);
   const gates = pairs.map((choices, j) => ((n * 7 + j * 3) % 2 ? choices : choices.slice().reverse()));
   return { id: n, name: names[i], region, boss, startingArmy: 24 + region * 3, gates, castleHealth: 160 + i * 21 + (boss ? 80 : 0), damage: 5 + region * 2 + (boss ? 2 : 0) };
 });
@@ -87,6 +91,7 @@ export class Run {
     this.breather = 0; this.time = 0; this.rewarded = false; this.paused = false;
   }
   get army() { return Object.values(this.units).reduce((a, b) => a + b, 0); }
+  get bannerLane() { return (this.level.id + this.gateIndex) % 2 ? -.8 : .8; }
   get gate() { return this.level.gates[this.gateIndex] || null; }
   get active() { return ['running', 'encounter', 'siege', 'breather'].includes(this.state); }
   get stars() { return this.state !== 'won' ? 0 : 1 + Number(this.army >= 35) + Number(this.army >= 65 && this.hits <= 2); }
@@ -174,7 +179,14 @@ export class Run {
     this.shieldTime = Math.max(0, this.shieldTime - dt);
     for (const key of Object.keys(this.cooldowns)) this.cooldowns[key] = Math.max(0, this.cooldowns[key] - dt);
     if (this.state === 'running') {
+      const previous = this.travel;
       this.travel += dt / this.difficulty.speed;
+      if (previous < .73 && this.travel >= .73 && Math.abs(this.x - this.bannerLane) < .36) {
+        const before = this.army;
+        this.addUnits('soldier', 4);
+        this.points += 60;
+        this.emit('banner', { amount: this.army - before });
+      }
       if (this.travel >= 1) this.passGate();
     } else if (this.state === 'breather') {
       this.breather -= dt;
@@ -198,7 +210,9 @@ export class Run {
           const reduction = (1 - this.upgrades.armor * .06) * (1 - Math.min(.3, this.units.shield * .012)) * (this.shieldTime > 0 ? .15 : 1);
           const loss = this.damage(c.damage * this.difficulty.damage * reduction);
           this.hits++; this.combo = 0; this.emit('hit', { amount: loss, lane: c.lane, blocked: this.shieldTime > 0 });
-        } else { this.dodges++; this.points += 80; this.emit('dodge', { lane: c.lane }); }
+        } else { this.dodges++; this.points += 80;
+          if (!c.hazard) c.health = Math.max(0, c.health - 8 - this.units.archer);
+           this.emit('dodge', { lane: c.lane }); }
         c.attacks++; c.clock = c.phase === 2 ? .75 : 1.1;
         if (c.hazard && this.state !== 'lost') this.advance();
       }

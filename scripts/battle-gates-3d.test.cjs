@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root=path.join(__dirname,'..');
 const html=fs.readFileSync(path.join(root,'battle-gates.html'),'utf8');
-const files=['core.mjs','scene.mjs','audio.mjs','game.mjs'];
+const files=['core.mjs','bridge.mjs','audio.mjs','game.mjs'];
 const {spawnSync}=require('node:child_process');
 for(const file of files){const result=spawnSync(process.execPath,['--check',path.join(root,'js/borgstorm',file)],{encoding:'utf8'});assert.equal(result.status,0,result.stderr);}
 assert.match(html,/js\/borgstorm\/game\.mjs\?v=/);
@@ -23,4 +23,4 @@ for(const file of ['Knight.glb','Rogue_Hooded.glb','Barbarian.glb','Rogue.glb'])
   for(const animation of model.animations)for(const sampler of animation.samplers){assert.ok(model.accessors[sampler.input]);assert.ok(model.accessors[sampler.output]);}
   for(const view of model.bufferViews)assert.ok(view.byteOffset+view.byteLength<=model.buffers[0].byteLength,'Buffer view remains within packed binary');
 }
-console.log('Borgstorm v3 graphics: module syntax, page integration, viewport and all four animated character assets passed. Live graphics and UI are covered by borgstorm.browser-test.html.');
+console.log('Borgstorm graphics: module syntax, page integration, viewport and all four animated character assets passed. Live graphics and UI are covered by borgstorm.browser-test.html.');

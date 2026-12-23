@@ -1,6 +1,6 @@
 <!doctype html><html lang="da"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Borgstorm · browserkontrol</title>
 <style>body{margin:0;background:#172922;color:#ece7d5;font:14px system-ui}header{padding:16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}button,select{padding:9px;background:#e5c687;border:0;border-radius:4px;color:#172922}iframe{display:block;width:1100px;max-width:100%;height:780px;border:0;margin:auto}#results{padding:18px;white-space:pre-wrap;font-size:13px}#metrics{font-variant-numeric:tabular-nums}</style>
-<header><b>Borgstorm — lokal kvalitetstest</b><button id="run">Kør kontroller</button><button id="mobile">Mobil 390 px</button><button id="desktop">Computer 1100 px</button><select id="region"><option value="0">Kløvermarken</option><option value="4">Hviskeskoven</option><option value="8">Glødelandet</option><option value="12">Frosttinderne</option><option value="19">Guldborgen</option></select><button id="preview">Vis belejring</button><button id="effect">Vis skjold og pilesalve</button><button id="fallback">Vis 2D-reserve</button><span id="metrics"></span></header>
+<header><b>Borgstorm — lokal kvalitetstest</b><button id="run">Kør kontroller</button><button id="mobile">Mobil 390 px</button><button id="desktop">Computer 1100 px</button><select id="region"><option value="0">Kløvermarken</option><option value="4">Hviskeskoven</option><option value="8">Glødelandet</option><option value="12">Frosttinderne</option><option value="19">Guldborgen</option></select><button id="preview">Vis belejring</button><button id="effect">Vis skjold og pilesalve</button><span id="metrics"></span></header>
 <iframe id="game" title="Borgstorm testspil" src="../battle-gates.html"></iframe><pre id="results" role="status">Indlæser spillet…</pre>
 <script type="module">
 import { Run, LEVELS, normalizeProgress } from '../js/borgstorm/core.mjs';
@@ -54,7 +54,7 @@ async function runTests(){
     check(game.progress.unlockedLevel===2&&game.progress.coins>0,'Sejr åbner næste bane og giver mønter');
     const coins=game.progress.coins;game.finish();check(game.progress.coins===coins,'Resultat kan ikke udbetales to gange');
     d.getElementById('next').click();check(game.run.level.id===2&&game.run.active,'Næste bane starter direkte');
-    game.menu();d.getElementById('upgrades-tab').click();check(!d.getElementById('upgrades-panel').hidden,'Rust hæren-fanen åbner');
+    game.menu();d.getElementById('smith').click();check(!d.getElementById('upgrades-panel').hidden,'Rust hæren-fanen åbner');
     game.progress.coins=500;game.renderMenu();d.querySelector('[data-upgrade="armor"]').click();
     check(game.progress.upgrades.armor===1&&game.progress.coins===420,'Et opgraderingskøb trækker den rigtige pris');
     game.progress.coins=0;game.renderMenu();d.querySelector('[data-upgrade="armor"]').click();check(/mangler/.test(d.getElementById('upgrade-message').textContent),'Manglende mønter forklares');
@@ -70,9 +70,8 @@ async function runTests(){
     check(stage.height>500&&controls.bottom<=frame.clientHeight+2,'Mobilspillet fylder højden og holder knapperne i skærmen');
     check(d.getElementById('left').getBoundingClientRect().height>=44,'Touchknapper er mindst 44 px høje');
     game.menu();frame.style.width='1100px';frame.style.height='780px';await delay(100);
-    for(let i=0;i<160&&game.canvas.dataset.characters==='loading';i++)await delay(50);
-    check(game.canvas.dataset.renderer==='3d','3D-rendereren er aktiv');
-    check(game.canvas.dataset.characters==='ready','Alle fire animerede figurer er indlæst');
+    check(game.scene.c instanceof frame.contentWindow.CanvasRenderingContext2D,'Slagmarken har en aktiv tegneflade');
+    check(game.scene.art.naturalWidth>0,'Broen er indlæst');
     check(errors.length===0,'Ingen JavaScript-fejl: '+errors.join('; '));
     reset();game.selectTab('map');
     output.textContent=results.join('\n')+`\n\n${results.length-failures}/${results.length} bestået · ${failures} fejl`;
@@ -89,10 +88,9 @@ document.getElementById('preview').onclick=()=>{
   game.run.combat.health=game.run.combat.maxHealth*.3;game.run.combat.damage=0;
 };
 document.getElementById('effect').onclick=()=>{frame.contentWindow.focus();game.pause(false);game.run.cooldowns={shield:0,volley:0};game.run.ability('shield');game.run.ability('volley');};
-document.getElementById('fallback').onclick=()=>{frame.contentWindow.focus();game.pause(false);game.fallback();game.bindCanvas();};
 let last=performance.now(),frames=0,start=last;
 function metrics(now){
-  frames++;if(now-start>1500){document.getElementById('metrics').textContent=`${Math.round(frames*1000/(now-start))} fps · ${game?.scene.renderer?.info.render.calls||0} draw calls`;frames=0;start=now;}
+  frames++;if(now-start>1500){document.getElementById('metrics').textContent=`${Math.round(frames*1000/(now-start))} fps`;frames=0;start=now;}
   if(preview&&game?.run.combat){game.run.combat.health=Math.max(game.run.combat.health,game.run.combat.maxHealth*.22);if(game.run.state==='won')preview=false;}
   last=now;requestAnimationFrame(metrics);
 }requestAnimationFrame(metrics);

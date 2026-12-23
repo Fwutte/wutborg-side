@@ -28,26 +28,20 @@ export class Game {
   }
   async initialize() {
     try {
-      const { Scene, FlatScene } = await import('./scene.mjs');
-      this.FlatScene = FlatScene;
-      try { this.scene = new Scene(this.canvas); this.canvas.dataset.renderer = '3d'; }
-      catch (error) { console.warn('Borgstorm bruger 2D-reserven:', error); this.fallback(); }
-      this.bindCanvas(); this.ready = true; $('loading').hidden = true;
+      const { Bridge } = await import('./bridge.mjs');
+      this.scene = new Bridge(this.canvas);
+      this.bindCanvas(); this.ready = true;
       this.renderMenu(); requestAnimationFrame(now => this.loop(now));
     } catch (error) {
       console.error('Borgstorm kunne ikke starte', error);
-      $('loading').querySelector('p').textContent = 'Spillet kunne ikke indlæses. Genindlæs siden for at prøve igen.';
+      $('start').firstElementChild.textContent = 'Spillet kunne ikke indlæses. Genindlæs siden for at prøve igen.';
     }
-  }
-  fallback() {
-    this.scene?.dispose();
-    const replacement = this.canvas.cloneNode(); this.canvas.replaceWith(replacement); this.canvas = replacement;
-    this.scene = new this.FlatScene(this.canvas); this.canvas.dataset.renderer = '2d';
   }
   bindCanvas() {
     const steer = event => {
       const rect = this.canvas.getBoundingClientRect();
-      this.run.steer(((event.clientX - rect.left) / rect.width - .5) * 2.6);
+      const lane = Math.min(rect.width, rect.height * 1.24) * .19;
+      this.run.steer((event.clientX - rect.left - rect.width / 2) / lane);
     };
     this.canvas.addEventListener('pointerdown', event => {
       if (!this.canPlay()) return;
@@ -55,18 +49,19 @@ export class Game {
     });
     this.canvas.addEventListener('pointermove', event => { if (this.dragging && this.canPlay()) steer(event); });
     for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) this.canvas.addEventListener(name, () => { this.dragging = false; });
-    this.canvas.addEventListener('webglcontextlost', event => {
-      event.preventDefault(); this.pause(true); this.fallback(); this.bindCanvas();
-      $('message').textContent = 'Grafikken er skiftet til reservevisning. Du kan fortsætte slaget.';
-    });
   }
   canPlay() { return this.view === 'playing' && this.run.active && !this.run.paused && !$('help-dialog').open; }
   bind() {
+    for (const [id, tab] of [['map-open','map'],['smith','upgrades']]) {
+      $(id).onclick = () => { this.selectTab(tab); $('atlas').showModal(); };
+    }
+    $('atlas').querySelector('.close').onclick = () => $('atlas').close();
+    $('launch').onclick = () => this.start();
     $('start').addEventListener('click', () => this.start());
     $('retry').addEventListener('click', () => this.start());
     $('next').addEventListener('click', () => { if (this.run.state === 'won' && this.selected < 19) { this.selected++; this.start(); } });
-    $('pause-menu').addEventListener('click', () => this.menu());
-    $('result-menu').addEventListener('click', () => this.menu());
+    $('pause-menu').addEventListener('click', () => { this.menu(); $('map-open').click(); });
+    $('result-menu').addEventListener('click', () => { this.menu(); $('map-open').click(); });
     $('pause-button').addEventListener('click', () => this.pause(true));
     $('resume').addEventListener('click', () => this.pause(false));
     $('pause-dialog').addEventListener('cancel', event => { event.preventDefault(); this.pause(false); });
@@ -115,15 +110,14 @@ export class Game {
   }
   renderMenu() {
     const level = LEVELS[this.selected], region = REGIONS[level.region], progress = this.progress;
-    $('world-name').textContent = region.name; $('world-subtitle').textContent = region.subtitle;
-    $('chapter-tag').textContent = `RIGE ${roman[level.region]} AF V`;
+    $('world-name').textContent = region.name + ' · ' + level.name;
+    $('launch').textContent = 'Start bane ' + level.id;
     $('coins').textContent = fmt(progress.coins); $('total-stars').textContent = `${Object.values(progress.stars).reduce((a, b) => a + b, 0)} / 60 ★`;
     $('mission-number').textContent = `${level.boss ? 'BORGHERRE' : 'BANE'} ${String(level.id).padStart(2, '0')}`;
-    $('mission-title').textContent = level.name; $('mission-stars').textContent = stars(progress.stars[level.id]);
+    $('mission-title').textContent = level.name;
     $('mission-description').textContent = `${level.gates.length} porte · ${level.startingArmy + progress.upgrades.reinforcement * 3} soldater · ${level.boss ? 'en borgherre at besejre' : 'én borg at erobre'}`;
     $('difficulty').value = progress.difficulty;
-    $('start').disabled = !this.ready; $('start').firstElementChild.textContent = this.ready ? `Start bane ${level.id}` : 'Gør klar til slaget…';
-    $('record').textContent = progress.best ? `DIN REKORD · ${fmt(progress.best)} POINT` : 'Din første sejr venter.';
+    $('start').disabled = !this.ready; $('start').firstElementChild.textContent = this.ready ? `Start slaget` : 'Gør klar til slaget…';
     const map = $('level-grid'); map.replaceChildren();
     REGIONS.forEach((r, i) => {
       const row = document.createElement('section'); row.className = 'region-row'; row.style.setProperty('--region', r.color);
@@ -162,13 +156,13 @@ export class Game {
   }
   start() {
     if (!this.ready || this.selected >= this.progress.unlockedLevel) return;
-    for (const id of ['pause-dialog', 'result-dialog', 'help-dialog']) $(id).close();
+    for (const id of ['atlas', 'pause-dialog', 'result-dialog', 'help-dialog']) $(id).close();
     this.audio.unlock(); this.keys.clear(); this.dragging = false; this.view = 'playing'; this.app.dataset.view = 'playing';
     this.run = new Run(LEVELS[this.selected], this.progress.upgrades, this.progress.difficulty); this.run.start();
     this.resultShown = false; this.resultTime = 0; this.messageTime = 0;
     $('floating-message').classList.remove('show'); $('hud').hidden = $('play-controls').hidden = false;
     $('hud-region').textContent = REGIONS[this.run.level.region].name.toUpperCase(); $('hud-mission').textContent = this.run.level.name;
-    $('message').textContent = this.selected === 0 ? 'Vælg en port · Brug ← → eller træk hæren' : 'Saml allierede. Vælg din vej.';
+    $('message').textContent = this.selected === 0 ? 'Fang den gyldne bonus, og vælg en port · Brug ← → eller træk hæren' : 'Saml allierede. Vælg din vej.';
     this.last = performance.now(); this.scene.resize(); this.renderHUD(); window.scrollTo({ top: 0, behavior: 'instant' }); $('pause-button').focus({ preventScroll: true });
   }
   menu() {
@@ -203,9 +197,9 @@ export class Game {
     (won && !complete ? $('next') : $('retry')).focus(); this.keys.clear();
   }
   event(e) {
-    this.scene.event(e, this.run); this.audio.play(e.type);
+    this.scene.event(e, this.run); this.audio.play(e.type === 'banner' ? 'gain' : e.type);
     const messages = {
-      gain: `+${e.amount} · ${e.name}`, dodge: 'Flot undveget!', hit: e.blocked ? `Skjoldet holder · −${e.amount}` : `−${e.amount} soldater`,
+      banner: `+${e.amount} i reserve!`, gain: `+${e.amount} · ${e.name}`, dodge: this.run.combat && !this.run.combat.hazard ? 'Modangreb!' : 'Flot undveget!', hit: e.blocked ? `Skjoldet holder · −${e.amount}` : `−${e.amount} soldater`,
       clear: 'Vejen er fri!', siege: 'STORM BORGEN', shield: 'Skjoldmur!', volley: 'Pilesalve!',
     };
     if (messages[e.type]) { $('floating-message').textContent = messages[e.type]; $('floating-message').classList.add('show'); this.messageTime = 1.3; }
@@ -253,7 +247,7 @@ export class Game {
       this.messageTime = Math.max(0, this.messageTime - dt);
       if (!this.messageTime) $('floating-message').classList.remove('show');
       if (this.resultTime > 0) { this.resultTime -= dt; if (this.resultTime <= 0) this.finish(); }
-      this.scene.draw(this.run, dt, this.view === 'menu');
+      if (this.view === 'playing') this.scene.draw(this.run, dt);
       this.uiTime += dt;
       if (this.view === 'playing' && this.uiTime > .06) { this.renderHUD(); this.uiTime = 0; }
     }

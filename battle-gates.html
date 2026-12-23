@@ -4,28 +4,32 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#172922" />
-  <meta name="description" content="En lille hær. Et stort eventyr. Vælg din vej, saml allierede og erobr fem riger i Borgstorm – et gratis 3D-strategispil fra Wutborg." />
+  <meta name="description" content="En lille hær. Et stort eventyr. Vælg din vej, saml allierede og erobr fem riger i Borgstorm – et gratis strategispil fra Wutborg." />
   <title>Borgstorm · Det store felttog</title>
-  <link rel="stylesheet" href="css/battle-gates.css?v=20260917-rebuilt" />
+  <link rel="stylesheet" href="css/battle-gates.css?v=storm4" />
 </head>
 <body>
   <div class="game-app" data-view="menu">
-    <nav class="topbar" aria-label="Spilnavigation">
-      <a href="minispil.html" class="brand"><span class="brand-icon" aria-hidden="true">♜</span><span>WUTBORG <small>SPILLEHJØRNET</small></span></a>
-      <span class="nav-title">BORGSTORM <span>/ DET STORE FELTTOG</span></span>
-      <div class="nav-actions"><button id="sound" class="quiet" type="button" aria-pressed="true" aria-label="Spillyd">♪ <span>Lyd til</span></button><button id="help" class="quiet" type="button">? <span>Sådan spiller du</span></button><a class="back-link" href="minispil.html">← <span>Alle spil</span></a></div>
+    <nav class="bar">
+      <a href="minispil.html">← &nbsp; Alle spil</a>
+      <button id="sound" aria-pressed="true" aria-label="Spillyd">♪ <span>Lyd til</span></button>
+      <button id="help" aria-label="Sådan spiller du">?</button>
     </nav>
-    <main>
-      <div class="heading"><div><p class="eyebrow"><span class="live-dot"></span> ET LILLE STRATEGISK EVENTYR</p><h1>Borgstorm<span>.</span></h1></div><p>En lille hær. Et stort eventyr.<br>Hver beslutning tæller.</p></div>
-      <div class="game-layout">
-        <section class="stage" aria-label="Slagmark">
+    <section class="title-screen">
+      <div class="crest" aria-hidden="true"><svg viewBox="0 0 100 58" width="70" fill="currentColor"><path d="M12 14L34 31 50 6 66 31 88 14 78 44H22ZM23 48H77V53H23Z"/><circle cx="11" cy="12" r="4"/><circle cx="89" cy="12" r="4"/><circle cx="50" cy="5" r="4"/></svg></div>
+      <h1>Borgstorm</h1>
+      <div class="legend">Det store felttog</div>
+      <div class="actions">
+        <button id="start" disabled><span>Gør klar…</span></button>
+        <div class="sub"><button id="map-open"><svg viewBox="0 0 24 24"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></svg>Kampagne</button>
+        <button id="smith"><svg viewBox="0 0 24 24"><path d="M12 2L3 5v6q0 7 9 11 9-4 9-11V5zM12 3v18"/></svg>Rust hæren</button></div>
+        <div class="current"><span id="mission-number"></span> &nbsp;◆&nbsp; <span id="mission-title"></span></div>
+      </div>
+    </section>
+    <main><div class="game-layout"><section class="stage" aria-label="Slagmark">
           <canvas id="battle-canvas" aria-label="Styr hæren med piletasterne eller ved at trække på slagmarken."></canvas>
-          <div class="stage-grain" aria-hidden="true"></div>
-          <div id="loading" class="loading"><span class="loading-mark">♜</span><p>Vi hejser fanerne…</p></div>
-          <div id="world-intro" class="world-intro"><span class="chapter-tag" id="chapter-tag">RIGE I AF V</span><h2 id="world-name">Kløvermarken</h2><p id="world-subtitle">Hvor et lille mod bliver til en stor hær</p></div>
-          <div class="stage-caption" id="stage-caption"><span class="compass" aria-hidden="true">✥</span><div><strong>Dit felttog begynder her.</strong><span>Byg en hær. Vælg din vej. Storm borgen.</span></div><span class="scene-badge">5 RIGER · 20 SLAG</span></div>
           <section id="hud" class="hud" aria-label="Spilstatus" hidden>
-            <div class="hud-top"><div class="mission-hud"><small id="hud-region">KLØVERMARKEN</small><strong id="hud-mission">Den første fane</strong></div><button id="pause-button" class="square" type="button" aria-label="Pause spillet">Ⅱ</button></div>
+            <div class="hud-top"><div class="mission-hud"><small id="hud-region">KLØVERMARKEN</small><strong id="hud-mission">Den første fane</strong></div><button id="pause-button" class="square" type="button" aria-label="Pause spillet">II</button></div>
             <div class="route"><span id="route-label">Vejen til borgen</span><progress id="route-progress" value="0" max="5" aria-label="Fremgang mod borgen"></progress><span aria-hidden="true">♜</span></div>
             <div id="enemy-panel" class="enemy-panel" hidden><span id="enemy-title">Borgens port</span><progress id="enemy-health" max="100" value="100" aria-label="Fjendens liv"></progress><small id="enemy-phase">FASE 1 / 3</small></div>
             <div class="army-hud"><span>DIN HÆR</span><strong id="army">24</strong><div id="roster" class="roster"></div></div>
@@ -38,24 +42,22 @@
             <div class="choices"><button id="left" type="button"><span class="arrow">←</span><span class="choice-copy"><strong>+12</strong><small>Forstærkninger</small></span><kbd>A</kbd></button><button id="right" type="button"><span class="choice-copy"><strong>+7</strong><small>Bueskytter</small></span><kbd>D</kbd><span class="arrow">→</span></button></div>
           </div>
         </section>
+      </div></main>
+      <dialog id="atlas"><button class="close" aria-label="Luk">×</button>
         <aside class="campaign" id="campaign" aria-label="Din kampagne">
           <div class="campaign-top"><span class="eyebrow">DIT FELTTOG</span><span class="wallet" title="Mønter til opgraderinger">◈ <b id="coins">0</b></span></div>
           <div class="campaign-tabs" role="tablist" aria-label="Kampagne"><button id="map-tab" role="tab" aria-selected="true" aria-controls="map-panel" type="button">Kampagnekort</button><button id="upgrades-tab" role="tab" aria-selected="false" aria-controls="upgrades-panel" tabindex="-1" type="button">Rust hæren</button></div>
           <section id="map-panel" role="tabpanel" aria-labelledby="map-tab"><div class="map-summary"><span>Vejen til Guldborgen</span><span id="total-stars">0 / 60 ★</span></div><div id="level-grid" class="level-grid"></div></section>
           <section id="upgrades-panel" class="upgrades-panel" role="tabpanel" aria-labelledby="upgrades-tab" hidden><h3>Gør næste slag til dit.</h3><p>Opgraderinger følger din hær gennem hele felttoget.</p><div id="upgrades"></div><p id="upgrade-message" class="feedback" role="status"></p></section>
-          <section class="mission"><div class="mission-heading"><span class="eyebrow" id="mission-number">BANE 01</span><span id="mission-stars" class="mission-stars">☆ ☆ ☆</span></div><h3 id="mission-title">Den første fane</h3><p id="mission-description">5 porte · 24 soldater · én borg at erobre</p><label class="difficulty-label" for="difficulty">Dit tempo <select id="difficulty"><option value="calm">Rolig</option><option value="normal" selected>Eventyr</option><option value="veteran">Veteran</option></select></label><button id="start" class="primary" type="button" disabled><span>Gør klar til slaget…</span><span>→</span></button><p class="save-note" id="save-note">✓ Dit felttog gemmes automatisk</p></section>
+          <section class="mission"><h3 id="world-name"></h3><p id="mission-description"></p><label class="difficulty-label" for="difficulty">Dit tempo <select id="difficulty"><option value="calm">Rolig</option><option value="normal" selected>Eventyr</option><option value="veteran">Veteran</option></select></label><button id="launch" class="primary">Start slaget</button><p class="save-note" id="save-note">✓ Dit felttog gemmes automatisk</p></section>
         </aside>
-      </div>
-      <section class="below-stage"><span><kbd>←</kbd> <kbd>→</kbd> Flyt hæren <i>·</i> <kbd>Q</kbd> Skjold <i>·</i> <kbd>E</kbd> Pilesalve</span><span>På mobil? Træk hæren eller brug knapperne.</span></section>
-      <section class="field-notes"><article><span>01 / VÆLG DIN VEJ</span><p>Flere soldater eller bedre allierede?<br>Den største hær er ikke altid den stærkeste.</p></article><article><span>02 / HOLD SAMMEN</span><p>Læs fjendens angreb. Flyt hæren.<br>Et skjold på det rette tidspunkt redder liv.</p></article><article><span>03 / TAG KRONEN</span><p>Erobr borge, vind stjerner og rust hæren.<br>Guldborgen venter for enden af vejen.</p></article></section>
-      <footer><span>BORGSTORM <span class="footer-dot">✦</span> ET WUTBORG-EVENTYR</span><span id="record">Din første sejr venter.</span></footer>
-    </main>
+      </dialog>
   </div>
   <dialog id="pause-dialog" aria-labelledby="pause-title"><div class="dialog-symbol">⚑</div><p class="eyebrow">ET PUSTERUM</p><h2 id="pause-title">Hæren venter på dig.</h2><p>Tag dig god tid. Slaget er sat på pause.</p><button id="resume" class="primary" type="button">Fortsæt felttoget →</button><button class="secondary" id="pause-menu" type="button">Til kampagnekortet</button></dialog>
   <dialog id="result-dialog" aria-labelledby="result-title"><div id="result-icon" class="dialog-symbol">♜</div><p class="eyebrow" id="result-kicker">SLAGET ER AFGJORT</p><h2 id="result-title">Borgen er din.</h2><div id="result-stars" class="result-stars"></div><p id="result-copy"></p><div id="result-stats" class="result-stats"></div><p id="reward" class="reward"></p><button id="next" class="primary" type="button">Næste slag →</button><button id="retry" class="secondary" type="button">Spil banen igen</button><button id="result-menu" class="text-button" type="button">Til kampagnekortet</button></dialog>
-  <dialog id="help-dialog" aria-labelledby="help-title"><p class="eyebrow">FELTHÅNDBOGEN</p><h2 id="help-title">Før din hær til sejr.</h2><div class="help-steps"><p><b>1. Vælg en port.</b> Hæren løber selv. Flyt med ← → / A D, træk på slagmarken eller tryk på portknapperne. Knapperne skynder hæren frem.</p><p><b>2. Rekruttér klogt.</b> Sværd giver antal. Bueskytter styrker pilesalven, skjolde beskytter, og kæmper gør stor skade på borgen. Gangeporte forstærker hele hæren.</p><p><b>3. Undvig det røde felt.</b> Flyt dig, før angrebet rammer. Q giver et kort skjold, E affyrer en pilesalve. Begge evner lader op igen.</p><p><b>4. Storm borgen.</b> Alle baner ender med en belejring i tre faser. Få to stjerner med mindst 35 overlevende; få tre med mindst 65 og højst to træffere.</p><p><b>5. Byg videre.</b> Nye stjerner giver 50 mønter hver. Hver sejr giver også 20 mønter. Brug dem under Rust hæren. Rolig giver mere betænkningstid og mildere angreb.</p></div><button id="help-close" class="primary" type="button">Fanerne er klar →</button></dialog>
+  <dialog id="help-dialog" aria-labelledby="help-title"><p class="eyebrow">FELTHÅNDBOGEN</p><h2 id="help-title">Før din hær til sejr.</h2><div class="help-steps"><p><b>1. Vælg en port.</b> Hæren løber selv. Flyt med ← → / A D, træk på slagmarken eller tryk på portknapperne. Knapperne skynder hæren frem. Fang den gyldne +4 på vejen. Du kan stadig skifte port bagefter.</p><p><b>2. Rekruttér klogt.</b> Sværd giver antal. Bueskytter styrker pilesalven, skjolde beskytter, og kæmper gør stor skade på borgen. Gangeporte forstærker hele hæren.</p><p><b>3. Undvig det røde felt.</b> Flyt dig, før angrebet rammer. Undviger du, skyder hæren tilbage. Q giver et kort skjold, E affyrer en pilesalve. Begge evner lader op igen.</p><p><b>4. Storm borgen.</b> Alle baner ender med en belejring i tre faser. Få to stjerner med mindst 35 overlevende; få tre med mindst 65 og højst to træffere.</p><p><b>5. Byg videre.</b> Nye stjerner giver 50 mønter hver. Hver sejr giver også 20 mønter. Brug dem under Rust hæren. Rolig giver mere betænkningstid og mildere angreb.</p></div><button id="help-close" class="primary" type="button">Fanerne er klar →</button></dialog>
   <noscript><p class="noscript">Borgstorm kræver JavaScript. Aktivér JavaScript for at spille.</p></noscript>
   <script src="js/highscores.js"></script>
-  <script type="module" src="js/borgstorm/game.mjs?v=20260917-rebuilt"></script>
+  <script type="module" src="js/borgstorm/game.mjs?v=storm4"></script>
 </body>
 </html>
