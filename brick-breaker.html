@@ -40,6 +40,7 @@
   <main>
     <section class="title-screen" aria-label="Hovedmenu">
       <div class="stars" aria-hidden="true"></div>
+      <canvas class="title-lights" aria-hidden="true"></canvas>
       <h1><img src="assets/breaker/logo.webp" alt="Neon Breaker" width="1200" height="600" fetchpriority="high"></h1>
       <div class="menu-buttons">
         <button class="start-button primary"><svg><use href="#play"/></svg><span>Start spil</span></button>
@@ -55,6 +56,7 @@
       <header>
         <div class="readout"><label>Bane</label><strong class="level">1 / 14</strong></div>
         <div class="readout"><label>Point</label><strong class="score">0</strong></div>
+        <div class="world-name"></div>
         <div class="hearts" aria-label="Liv"><svg><use href="#heart"/></svg><strong class="lives">3</strong></div>
         <button class="pause-button icon" aria-label="Pause" title="Pause (P)"><svg><use href="#pause"/></svg></button>
       </header>
@@ -326,6 +328,7 @@
         this.scoreElement = get(".score");
         this.livesElement = get(".lives");
         this.levelElement = get(".level");
+        this.worldName = get(".world-name");
         this.statusElement = get(".status");
         this.overlay = get(".overlay");
         this.callout = get(".callout");
@@ -486,10 +489,18 @@
         this.record.textContent = this.best.toLocaleString("da-DK");
       }
 
+      world(index) {
+        if (index < 3) return {art:"nova", name:"Neonbyen"};
+        if (index < 7) return {art:"ice", name:"Ismånen"};
+        if (index < 10) return {art:"orbit", name:"Stjernehavet"};
+        return {art:"inferno", name:"Inferno"};
+      }
+
       showLevels() {
         this.row.replaceChildren();
         this.levels.forEach((rows,i) => {
           const button = document.createElement("button");
+          button.dataset.world = this.world(i).art;
           button.disabled = i>0 && !this.progress[i-1];
           if (button.disabled) {
             button.innerHTML = '<svg aria-hidden="true"><use href="#lock"/></svg>';
@@ -606,12 +617,17 @@
         for (const shot of this.bullets) shot.y *= scale;
         this.particles = [];
         this.rays = [];
+        this.view.bursts = [];
         this.popups = [];
         this.view.draw(this);
         this.updateMobilePaddleIndicator();
       }
 
       beginLevel() {
+        const world = this.world(this.levelIndex);
+        document.body.dataset.world = world.art;
+        if (this.worldName) this.worldName.textContent = world.name;
+        this.view.bursts = [];
         this.state = document.body.dataset.state = "serve";
         this.chain = this.maxChain = this.lost = 0;
         this.multiplier = 1;
@@ -640,7 +656,12 @@
         const top = this.tall ? 76 : 43;
         const brickWidth = (this.width - side * 2 - gap * (columns - 1)) / columns;
         const brickHeight = this.tall ? 42 : 27;
-        const palette = ["#ff3680", "#ff7027", "#ffcb28", "#3cef9e", "#12dcff", "#4875ff", "#a358ff", "#ec49ff"];
+        const palette = {
+          nova: ["#ff2680","#ff6819","#ffcf21","#19f495","#00dfff","#336cff","#a658ff","#fa41ff"],
+          ice: ["#55ffdf","#09dfff","#268aff","#583dff","#ba57ff","#ff4eb3","#5ebcff","#1bffbc"],
+          orbit: ["#f142ff","#9d4aff","#5170ff","#11dfff","#28f1aa","#ffeb48","#ff9721","#ff3682"],
+          inferno: ["#ffc123","#ff7612","#ff3248","#ff1381","#d334ff","#6647ff","#ff4468","#ff8828"]
+        }[this.world(this.levelIndex).art];
 
         this.bricks = [];
         pattern.forEach((row, rowIndex) => {
@@ -725,6 +746,7 @@
         else this.music.stop();
         let remaining = this.clamp((time-this.lastTime)/1000,0,.1);
         this.lastTime = time;
+        if (this.state === "menu") this.view.title(time);
         if (this.active() || this.state === "levelComplete") {
           while (remaining>0 && (this.active() || this.state === "levelComplete")) {
             const dt = Math.min(1/180,remaining);
@@ -777,6 +799,8 @@
       }
 
       reward(brick,points) {
+        this.view?.impact?.(brick.x+brick.width/2,brick.y+brick.height/2,brick.color,this.clock,
+          brick.guardian ? (brick.active ? 2 : 4) : brick.explosive ? 1.8 : 1);
         this.chain = (this.chain || 0) + 1;
         this.maxChain = Math.max(this.maxChain || 0,this.chain);
         this.multiplier = Math.min(5,1+Math.floor(this.chain/2));
@@ -871,7 +895,7 @@
           ball.y += ball.vy * delta;
 
           ball.trail.unshift({ x: ball.x, y: ball.y });
-          if (ball.trail.length > 21) ball.trail.pop();
+          if (ball.trail.length > 36) ball.trail.pop();
 
           if (ball.x - ball.radius <= 0) {
             ball.x = ball.radius;
@@ -932,6 +956,7 @@
         // Offer a way out of long rallies against the last few bricks.
         const stragglers = this.bricks.filter(b=>b.active && !b.solid).length <= 4;
         this.energy = Math.min(100, this.energy + (stragglers ? 25 : 6));
+        this.view?.impact?.(ball.x,paddle.y,"#35faff",this.clock,.75);
         this.recoil = 1;
         this.playSound("paddle");
       }
@@ -1137,7 +1162,7 @@
         const hits = this.levelIndex===6 ? 4 : 6;
         this.guardian = {
           x:360,y:this.tall ? 236 : 125,width:240,height:this.tall ? 82 : 58,
-          color:this.levelIndex===6 ? "#62faff" : "#ff5099",
+          color:this.levelIndex===6 ? "#62faff" : "#ff642a",
           active:true,guardian:true,hits,maxHits:hits,phase:0,glow:0
         };
         this.bricks = [this.guardian];
@@ -1426,7 +1451,7 @@
         toggle(this.pauseButton,"disabled",!this.active());
         toggle(this.callout,"hidden",!clear && !(held && this.active() && this.balls.every(b=>b.stuck)));
         if (clear) {
-          write(this.callout,"Bane klaret!  "+[1,2,4].map(bit=>this.stars&bit ? "★" : "☆").join(""));
+          write(this.callout,"Bane klaret!\n"+[1,2,4].map(bit=>this.stars&bit ? "★" : "☆").join(""));
         } else if (held) {
           write(this.callout, matchMedia("(pointer:coarse)").matches ? "Tryk for at skyde" : "Klik eller tryk mellemrum");
         }
@@ -1505,7 +1530,7 @@
     }
 
     window.NeonBreaker = NeonBreaker;
-    window.neonBreakerGame = new NeonBreaker(document.querySelector("canvas"));
+    window.neonBreakerGame = new NeonBreaker(document.querySelector(".frame canvas"));
   </script>
 </body>
 </html>
