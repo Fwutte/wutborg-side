@@ -1,4 +1,5 @@
 import { Run, LEVELS, REGIONS, UNITS, STORAGE_KEY, normalizeProgress, buyUpgrade, upgradeCost, awardVictory, clamp } from './core.mjs';
+import { Bridge } from './bridge.mjs';
 import { Audio } from './audio.mjs';
 
 const $ = id => document.getElementById(id);
@@ -28,8 +29,9 @@ export class Game {
   }
   async initialize() {
     try {
-      const { Bridge } = await import('./bridge.mjs');
       this.scene = new Bridge(this.canvas);
+      await this.scene.ready;
+      this.scene.draw(this.run, 0);
       this.bindCanvas(); this.ready = true;
       this.renderMenu(); requestAnimationFrame(now => this.loop(now));
     } catch (error) {
@@ -40,10 +42,22 @@ export class Game {
   bindCanvas() {
     const steer = event => {
       const rect = this.canvas.getBoundingClientRect();
-      const lane = Math.min(rect.width, rect.height * 1.24) * .19;
-      this.run.steer((event.clientX - rect.left - rect.width / 2) / lane);
+      const lane = this.scene.pointerLane;
+      const x = event.clientX - rect.left;
+      // A tap on a portal chooses its lane. Lower down the player can steer continuously.
+      if (event.clientY - rect.top < rect.height * .63 && this.run.state === 'running') {
+        this.run.choose(x > this.scene.gateCenter ? 1 : 0);
+      } else {
+        this.run.steer((x - rect.width / 2) / lane);
+      }
     };
     this.canvas.addEventListener('pointerdown', event => {
+      if (!event.isPrimary || event.button !== 0) return;
+      if (this.view === 'menu' && this.ready) {
+        const y = event.clientY / this.canvas.clientHeight;
+        if (y < .27 || y > .8) return;
+        this.start();
+      }
       if (!this.canPlay()) return;
       event.preventDefault(); this.dragging = true; this.canvas.setPointerCapture(event.pointerId); steer(event);
     });
@@ -57,6 +71,8 @@ export class Game {
     }
     $('atlas').querySelector('.close').onclick = () => $('atlas').close();
     $('launch').onclick = () => this.start();
+    $('pause-sound').onclick = () => $('sound').click();
+    $('pause-help').onclick = () => $('help').click();
     $('start').addEventListener('click', () => this.start());
     $('retry').addEventListener('click', () => this.start());
     $('next').addEventListener('click', () => { if (this.run.state === 'won' && this.selected < 19) { this.selected++; this.start(); } });
@@ -86,10 +102,15 @@ export class Game {
       });
     }
     window.addEventListener('keydown', event => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
       if (event.code === 'Escape' && !document.querySelector('dialog[open]') && this.canPlay()) { event.preventDefault(); this.pause(true); return; }
-      if (!this.canPlay() || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (this.view === 'menu' && this.ready && !document.querySelector('dialog[open]') &&
+          ['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(event.code)) this.start();
+      if (!this.canPlay()) return;
       if (['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD', 'KeyQ', 'KeyE'].includes(event.code)) {
         event.preventDefault(); this.keys.add(event.code);
+        if (['KeyA','ArrowLeft'].includes(event.code)) this.run.choose(0);
+        if (['KeyD','ArrowRight'].includes(event.code)) this.run.choose(1);
         if (!event.repeat && event.code === 'KeyQ') this.run.ability('shield');
         if (!event.repeat && event.code === 'KeyE') this.run.ability('volley');
       }
@@ -99,7 +120,11 @@ export class Game {
     document.addEventListener('visibilitychange', () => { if (document.hidden) { this.keys.clear(); if (!$('help-dialog').open) this.pause(true); } this.last = performance.now(); });
     window.addEventListener('pagehide', () => this.audio.context?.suspend().catch(() => {}));
   }
-  renderSound() { $('sound').setAttribute('aria-pressed', String(this.progress.sound)); $('sound').querySelector('span').textContent = this.progress.sound ? 'Lyd til' : 'Lyd fra'; }
+  renderSound() {
+    $('sound').setAttribute('aria-pressed', String(this.progress.sound));
+    $('sound').querySelector('span').textContent = this.progress.sound ? 'Lyd til' : 'Lyd fra';
+    $('pause-sound').textContent = this.progress.sound ? 'Slå lyd fra' : 'Slå lyd til';
+  }
   selectTab(tab) {
     this.tab = tab;
     for (const id of ['map', 'upgrades']) { $(id + '-tab').setAttribute('aria-selected', String(tab === id)); $(id + '-tab').tabIndex = tab === id ? 0 : -1; $(id + '-panel').hidden = tab !== id; }
@@ -112,12 +137,12 @@ export class Game {
     const level = LEVELS[this.selected], region = REGIONS[level.region], progress = this.progress;
     $('world-name').textContent = region.name + ' · ' + level.name;
     $('launch').textContent = 'Start bane ' + level.id;
-    $('coins').textContent = fmt(progress.coins); $('total-stars').textContent = `${Object.values(progress.stars).reduce((a, b) => a + b, 0)} / 60 ★`;
+    $('balance').textContent = $('coins').textContent = fmt(progress.coins); $('total-stars').textContent = `${Object.values(progress.stars).reduce((a, b) => a + b, 0)} / 60 ★`;
     $('mission-number').textContent = `${level.boss ? 'BORGHERRE' : 'BANE'} ${String(level.id).padStart(2, '0')}`;
     $('mission-title').textContent = level.name;
     $('mission-description').textContent = `${level.gates.length} porte · ${level.startingArmy + progress.upgrades.reinforcement * 3} soldater · ${level.boss ? 'en borgherre at besejre' : 'én borg at erobre'}`;
     $('difficulty').value = progress.difficulty;
-    $('start').disabled = !this.ready; $('start').firstElementChild.textContent = this.ready ? `Start slaget` : 'Gør klar til slaget…';
+    $('launch').disabled = $('start').disabled = !this.ready; $('start').firstElementChild.textContent = this.ready ? `Start slaget` : 'Henter…';
     const map = $('level-grid'); map.replaceChildren();
     REGIONS.forEach((r, i) => {
       const row = document.createElement('section'); row.className = 'region-row'; row.style.setProperty('--region', r.color);
@@ -162,13 +187,15 @@ export class Game {
     this.resultShown = false; this.resultTime = 0; this.messageTime = 0;
     $('floating-message').classList.remove('show'); $('hud').hidden = $('play-controls').hidden = false;
     $('hud-region').textContent = REGIONS[this.run.level.region].name.toUpperCase(); $('hud-mission').textContent = this.run.level.name;
-    $('message').textContent = this.selected === 0 ? 'Fang den gyldne bonus, og vælg en port · Brug ← → eller træk hæren' : 'Saml allierede. Vælg din vej.';
+    $('message').textContent = this.selected === 0 ? 'Træk hæren eller brug ← →' : 'Saml allierede. Vælg din vej.';
     this.last = performance.now(); this.scene.resize(); this.renderHUD(); window.scrollTo({ top: 0, behavior: 'instant' }); $('pause-button').focus({ preventScroll: true });
   }
   menu() {
     for (const id of ['pause-dialog', 'result-dialog']) $(id).close();
     this.view = 'menu'; this.app.dataset.view = 'menu'; this.keys.clear(); this.dragging = false;
     this.run = new Run(LEVELS[this.selected], this.progress.upgrades, this.progress.difficulty);
+    this.scene.event({type:'start'}, this.run);
+    this.resultTime = this.messageTime = 0;
     $('hud').hidden = $('play-controls').hidden = true; this.renderMenu(); this.scene.resize(); $('start').focus({ preventScroll: true });
   }
   pause(value) {
@@ -202,17 +229,17 @@ export class Game {
       banner: `+${e.amount} i reserve!`, gain: `+${e.amount} · ${e.name}`, dodge: this.run.combat && !this.run.combat.hazard ? 'Modangreb!' : 'Flot undveget!', hit: e.blocked ? `Skjoldet holder · −${e.amount}` : `−${e.amount} soldater`,
       clear: 'Vejen er fri!', siege: 'STORM BORGEN', shield: 'Skjoldmur!', volley: 'Pilesalve!',
     };
-    if (messages[e.type]) { $('floating-message').textContent = messages[e.type]; $('floating-message').classList.add('show'); this.messageTime = 1.3; }
+    if (messages[e.type]) { $('floating-message').textContent = messages[e.type]; $('floating-message').classList.add('show'); this.messageTime = .88; }
     if (e.type === 'encounter') $('message').textContent = e.hazard ? 'Fældefelt! Flyt hæren væk fra det røde område.' : 'Undvig røde felter · Q: skjold · E: pilesalve';
     if (e.type === 'siege') $('message').textContent = 'Tre faser. Hold hæren i live, til borgen falder.';
-    if (e.type === 'gain' || e.type === 'clear') $('message').textContent = e.type === 'gain' ? `${e.name} slutter sig til hæren.` : 'Vælg næste port.';
-    if (e.type === 'won' || e.type === 'lost') this.resultTime = .8;
+    if (e.type === 'gain' || e.type === 'clear') $('message').textContent = this.run.trail.some(d => d.type === 'spikes') ? 'Undgå piggene på broen' : '';
+    if (e.type === 'won' || e.type === 'lost') this.resultTime = 1.18;
   }
   renderHUD() {
     const r = this.run, combat = Boolean(r.combat && ['encounter', 'siege'].includes(r.state));
-    $('army').textContent = r.army;
+    $('army').textContent = r.army; $('loot').textContent = r.loot;
     $('roster').innerHTML = Object.entries(r.units).filter(([, n]) => n > 0).map(([k, n]) => `<span style="color:${UNITS[k].color}" title="${UNITS[k].name}">${UNITS[k].icon} ${n}</span>`).join('');
-    $('route-progress').max = r.level.gates.length; $('route-progress').value = r.gateIndex + (r.state === 'running' ? r.travel : 0);
+    $('route-progress').max = r.level.gates.length; $('route-progress').value = r.distance;
     $('route-label').textContent = r.state === 'siege' ? 'Borgen' : `Port ${Math.min(r.gateIndex + 1, r.level.gates.length)} / ${r.level.gates.length}`;
     $('combo').hidden = r.combo < 2; $('combo').innerHTML = `${r.combo}× <span>FREMDRIFT</span>`;
     $('enemy-panel').hidden = !combat; $('abilities').hidden = !combat;
@@ -240,14 +267,16 @@ export class Game {
     if (!document.hidden && !this.run.paused) {
       if (this.canPlay()) {
         const direction = Number(this.keys.has('ArrowRight') || this.keys.has('KeyD')) - Number(this.keys.has('ArrowLeft') || this.keys.has('KeyA'));
-        if (direction) this.run.steer(this.run.targetX + direction * dt * 2.5);
+        if (direction) this.run.steer(direction * .84);
+        const beat = Math.floor(this.run.elapsed * 3.8);
         this.run.update(dt);
+        if (this.run.state === 'running' && Math.floor(this.run.elapsed * 3.8) !== beat) this.audio.step(beat);
       }
       for (const event of this.run.events.splice(0)) this.event(event);
       this.messageTime = Math.max(0, this.messageTime - dt);
       if (!this.messageTime) $('floating-message').classList.remove('show');
       if (this.resultTime > 0) { this.resultTime -= dt; if (this.resultTime <= 0) this.finish(); }
-      if (this.view === 'playing') this.scene.draw(this.run, dt);
+      if (this.view === 'playing' || (!$('atlas').open && !$('help-dialog').open)) this.scene.draw(this.run, dt);
       this.uiTime += dt;
       if (this.view === 'playing' && this.uiTime > .06) { this.renderHUD(); this.uiTime = 0; }
     }

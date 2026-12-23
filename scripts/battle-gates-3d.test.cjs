@@ -11,6 +11,12 @@ assert.match(html,/viewport-fit=cover/);
 const source=fs.readFileSync(path.join(root,'js/borgstorm/game.mjs'),'utf8');
 const ids=new Set([...html.matchAll(/id="([^"]+)"/g)].map(m=>m[1]));
 for(const [,id] of source.matchAll(/\$\('([^']+)'\)/g))assert.ok(ids.has(id),`controller element #${id} exists`);
+for (const name of ['legion', 'valley', 'portrait', 'realms', 'keep', 'title']) {
+  const img = fs.readFileSync(path.join(root, 'assets/borgstorm-3d', name+'.webp'));
+  assert.equal(img.toString('ascii', 0, 4), 'RIFF');
+  assert.equal(img.toString('ascii', 8, 12), 'WEBP');
+  assert.equal(img.readUInt32LE(4) + 8, img.length, name+' is complete');
+}
 for(const file of ['Knight.glb','Rogue_Hooded.glb','Barbarian.glb','Rogue.glb']){
   const glb=fs.readFileSync(path.join(root,'assets/borgstorm-3d/optimized',file));
   assert.equal(glb.subarray(0,4).toString(),'glTF');
@@ -23,4 +29,4 @@ for(const file of ['Knight.glb','Rogue_Hooded.glb','Barbarian.glb','Rogue.glb'])
   for(const animation of model.animations)for(const sampler of animation.samplers){assert.ok(model.accessors[sampler.input]);assert.ok(model.accessors[sampler.output]);}
   for(const view of model.bufferViews)assert.ok(view.byteOffset+view.byteLength<=model.buffers[0].byteLength,'Buffer view remains within packed binary');
 }
-console.log('Borgstorm graphics: module syntax, page integration, viewport and all four animated character assets passed. Live graphics and UI are covered by borgstorm.browser-test.html.');
+console.log('Borgstorm graphics: module syntax, page integration, viewport, illustrated scenes and character assets passed. Live graphics and UI are covered by borgstorm.browser-test.html.');

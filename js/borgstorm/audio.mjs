@@ -19,7 +19,18 @@ export class Audio {
     o.connect(g); g.connect(c.destination); o.start(time); o.stop(time + duration);
     o.onended = () => { o.disconnect(); g.disconnect(); };
   }
+  step(beat) {
+    // Layer a quiet marching drum and the offbeat rattle of armour.
+    this.tone(beat % 4 ? 93 : 69, .125, 0, 'sine', beat % 4 ? .025 : .049);
+    if (beat % 2) this.tone(1090, .04, .025, 'triangle', .008);
+  }
   play(kind) {
+    if (kind === 'coin') {
+      this.tone(1050, .1, 0, 'sine', .032);
+      this.tone(1575, .15, .043, 'sine', .025);
+    }
+    if (kind === 'clear') [294,440,588].forEach((f,i)=>this.tone(f,.2,i*.07));
+
     if (kind === 'gain') [392, 494, 587].forEach((f, i) => this.tone(f, .2, i * .06));
     if (kind === 'start' || kind === 'siege') [196, 294, 392].forEach((f, i) => this.tone(f, .35, i * .11, 'triangle', .045));
     if (kind === 'won') [262, 330, 392, 523, 659].forEach((f, i) => this.tone(f, .5, i * .12));

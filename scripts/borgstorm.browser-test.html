@@ -39,7 +39,7 @@ async function runTests(){
     check(game.run.active&&game.view==='playing','Start skifter til et aktivt spil');
     check(!d.getElementById('hud').hidden&&!d.getElementById('play-controls').hidden,'HUD og touchknapper vises');
     const canvas=d.getElementById('battle-canvas').getBoundingClientRect();check(canvas.width>200&&canvas.height>200,'Arenaen har en reel størrelse');
-    d.getElementById('left').click();check(game.run.targetX<0&&game.run.travel>=.58,'Portknap flytter hæren og fremskynder marchen');
+    const before=game.run.travel;d.getElementById('left').click();check(game.run.targetX<0&&game.run.travel===before,'Portknap flytter hæren uden at springe forhindringer over');
     d.getElementById('pause-button').click();const elapsed=game.run.elapsed,time=game.scene.time;await delay(130);
     check(game.run.paused&&game.run.elapsed===elapsed&&game.scene.time===time,'Pause stopper både kamp og grafik');
     check(d.getElementById('pause-dialog').open&&d.activeElement.id==='resume','Pausedialog har fokus');
@@ -71,7 +71,9 @@ async function runTests(){
     check(d.getElementById('left').getBoundingClientRect().height>=44,'Touchknapper er mindst 44 px høje');
     game.menu();frame.style.width='1100px';frame.style.height='780px';await delay(100);
     check(game.scene.c instanceof frame.contentWindow.CanvasRenderingContext2D,'Slagmarken har en aktiv tegneflade');
-    check(game.scene.art.naturalWidth>0,'Broen er indlæst');
+    check([game.scene.art,game.scene.portrait,game.scene.realms,game.scene.actors,game.scene.keep].every(img=>img.naturalWidth>0),'Alle landskaber, borgen og ridderne er indlæst');
+    check(game.scene.actors.naturalWidth===2304&&game.scene.actors.naturalHeight===768,'Fire figurer med hver 12 billeder');
+    check(d.querySelector('h1 img').naturalWidth>0,'Spillets logo er indlæst');
     check(errors.length===0,'Ingen JavaScript-fejl: '+errors.join('; '));
     reset();game.selectTab('map');
     output.textContent=results.join('\n')+`\n\n${results.length-failures}/${results.length} bestået · ${failures} fejl`;
