@@ -15,6 +15,7 @@
   const PKCE_KEY = "wutborg.sangquiz.spotify.pkce";
   const SOUND_KEY = "wutborg.sangquiz.sound.v1";
   const WINNING_SCORE = 10;
+  const MAX_SONG_REPLACEMENTS = 2;
   const MIN_CATEGORY_SONGS = 100;
   const TEAM_COLORS = ["#ef5736", "#409c95", "#ebb33c", "#9078bf", "#5092be", "#df7195"];
   const TURN_SPLASH_MS = 1500;
@@ -77,7 +78,6 @@
     connecting: false,
     ready: false,
     status: "Manuel DJ klar",
-    resolvedUris: {},
     validatedUris: {},
     positions: {},
     activeSongId: "",
@@ -580,17 +580,18 @@
     render();
   }
 
-  function drawNextSong() {
-    const unused = getActiveSongPool().filter((song) => !state.usedSongIds.includes(song.id));
+  function drawNextSong({ replace = false } = {}) {
+    const unused = getActiveSongPool().filter(song =>
+      !state.usedSongIds.includes(song.id) && song.id !== state.currentSongId);
     if (!unused.length) {
-      finishGame("deck");
+      if (!replace) finishGame("deck");
       return false;
     }
 
     const song = unused[Math.floor(Math.random() * unused.length)];
     const team = getActiveTeam();
     state.currentSongId = song.id;
-    state.round += 1;
+    if (!replace) state.round += 1;
     state.phase = "guess";
     state.selectedSlot = team?.timeline.length ? -1 : 0;
     state.bonusGuess = false;
@@ -1503,22 +1504,35 @@
       });
   }
 
-  function skipBrokenSong(song, reason) {
-    cancelPendingPlayback();
-    setPlaybackActive(false);
-    markBrokenLink(song, reason);
+  function replaceUnavailableSong(song, attempt, brokenLinkReason = "") {
+    // A replay or a late response after "Vis svar" must never change the answer.
+    if (state.phase !== "guess" || state.currentSongId !== song.id ||
+        attempt >= MAX_SONG_REPLACEMENTS || !drawNextSong({ replace: true })) {
+      spotify.manualFallbackSongId = song.id;
+      setPlaybackActive(false);
+      setSpotifyStatus("Kunne ikke finde en spilbar udgave. Prøv igen, eller åbn sangen i Spotify.");
+      return false;
+    }
+
+    // A search miss or market restriction only excludes the song from this game.
+    if (brokenLinkReason) {
+      markBrokenLink(song, brokenLinkReason);
+      renderBrokenLinks();
+    } else {
+      state.usedSongIds.push(song.id);
+    }
     delete spotify.positions[song.id];
     delete state.playbackPositions[song.id];
-    state.currentSongId = "";
-    state.selectedSlot = -1;
-    state.phase = "guess";
-    state.round = Math.max(0, state.round - 1);
-
-    const hasNextSong = drawNextSong();
-    setSpotifyStatus(`Defekt link: ${song.title} blev sprunget over${hasNextSong ? " · ny sang klar" : ""}`);
+    spotify.activeSongId = "";
+    spotify.manualFallbackSongId = "";
+    spotify.positionMs = 0;
+    spotify.durationMs = 0;
+    spotify.paused = true;
+    setPlaybackActive(false);
+    setSpotifyStatus("Sangen var ikke tilgængelig. Prøver en ny på samme tur…");
     saveGame();
-    render();
-    if (hasNextSong) showTurnSplash();
+    renderRound();
+    return true;
   }
 
   function setPlaybackActive(active) {
@@ -1893,7 +1907,6 @@
     spotify.deviceId = "";
     spotify.connecting = false;
     spotify.ready = false;
-    spotify.resolvedUris = {};
     spotify.validatedUris = {};
     spotify.positions = {};
     spotify.activeSongId = "";
@@ -2061,7 +2074,7 @@
     if (pendingPlayback) return;
     activateSpotifyElement();
 
-    const song = getCurrentSong();
+    let song = getCurrentSong();
     if (!song) return;
     const restart = Boolean(options?.restart);
     // A reply for a previous turn must never open, skip or start another team's song.
@@ -2073,11 +2086,12 @@
     try {
       const savedToken = readToken();
       if (!savedToken?.access_token && !savedToken?.refresh_token) {
-        const linkCheck = await validateManualSongLink(song);
-        if (signal.aborted) return;
-        if (linkCheck.checked && !linkCheck.valid) {
-          skipBrokenSong(song, linkCheck.reason);
-          return;
+        for (let attempt = 0; ; attempt++) {
+          const linkCheck = await validateManualSongLink(song);
+          if (signal.aborted) return;
+          if (!linkCheck.checked || linkCheck.valid) break;
+          if (!replaceUnavailableSong(song, attempt, linkCheck.reason)) return;
+          song = getCurrentSong();
         }
 
         if (restart) {
@@ -2114,18 +2128,28 @@
         }
       }
 
-      const uri = await getPlayableSpotifyUri(token, song);
-      if (signal.aborted) return;
-      if (!uri) {
-        spotify.manualFallbackSongId = song.id;
-        setSpotifyStatus("Intet sikkert match. Find sangen manuelt i Spotify.");
-        return;
+      let positionMs;
+      let playbackResult;
+      let replacements = 0;
+      while (true) {
+        const uri = await getPlayableSpotifyUri(token, song, signal);
+        if (signal.aborted) return;
+        if (uri) {
+          const savedPosition = Number(spotify.positions[song.id] ?? state.playbackPositions[song.id]) || 0;
+          positionMs = restart || replacements ? 0 : clamp(savedPosition, 0, Math.max(0, spotify.durationMs - 1000));
+          playbackResult = await startSpotifyUri(token, uri, positionMs, signal);
+          if (signal.aborted) return;
+          if (playbackResult.ok || playbackResult.status !== 403) break;
+          const body = await playbackResult.json().catch(() => null);
+          if (signal.aborted) return;
+          // A generic 403 may be a Premium or device issue, not a bad song.
+          if (!["TRACK_NOT_PLAYABLE", "NOT_PLAYABLE"].includes(body?.error?.reason)) break;
+          delete spotify.validatedUris[song.id];
+        }
+        if (!replaceUnavailableSong(song, replacements)) return;
+        replacements++;
+        song = getCurrentSong();
       }
-
-      const savedPosition = Number(spotify.positions[song.id] ?? state.playbackPositions[song.id]) || 0;
-      const positionMs = restart ? 0 : clamp(savedPosition, 0, Math.max(0, spotify.durationMs - 1000));
-      const playbackResult = await startSpotifyUri(token, uri, positionMs, signal);
-      if (signal.aborted) return;
       if (!playbackResult.ok) {
         // The player endpoint can return 404 for a missing device, even for a valid track.
         if (playbackResult.status === 404) {
@@ -2148,7 +2172,8 @@
       spotify.positions[song.id] = positionMs;
       state.playbackPositions[song.id] = positionMs;
       setPlaybackActive(true);
-      setSpotifyStatus(positionMs > 0 && !restart ? "Fortsætter fra pausen" : "Afspiller sang");
+      setSpotifyStatus(replacements ? "Afspiller en ny sang på samme tur" :
+        positionMs > 0 ? "Fortsætter fra pausen" : "Afspiller sang");
     } catch (error) {
       if (signal.aborted) return;
       spotify.manualFallbackSongId = song.id;
@@ -2246,50 +2271,58 @@
     return match?.[1] || "";
   }
 
-  async function getPlayableSpotifyUri(token, song) {
-    const cached = spotify.validatedUris[song.id];
-    if (cached) return cached;
+  async function getPlayableSpotifyUri(token, song, signal) {
+    if (spotify.validatedUris[song.id]) return spotify.validatedUris[song.id];
 
-    const candidates = [...new Set([
-      spotify.resolvedUris[song.id],
-      song.spotifyUri,
-      spotifyTrackId(song.spotifyUrl) ? `spotify:track:${spotifyTrackId(song.spotifyUrl)}` : "",
-    ].filter(Boolean))];
+    const checked = new Set();
+    async function tryTrack(uri) {
+      const id = spotifyTrackId(uri);
+      if (!id || checked.has(id)) return "";
+      checked.add(id);
+      const response = await fetch(
+        `https://api.spotify.com/v1/tracks/${encodeURIComponent(id)}?market=from_token`,
+        { headers: { authorization: `Bearer ${token}` }, signal },
+      );
+      if (response.status === 404 || response.status === 410) return "";
+      if (!response.ok) throw new Error(`Spotify-linkkontrol svarede med status ${response.status}`);
+      const track = await response.json();
+      if (signal.aborted || !canPlayTrack(track) || !scoreSpotifyTrack(song, track)) return "";
+      spotify.durationMs = Number(track.duration_ms) || 0;
+      spotify.validatedUris[song.id] = track.uri;
+      return track.uri;
+    }
 
-    for (const candidate of candidates) {
-      const validated = await validateSpotifyTrack(token, candidate, song);
-      if (validated) {
-        spotify.resolvedUris[song.id] = validated;
-        spotify.validatedUris[song.id] = validated;
-        return validated;
+    for (const uri of [song.spotifyUri, song.spotifyUrl]) {
+      const match = await tryTrack(uri);
+      if (match || signal.aborted) return match;
+    }
+
+    // A structured artist filter can miss collaborations split over multiple credits.
+    const artist = song.artist.split(/\s+(?:feat(?:uring)?|ft)\.?\s+/i)[0];
+    const queries = [`track:${song.title} artist:${artist}`, `${song.title} ${artist}`];
+    for (const query of queries) {
+      const response = await fetch(`https://api.spotify.com/v1/search?type=track&limit=10&q=${encodeURIComponent(query)}`, {
+        headers: { authorization: `Bearer ${token}` }, signal,
+      });
+      if (!response.ok) throw new Error(`Spotify-søgning svarede med status ${response.status}`);
+      const data = await response.json();
+      if (signal.aborted) return "";
+      if (!Array.isArray(data.tracks?.items)) throw new Error("Spotify returnerede et uventet svar");
+      const candidates = data.tracks.items
+        .filter(canPlayTrack)
+        .map(track => ({ track, score: scoreSpotifyTrack(song, track) }))
+        .filter(candidate => candidate.score > 0 && !checked.has(spotifyTrackId(candidate.track.uri)))
+        .sort((a, b) => b.score - a.score);
+      for (const { track } of candidates.slice(0, 3)) {
+        const match = await tryTrack(track.uri);
+        if (match || signal.aborted) return match;
       }
     }
-
-    const resolved = await resolveSongUri(token, song);
-    if (!resolved) return "";
-    const validated = await validateSpotifyTrack(token, resolved, song);
-    if (!validated) return "";
-    spotify.resolvedUris[song.id] = validated;
-    spotify.validatedUris[song.id] = validated;
-    return validated;
+    return "";
   }
 
-  async function validateSpotifyTrack(token, uri, song) {
-    const trackId = spotifyTrackId(uri);
-    if (!trackId) return "";
-    const response = await fetch(
-      `https://api.spotify.com/v1/tracks/${encodeURIComponent(trackId)}?market=from_token`,
-      { headers: { authorization: `Bearer ${token}` } },
-    );
-    if (!response.ok) {
-      if (response.status === 404) return "";
-      throw new Error(`Spotify-linkkontrol svarede med status ${response.status}`);
-    }
-    const track = await response.json();
-    if (!track?.uri || track.is_playable === false || track.restrictions?.reason) return "";
-    if (scoreSpotifyTrack(song, track) < 55) return "";
-    spotify.durationMs = Number(track.duration_ms) || spotify.durationMs;
-    return track.uri;
+  function canPlayTrack(track) {
+    return track?.uri && track.is_playable !== false && !track.restrictions?.reason;
   }
 
   function normalizeTrackText(value) {
@@ -2297,21 +2330,35 @@
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
       .toLocaleLowerCase("da-DK")
-      .replace(/\s+\b(feat|featuring|remaster(?:ed)?)\b.*$/u, "")
+      .replace(/\s+[\[(]?(?:feat(?:uring)?|ft)\b.*$/u, "")
+      .replace(/['’]/gu, "")
       .replace(/[^\p{L}\p{N}]+/gu, " ")
       .trim();
   }
 
+  function artistKey(name) {
+    return normalizeTrackText(name).replace(/\s+(and|og)\s+/g, " ").replaceAll(" ", "");
+  }
+
   function scoreSpotifyTrack(song, track) {
     const title = normalizeTrackText(song.title);
-    const artist = normalizeTrackText(song.artist);
+    const artist = artistKey(song.artist);
     if (!title || !artist) return 0;
 
-    // A title alone is ambiguous. Spotify may list a collaboration as separate artists.
-    const credits = (track.artists || []).map(item => normalizeTrackText(item.name));
-    if (!credits.includes(artist) && credits.join(" ") !== artist) return 0;
+    // Require complete credits, allowing e.g. "Nik & Jay", "Nik og Jay" and two artists.
+    const credits = (track.artists || []).map(item => artistKey(item.name)).filter(Boolean);
+    if (!credits.includes(artist) && credits.join("") !== artist) {
+      const collaborators = song.artist.split(/\s+&\s+|,\s+/).map(artistKey);
+      if (collaborators.length < 2 || !collaborators.every(name => credits.includes(name))) return 0;
+    }
     if (normalizeTrackText(track.name) === title) return 100;
-    const baseTitle = String(track.name || "").split(/\s+(?:[-–—]\s|\(|\[)/u)[0];
+    // Some releases add a subtitle, e.g. "Single Ladies (Put a Ring on It)".
+    if (/\b(?:karaoke|tribute|cover|live|remix|instrumental)\b/i.test(track.name)) return 0;
+    const shortTitle = String(track.name || "").split(/\s+[\[(]/u)[0];
+    if (normalizeTrackText(shortTitle) === title) return 65;
+    const baseTitle = String(track.name || "").replace(
+      /\s+(?:[-–—]\s*|[\[(])(?:\d{4}\s+)?(?:remaster(?:ed)?|radio (?:edit|version)|single (?:edit|version)|album version|original mix|from ["“])\b.*$/iu, "",
+    );
     return normalizeTrackText(baseTitle) === title ? 70 : 0;
   }
 
@@ -2330,28 +2377,11 @@
     );
   }
 
-  async function resolveSongUri(token, song) {
-    const query = encodeURIComponent(`track:${song.title} artist:${song.artist.split(" feat. ")[0]}`);
-    const response = await fetch(`https://api.spotify.com/v1/search?type=track&limit=5&q=${query}`, {
-      headers: { authorization: `Bearer ${token}` },
-    });
-
-    if (!response.ok) {
-      if (response.status === 400 || response.status === 404) return "";
-      throw new Error(`Spotify-søgning svarede med status ${response.status}`);
-    }
-    const data = await response.json();
-    const candidates = (data.tracks?.items || [])
-      .map((track) => ({ track, score: scoreSpotifyTrack(song, track) }))
-      .sort((first, second) => second.score - first.score);
-    return candidates[0]?.score >= 55 ? candidates[0].track.uri : "";
-  }
-
   function syncSpotifyPlaybackState(playbackState, fallbackSongId = "") {
     const uri = playbackState.track_window?.current_track?.uri || "";
     const song = getCurrentSong();
     if (!song) return;
-    if (uri && ![song.spotifyUri, spotify.resolvedUris[song.id], spotify.validatedUris[song.id]].includes(uri)) return;
+    if (uri && ![song.spotifyUri, spotify.validatedUris[song.id]].includes(uri)) return;
     const songId = song.id;
     if (!uri && (fallbackSongId || spotify.activeSongId) !== songId) return;
     const position = Math.max(0, Number(playbackState.position) || 0);

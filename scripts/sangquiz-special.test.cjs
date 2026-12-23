@@ -48,7 +48,7 @@ assert(
   "Nye kategorisange skal ligge i kategorien for deres første udgivelsesår",
 );
 assert(html.includes("sangquiz-data.js?v=20260922-origin100"), "Siden skal cache-bryde det udvidede sangkatalog");
-assert(html.includes("sangquiz.js?v=spil-2"), "Siden skal cache-bryde sangquiz-scriptet");
+assert(html.includes("sangquiz.js?v=spil-3"), "Siden skal cache-bryde sangquiz-scriptet");
 assert(!gameSource.includes('count.className = "category-count"'), "Kategorikort må ikke vise sangantal");
 
 const carpark32 = songs.find((song) => song.title === "32" && song.artist.startsWith("Carpark North"));
@@ -98,7 +98,7 @@ vm.runInContext(gameSource.replace('document.addEventListener("DOMContentLoaded"
     getSongPool, getArtistLetter, normalizeFilters, normalizeState, createGameState,
     getActiveSongPool, updateCategoryUi, validateManualSongLink, adjustTeamScore, els,
     slotLabel, isSelectableSlot, evaluatePlacement, remainingSongCount, drawNextSong,
-    scoreSpotifyTrack, saveGameResult, playCurrentSong, cancelPendingPlayback,
+    scoreSpotifyTrack, saveGameResult, playCurrentSong, cancelPendingPlayback, spotify,
     select(category, filters) { selectedCategory = category; selectedFilters = normalizeFilters(filters); },
     setState(value) { state = value; },
   };
@@ -205,6 +205,12 @@ const track = (name, ...artists) => ({ name, artists: artists.map(name => ({ nam
 assert.equal(filters.scoreSpotifyTrack(yellow, track("Yellow", "Kashmir")), 0);
 assert.equal(filters.scoreSpotifyTrack(yellow, track("Yellow Submarine", "Coldplay")), 0);
 assert(filters.scoreSpotifyTrack(yellow, track("Yellow - Remastered", "Coldplay")) >= 55);
+const duet = { title: "Shallow", artist: "Lady Gaga & Bradley Cooper" };
+assert(filters.scoreSpotifyTrack(duet, track("Shallow", "Bradley Cooper", "Lady Gaga")) >= 55);
+assert.equal(filters.scoreSpotifyTrack(duet, track("Shallow", "Lady Gaga")), 0);
+assert(filters.scoreSpotifyTrack({ title: "Boing!", artist: "Nik & Jay" }, track("Boing (Radio Edit)", "Nik og Jay")) >= 55);
+assert(filters.scoreSpotifyTrack({ title: "D-Law", artist: "D-A-D" }, track("D-Law - 2011 Remaster", "D.A.D.")) >= 55);
+assert.equal(filters.scoreSpotifyTrack(yellow, track("Yellow (Karaoke)", "Coldplay")), 0);
 const audit = JSON.parse(fs.readFileSync(path.join(root, "data/sangquiz-link-audit.json"), "utf8"));
 for (const record of audit.results.filter(item => item.status === "verified")) {
   const song = songs.find(candidate => candidate.id === record.id);
@@ -255,5 +261,120 @@ console.log(`Sangquiz new categories: ${newCategories.map((category) => `${categ
   await pending;
   assert.equal(round.currentSongId, nextId);
   assert.equal(round.usedSongIds.length, 0);
+  // Exercise an entire Spotify request with a two-song deck and a saved timeline.
+  context.document = { body: { dataset: {} } };
+  storage.set("wutborg.sangquiz.spotify.token", JSON.stringify({ access_token: "mock", expires_at: Date.now() + 60000 }));
+  const first = standard.find(song => !song.spotifyUri);
+  const second = standard.find(song => song.id === "abba-dancing-queen");
+  const recording = (song, id) => ({ ...track(song.title, song.artist), uri: "spotify:track:" + id, duration_ms: 200000 });
+  const replyWith = (data, status = 200) => ({ status, ok: status < 300, json: async () => data });
+  const noMatch = () => replyWith({ tracks: { items: [] } });
+  function startRound() {
+    Object.assign(filters.spotify, { ready: true, deviceId: "test", validatedUris: {}, manualFallbackSongId: "" });
+    const turn = filters.createGameState(["Lotte", "Frederik"]);
+    Object.assign(turn, {
+      songCategory: "mixed", songFilters: {}, currentSongId: first.id, round: 5, activeTeamIndex: 1,
+      usedSongIds: standard.filter(song => song !== first && song !== second).map(song => song.id),
+      selectedSlot: 1, playbackPositions: { [first.id]: 12000 },
+    });
+    turn.teams[1].timeline.push({ title: "Eye of the Tiger", artist: "Survivor", year: 1982 });
+    turn.teams[1].score = 3;
+    filters.setState(turn);
+    return turn;
+  }
+
+  const original = startRound();
+  const best = recording(first, "best");
+  const calls = [];
+  context.fetch = async (url, options) => {
+    calls.push(url);
+    if (url.includes("/search?")) return replyWith({ tracks: { items: [
+      { ...recording(first, "restricted"), is_playable: false },
+      recording(first, "removed"), best,
+    ] } });
+    if (url.includes("/tracks/removed")) return replyWith({}, 404);
+    if (url.includes("/tracks/best")) return replyWith(best);
+    return replyWith({}, 204);
+  };
+  await filters.playCurrentSong();
+  assert.equal(original.currentSongId, first.id);
+  assert.equal(filters.spotify.validatedUris[first.id], best.uri);
+  assert(!calls.some(url => url.includes("/tracks/restricted")));
+  assert(calls.at(-1).includes("/player/play"));
+
+  const swapped = startRound();
+  const beforeTeams = JSON.stringify(swapped.teams);
+  let playBody;
+  context.fetch = async (url, options) => {
+    if (url.includes("/search?")) return noMatch();
+    if (url.includes("/tracks/")) return replyWith(recording(second, second.spotifyUri.split(":").pop()));
+    playBody = JSON.parse(options.body);
+    return replyWith({}, 204);
+  };
+  await filters.playCurrentSong();
+  assert.equal(swapped.currentSongId, second.id);
+  assert.equal(swapped.round, 5);
+  assert.equal(swapped.activeTeamIndex, 1);
+  assert.equal(swapped.selectedSlot, -1);
+  assert.equal(JSON.stringify(swapped.teams), beforeTeams);
+  assert(swapped.usedSongIds.includes(first.id));
+  assert.equal(storage.has("wutborg.sangquiz.brokenLinks.v1"), false);
+  assert.equal(JSON.parse(storage.get("wutborg.sangquiz.game.v1")).currentSongId, second.id);
+  assert.deepEqual(playBody, { uris: [second.spotifyUri], position_ms: 0 });
+
+  for (const status of [401, 403, 429, 503]) {
+    const turn = startRound();
+    context.fetch = async () => replyWith({}, status);
+    await filters.playCurrentSong();
+    assert.equal(turn.currentSongId, first.id, "HTTP " + status + " må ikke koste en sang");
+    assert.equal(turn.selectedSlot, 1);
+  }
+  for (const status of [403, 404, 429, 503]) {
+    const turn = startRound();
+    filters.spotify.validatedUris[first.id] = best.uri;
+    context.fetch = async () => replyWith({}, status);
+    await filters.playCurrentSong();
+    assert.equal(turn.currentSongId, first.id, "Afspillerfejl må ikke skifte sang");
+  }
+  const unavailable = startRound();
+  filters.spotify.validatedUris[first.id] = best.uri;
+  let attempts = 0;
+  context.fetch = async url => {
+    if (url.includes("/tracks/")) return replyWith(recording(second, second.spotifyUri.split(":").pop()));
+    attempts++;
+    return attempts === 1 ? replyWith({ error: { reason: "TRACK_NOT_PLAYABLE" } }, 403) : replyWith({}, 204);
+  };
+  await filters.playCurrentSong();
+  assert.equal(attempts, 2);
+  assert.equal(unavailable.currentSongId, second.id);
+  assert.equal(unavailable.round, 5);
+
+  const offline = startRound();
+  context.fetch = async () => { throw new Error("offline"); };
+  await filters.playCurrentSong();
+  assert.equal(offline.currentSongId, first.id);
+
+  const revealed = startRound();
+  context.fetch = async () => { revealed.phase = "reveal"; return noMatch(); };
+  await filters.playCurrentSong();
+  assert.equal(revealed.currentSongId, first.id);
+  assert.equal(revealed.phase, "reveal");
+
+  const last = startRound();
+  last.usedSongIds.push(second.id);
+  context.fetch = async () => noMatch();
+  await filters.playCurrentSong();
+  assert.equal(last.currentSongId, first.id);
+  assert(!last.finished);
+  assert.equal(filters.spotify.manualFallbackSongId, first.id);
+
+  const limited = startRound();
+  limited.usedSongIds = [];
+  context.fetch = async url => url.includes("/tracks/") ? replyWith({}, 404) : noMatch();
+  await filters.playCurrentSong();
+  assert.equal(limited.usedSongIds.length, 2);
+  assert.equal(filters.spotify.manualFallbackSongId, limited.currentSongId);
+  assert.equal(filters.els.playHiddenButton.disabled, false);
+  console.log("Sangquiz Spotify: alternative versions, automatic replacement, turn preservation and retry limits passed");
   console.log("Sangquiz links: missing tracks are excluded; temporary Spotify errors and network failures are not");
 })().catch((error) => { console.error(error); process.exitCode = 1; });
