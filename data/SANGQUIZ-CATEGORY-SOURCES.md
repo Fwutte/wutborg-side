@@ -1,5 +1,28 @@
 # Sangquiz: kategorier og årstal
 
+## Standard og årtier
+
+Standard bruger et fast udvalg af 50 danske og 50 internationale sange fra
+hvert af de seks årtier fra 70’erne til 20’erne. Det giver 600 sange før filtre.
+Spillet gemmer fortsat kategorien som `mixed`, så tidligere valg bevares.
+Ved valg af et enkelt årti bruges alle 220 sange fra årtiet eller alle 100
+for 20’erne. I 20’erne kan man vælge enten de 50 danske eller de 50 internationale sange.
+De øvrige kategorier kræver fortsat mindst 100 sange før bogstavfilteret.
+
+I `js/sangquiz-data.js` indeholder `standardPicks` sang-id'er for 1970–2019.
+Udvalget prioriterer kendte singler, radiohits, festmusik og fællessange
+i det eksisterende katalog. Udvalget er redaktionelt. Rækkefølgen i filen
+har ingen betydning. Alle 100 sange i 20’erne får også mærket `standard-pick`.
+Særudgaver og Rock beholder deres egne udvælgelsesregler.
+
+20’erne bygger på 15 eksisterende internationale numre og 85 tilføjelser.
+Til udvælgelsen er danske og globale top 50-placeringer i
+[WorldWrappeds Spotify-datasæt](https://github.com/tuliobaars/WorldWrapped/blob/61dbed29ad17fe1894e9e2075ecc810fff37a6af/data-raw/spotify_dataset.parquet)
+fra 18. oktober 2023 til 11. juni 2025 gennemgået med vægt på høje placeringer
+over mange dage. Perioden dækker kun en del af årtiet. Udgivelsesåret følger
+første udgivelse, også når hitlisten bruger en senere albumdato som for
+Tobias Rahim og Andreas Odbjergs `Stor Mand` fra 2021.
+
 ## Udvidelse september 2026
 
 Hvert årti fra 1970 til 2019 har 110 danske og 110 internationale sange.

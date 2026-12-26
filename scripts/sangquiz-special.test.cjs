@@ -31,7 +31,8 @@ assert(standard.every((song) => !editions.includes(song.edition)), "Specialsange
 assert(standard.every((song) => Number.isInteger(song.year)), "Alle standardsange skal have hele årstal");
 assert(songs.every((song) => song.year >= 1930 && song.year <= 2026), "Alle årstal skal ligge i et realistisk interval");
 
-const newCategories = ["70s", "80s", "90s", "00s", "10s", "rock"];
+const decades = ["70s", "80s", "90s", "00s", "10s", "20s"];
+const newCategories = [...decades, "rock"];
 for (const category of newCategories) {
   const pool = standard.filter((song) => song.tags.includes(category));
   assert(pool.length >= 100, `${category} skal have mindst 100 standardsange`);
@@ -47,8 +48,8 @@ assert(
   categoryExpansion.every((song) => song.tags.includes(`${String(song.year).slice(2, 3)}0s`)),
   "Nye kategorisange skal ligge i kategorien for deres første udgivelsesår",
 );
-assert(html.includes("sangquiz-data.js?v=20260922-origin100"), "Siden skal cache-bryde det udvidede sangkatalog");
-assert(html.includes("sangquiz.js?v=spil-3"), "Siden skal cache-bryde sangquiz-scriptet");
+assert(html.includes("sangquiz-data.js?v=standard-1"), "Siden skal cache-bryde det udvidede sangkatalog");
+assert(html.includes("sangquiz.js?v=standard-1"), "Siden skal cache-bryde sangquiz-scriptet");
 assert(!gameSource.includes('count.className = "category-count"'), "Kategorikort må ikke vise sangantal");
 
 const carpark32 = songs.find((song) => song.title === "32" && song.artist.startsWith("Carpark North"));
@@ -114,14 +115,39 @@ for (const index of [1, 3]) {
   assert(filters.evaluatePlacement(timeline, { year: 1973 }, index).correct, "Begge sider af samme årstal skal give point");
 }
 
-for (const decade of ["70s", "80s", "90s", "00s", "10s"]) {
+assert.match(html, /data-song-category="mixed"[^]*?Standard\s*<\/button>/);
+assert(html.includes('data-song-category="20s"'));
+assert.equal(html.split('<details class="filters">')[0].match(/data-song-origin=/g)?.length, 3,
+  "Alle kunstnervalg skal være synlige med lukket bogstavfilter");
+const picks = filters.getSongPool("mixed");
+assert.equal(picks.length, 600);
+assert(picks.every(song => song.edition === "standard"));
+assert(picks.some(song => song.title === "Dancing Queen"));
+assert(picks.some(song => song.title === "7 Years"));
+assert(picks.some(song => song.title === "Stor Mand"));
+assert(!picks.some(song => song.title === "Great King Rat"));
+for (const decade of decades) {
   for (const origin of ["danish", "international"]) {
     const pool = filters.getSongPool(decade, { origin });
-    assert(pool.length >= 100, `${decade} skal have mindst 100 sange med ${origin}`);
+    assert.equal(pool.length, decade === "20s" ? 50 : 110, `${decade} skal bruge hele puljen med ${origin}`);
+    const selected = picks.filter(song => song.category === origin && song.tags.includes(decade));
+    assert.equal(selected.length, 50, `Standard skal have 50 sange med ${origin} fra ${decade}`);
+    assert(selected.every(song => pool.includes(song) && `${String(song.year)[2]}0s` === decade));
+    if (decade === "20s") {
+      assert(pool.every(song => song.year >= 2020 && song.year < 2030));
+      for (const song of pool.filter(song => !song.spotifyUri)) {
+        assert.equal(song.spotifyUrl, "https://open.spotify.com/search/" + encodeURIComponent(`${song.title} ${song.artist}`));
+      }
+    }
     assert(pool.every((song) => song.category === origin && song.tags.includes(decade)));
     const letterPool = filters.getSongPool(decade, { origin, letters: ["A", "B", "C"] });
     assert.deepEqual(Array.from(letterPool, (song) => song.id), Array.from(pool.filter((song) => /^[ABC]/i.test(song.artist)), (song) => song.id));
   }
+}
+for (const origin of ["danish", "international"]) {
+  assert.equal(filters.getSongPool("mixed", { origin }).length, 300);
+  assert.deepEqual(filters.getSongPool("mixed", { origin, letters: ["K"] }),
+    picks.filter(song => song.category === origin && filters.getArtistLetter(song.artist) === "K"));
 }
 for (const edition of editions) {
   const pool = filters.getSongPool(edition, { origin: "danish", letters: ["B", "S"] });
@@ -190,6 +216,13 @@ filters.updateCategoryUi();
 assert.equal(filters.els.startGameButton.disabled, false);
 const originButtons = ["mixed", "danish", "international"].map((origin) => ({ dataset: { songOrigin: origin }, setAttribute() {} }));
 filters.els.originButtons = originButtons;
+for (const origin of ["mixed", "danish", "international"]) {
+  filters.select("20s", { origin });
+  filters.updateCategoryUi();
+  assert(originButtons.every(button => !button.disabled));
+  assert.equal(filters.els.startGameButton.disabled, false);
+  assert.equal(filters.els.categoryStatus.textContent, origin === "mixed" ? "100 sange" : "50 sange");
+}
 filters.select("christmas", { origin: "mixed" });
 filters.updateCategoryUi();
 assert.equal(originButtons[0].disabled, false, "Julepuljen med 100 sange skal kunne vælges");
@@ -205,6 +238,8 @@ const track = (name, ...artists) => ({ name, artists: artists.map(name => ({ nam
 assert.equal(filters.scoreSpotifyTrack(yellow, track("Yellow", "Kashmir")), 0);
 assert.equal(filters.scoreSpotifyTrack(yellow, track("Yellow Submarine", "Coldplay")), 0);
 assert(filters.scoreSpotifyTrack(yellow, track("Yellow - Remastered", "Coldplay")) >= 55);
+const barbie = picks.find(song => song.title === "Dance The Night");
+assert(filters.scoreSpotifyTrack(barbie, track("Dance The Night - From Barbie The Album", "Dua Lipa")) >= 55);
 const duet = { title: "Shallow", artist: "Lady Gaga & Bradley Cooper" };
 assert(filters.scoreSpotifyTrack(duet, track("Shallow", "Bradley Cooper", "Lady Gaga")) >= 55);
 assert.equal(filters.scoreSpotifyTrack(duet, track("Shallow", "Lady Gaga")), 0);

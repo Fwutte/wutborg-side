@@ -181,7 +181,10 @@ details[open] > summary .icon:last-child { transform: rotate(180deg); }
 .playback:hover, summary:hover { color: var(--red); }
 .playback:enabled:hover { background: none; }
 #spotify-mode-status { display: block; font-size: 13px; color: var(--muted); font-weight: 500; }
-.categories { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 18px 12px; margin-bottom: 22px; }
+.categories { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 18px 12px; margin-bottom: 12px; }
+.decades { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: inherit; }
+.origins { margin-bottom: 16px; }
+.origins button { flex: 1; padding-inline: 5px; }
 .categories button:has(.cover) {
   flex-direction: column;
   gap: 9px;
@@ -671,7 +674,7 @@ dialog input { margin-top: 6px; }
   .playback > .icon:first-child { width: 20px; }
   .playback > span { flex: 1; display: flex; justify-content: space-between; gap: 6px; align-items: center; }
   #spotify-mode-status { text-align: right; }
-  .categories { gap: 13px 7px; margin-bottom: 13px; }
+  .categories { gap: 13px 7px; margin-bottom: 8px; }
   .categories button:has(.cover) { font-size: clamp(11px, 2.8vw, 14px); gap: 7px; justify-content: start; }
   .categories button { font-size: clamp(11px, 3.2vw, 14px); min-height: 40px; }
   .cover img { border-radius: 6px; }
@@ -679,8 +682,8 @@ dialog input { margin-top: 6px; }
   [aria-pressed=true] .cover img { outline-width: 2px; }
   .filters summary { font-size: 14px; gap: 6px; }
   #filter-summary { font-size: 13px; }
-  .origins { gap: 6px; }
-  .origins button { padding: 5px; font-size: 13px; flex: 1 0 auto; }
+  .origins { gap: 6px; margin-bottom: 10px; }
+  .origins button { padding: 5px; min-height: 40px; font-size: 13px; flex: 1 0 auto; }
   .start-actions { flex-direction: column; padding: 14px; gap: 12px; }
   #start-game-button { width: 100%; padding: 9px; }
   .recap { font-size: 13px; gap: 5px; flex-wrap: wrap; justify-content: center; }
@@ -704,6 +707,9 @@ dialog input { margin-top: 6px; }
   .score-row { padding-block: 13px; gap: 9px; }
   .score-value { font-size: 33px; }
 }
+@media (max-width: 515px) {
+  .decades { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 7px; }
+}
 @media (max-width: 380px) {
   .score-controls strong::before { display: none; }
   .score-controls strong { font-size: 15px; }
@@ -714,7 +720,7 @@ dialog input { margin-top: 6px; }
   .recap { font-size: 12px; }
   .recap .icon { display: none; }
   .recap span::after { content: " ·"; }
-  .categories button:has(.cover) { font-size: 11px; }
+  .categories button:has(.cover) { font-size: clamp(10px, 3.1vw, 11px); letter-spacing: -.025em; }
 }
 @media (min-width: 871px) and (max-height: 820px) {
   :root { --pad: 22px; --gap: 16px; }

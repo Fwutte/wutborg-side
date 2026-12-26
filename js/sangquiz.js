@@ -16,7 +16,7 @@
   const SOUND_KEY = "wutborg.sangquiz.sound.v1";
   const WINNING_SCORE = 10;
   const MAX_SONG_REPLACEMENTS = 2;
-  const MIN_CATEGORY_SONGS = 100;
+  const minimumSongs = (category) => category === "20s" ? 50 : 100;
   const TEAM_COLORS = ["#ef5736", "#409c95", "#ebb33c", "#9078bf", "#5092be", "#df7195"];
   const TURN_SPLASH_MS = 1500;
   const SPOTIFY_SCOPES = [
@@ -31,22 +31,23 @@
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
   const byYear = (a, b) => a.year - b.year || a.title.localeCompare(b.title, "da");
   const CATEGORY_LABELS = {
-    mixed: "Blandet",
+    mixed: "Standard",
     danish: "Dansk",
     international: "Internationalt",
     christmas: "Julesange",
     eurovision: "Grand Prix",
     screen: "Film og tv-serier",
-    "70s": "70'erne",
-    "80s": "80'erne",
-    "90s": "90'erne",
-    "00s": "00'erne",
-    "10s": "10'erne",
+    "70s": "70’erne",
+    "80s": "80’erne",
+    "90s": "90’erne",
+    "00s": "00’erne",
+    "10s": "10’erne",
+    "20s": "20’erne",
     rock: "Rock",
   };
   const SPECIAL_EDITIONS = new Set(["christmas", "eurovision", "screen"]);
-  const TAG_CATEGORIES = new Set(["70s", "80s", "90s", "00s", "10s", "rock"]);
-  const ORIGIN_LABELS = { mixed: "Alle kunstnere", danish: "Danske kunstnere", international: "Internationale kunstnere" };
+  const TAG_CATEGORIES = new Set(["70s", "80s", "90s", "00s", "10s", "20s", "rock"]);
+  const ORIGINS = new Set(["mixed", "danish", "international"]);
   const ARTIST_LETTERS = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZÆØÅ", "0-9"];
 
   const els = {};
@@ -58,7 +59,7 @@
     safeSetStorage(CATEGORY_KEY, selectedCategory);
     safeSetStorage(FILTERS_KEY, JSON.stringify(selectedFilters));
   }
-  if (getSongPool(selectedCategory, { origin: selectedFilters.origin }).length < MIN_CATEGORY_SONGS) {
+  if (getSongPool(selectedCategory, { origin: selectedFilters.origin }).length < minimumSongs(selectedCategory)) {
     selectedFilters.origin = "mixed";
   }
   let state = createEmptyState();
@@ -513,7 +514,7 @@
   }
 
   function startGame() {
-    if (getSongPool(selectedCategory, { origin: selectedFilters.origin }).length < MIN_CATEGORY_SONGS
+    if (getSongPool(selectedCategory, { origin: selectedFilters.origin }).length < minimumSongs(selectedCategory)
       || !getSongPool(selectedCategory, selectedFilters).length) return;
     setupTeamNames = collectTeamNames();
     saveSetupTeams();
@@ -1309,7 +1310,7 @@
   function setSongCategory(category) {
     if (state.started && !state.finished) return;
     selectedCategory = normalizeCategory(category);
-    if (getSongPool(selectedCategory, { origin: selectedFilters.origin }).length < MIN_CATEGORY_SONGS) {
+    if (getSongPool(selectedCategory, { origin: selectedFilters.origin }).length < minimumSongs(selectedCategory)) {
       selectedFilters.origin = "mixed";
       state.songFilters = normalizeFilters(selectedFilters);
       safeSetStorage(FILTERS_KEY, JSON.stringify(selectedFilters));
@@ -1322,7 +1323,7 @@
   function setSongFilters(filters) {
     if (state.started && !state.finished) return;
     const next = normalizeFilters(filters);
-    if (getSongPool(selectedCategory, { origin: next.origin }).length < MIN_CATEGORY_SONGS) return;
+    if (getSongPool(selectedCategory, { origin: next.origin }).length < minimumSongs(selectedCategory)) return;
     selectedFilters = next;
     safeSetStorage(FILTERS_KEY, JSON.stringify(selectedFilters));
     state.songFilters = normalizeFilters(selectedFilters);
@@ -1331,7 +1332,7 @@
 
   function normalizeFilters(filters) {
     return {
-      origin: Object.prototype.hasOwnProperty.call(ORIGIN_LABELS, filters?.origin) ? filters.origin : "mixed",
+      origin: ORIGINS.has(filters?.origin) ? filters.origin : "mixed",
       letters: ARTIST_LETTERS.filter((letter) => Array.isArray(filters?.letters) && filters.letters.includes(letter)),
     };
   }
@@ -1348,6 +1349,7 @@
     const inProgress = state.started && !state.finished;
     const category = inProgress ? state.songCategory : selectedCategory;
     const filters = inProgress ? state.songFilters : selectedFilters;
+    const minimum = minimumSongs(category);
     els.categoryButtons.forEach((button) => {
       const pressed = button.dataset.songCategory === category;
       button.setAttribute("aria-pressed", pressed ? "true" : "false");
@@ -1356,9 +1358,9 @@
     els.originButtons.forEach((button) => {
       button.setAttribute("aria-pressed", String(button.dataset.songOrigin === filters.origin));
       const originCount = getSongPool(category, { origin: button.dataset.songOrigin }).length;
-      button.disabled = inProgress || originCount < MIN_CATEGORY_SONGS;
-      button.title = originCount < MIN_CATEGORY_SONGS
-        ? `${originCount} sange. Der kræves mindst ${MIN_CATEGORY_SONGS} sange før bogstavfilteret.` : "";
+      button.disabled = inProgress || originCount < minimum;
+      button.title = originCount < minimum
+        ? `${originCount} sange. Der kræves mindst ${minimum} sange før bogstavfilteret.` : "";
     });
     els.letterButtons.forEach((button) => {
       const letter = button.dataset.artistLetter;
@@ -1367,15 +1369,15 @@
     });
     const count = getSongPool(category, filters).length;
     const categoryCount = getSongPool(category, { origin: filters.origin }).length;
-    els.startGameButton.disabled = !count || categoryCount < MIN_CATEGORY_SONGS;
+    els.startGameButton.disabled = !count || categoryCount < minimum;
     if (els.categoryChoice) {
       els.categoryChoice.textContent = CATEGORY_LABELS[category];
-      els.filterSummary.textContent = [ORIGIN_LABELS[filters.origin], filters.letters.join(", ")].filter(Boolean).join(" · ");
+      els.filterSummary.textContent = filters.letters.join(", ") || "Alle";
       els.categoryStatus.classList.toggle("error", els.startGameButton.disabled && !inProgress);
     }
     if (els.categoryStatus) {
-      els.categoryStatus.textContent = categoryCount < MIN_CATEGORY_SONGS
-        ? `Kategorien har kun ${categoryCount} brugbare sange. Vælg en pulje med mindst ${MIN_CATEGORY_SONGS} sange.`
+      els.categoryStatus.textContent = categoryCount < minimum
+        ? `Kategorien har kun ${categoryCount} brugbare sange. Vælg en pulje med mindst ${minimum} sange.`
         : count
         ? `${count.toLocaleString("da-DK")} ${count === 1 ? "sang" : "sange"}`
         : "Ingen sange matcher dine valg. Vælg flere bogstaver, Alle eller en anden kategori.";
@@ -1399,7 +1401,7 @@
       return availableSongs.filter((song) => song.edition === normalized);
     }
     const standardSongs = availableSongs.filter((song) => !song.edition || song.edition === "standard");
-    if (normalized === "mixed") return standardSongs;
+    if (normalized === "mixed") return standardSongs.filter((song) => song.tags.includes("standard-pick"));
     if (TAG_CATEGORIES.has(normalized)) {
       return standardSongs.filter((song) => Array.isArray(song.tags) && song.tags.includes(normalized));
     }
@@ -2357,7 +2359,7 @@
     const shortTitle = String(track.name || "").split(/\s+[\[(]/u)[0];
     if (normalizeTrackText(shortTitle) === title) return 65;
     const baseTitle = String(track.name || "").replace(
-      /\s+(?:[-–—]\s*|[\[(])(?:\d{4}\s+)?(?:remaster(?:ed)?|radio (?:edit|version)|single (?:edit|version)|album version|original mix|from ["“])\b.*$/iu, "",
+      /\s+(?:[-–—]\s*|[\[(])(?:\d{4}\s+)?(?:remaster(?:ed)?|radio (?:edit|version)|single (?:edit|version)|album version|original mix|from)\b.*$/iu, "",
     );
     return normalizeTrackText(baseTitle) === title ? 70 : 0;
   }

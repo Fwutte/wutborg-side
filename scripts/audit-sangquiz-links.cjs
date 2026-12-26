@@ -47,9 +47,9 @@ async function check(song) {
   for (let index = 0; index < songs.length; index += 4) {
     results.push(...await Promise.all(songs.slice(index, index + 4).map(check)));
   }
-  const categories = ["mixed", "70s", "80s", "90s", "00s", "10s", "rock", "christmas", "eurovision", "screen"].map((category) => {
+  const categories = ["mixed", "70s", "80s", "90s", "00s", "10s", "20s", "rock", "christmas", "eurovision", "screen"].map((category) => {
     const pool = songs.filter((song) => ["christmas", "eurovision", "screen"].includes(category)
-      ? song.edition === category : song.edition === "standard" && (category === "mixed" || song.tags.includes(category)));
+      ? song.edition === category : song.edition === "standard" && song.tags.includes(category === "mixed" ? "standard-pick" : category));
     return { category, total: pool.length, danish: pool.filter((song) => song.category === "danish").length, international: pool.filter((song) => song.category === "international").length };
   });
   const counts = results.reduce((totals, item) => ({ ...totals, [item.status]: (totals[item.status] || 0) + 1 }), {});

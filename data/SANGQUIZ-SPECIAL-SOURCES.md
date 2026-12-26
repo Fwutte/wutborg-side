@@ -7,9 +7,8 @@ Senest kontrolleret: 24. juli 2026.
 - Julesange: 100 sange, dansk og internationalt.
 - Grand Prix: 101 sange fra Dansk Melodi Grand Prix og Eurovision.
 - Film og tv-serier: 100 sange, dansk og internationalt. Alle poster har både værktitel og typen `film` eller `tv-serie`.
-- Nye standardkategorier: 70'erne, 80'erne, 90'erne, 00'erne, 10'erne og Rock. De genbruger tags fra den kuraterede standardpulje.
 
-Puljerne er bevidst selvstændige. De indgår ikke i standardvalgene Blandet, Dansk eller Internationalt.
+Spillet holder særudgaverne adskilt fra Standard, årtierne og Rock. Den samme titel kan være registreret selvstændigt i flere udgaver.
 
 ## Princip for årstal
 

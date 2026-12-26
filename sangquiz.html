@@ -9,7 +9,7 @@
     name="description"
     content="Sangquiz er et musikquiz-spil med hold, tidslinjer, point og manuel eller valgfri Spotify-afspilning i Wutborg Arcade."
   />
-  <link rel="stylesheet" href="css/sangquiz.css?v=tidslinje-2" />
+  <link rel="stylesheet" href="css/sangquiz.css?v=standard-1" />
   <link rel="stylesheet" href="css/sangquiz-player.css?v=kyst-2" />
 </head>
 <body>
@@ -70,7 +70,7 @@
             </div>
             <div class="categories" role="group" aria-label="Vælg ét tema eller årti">
               <button data-song-category="mixed">
-                <span class="cover"><img src="assets/sangquiz/mixtape.svg" alt="" /><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>Blandet
+                <span class="cover"><img src="assets/sangquiz/mixtape.svg" alt="" /><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>Standard
               </button>
               <button data-song-category="rock">
                 <span class="cover"><img src="assets/sangquiz/rock.svg" alt="" /><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>Rock
@@ -84,27 +84,25 @@
               <button data-song-category="screen">
                 <span class="cover"><img src="assets/sangquiz/film.svg" alt="" /><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>Film &amp; tv
               </button>
-              <button data-song-category="70s">70’erne</button>
-              <button data-song-category="80s">80’erne</button>
-              <button data-song-category="90s">90’erne</button>
-              <button data-song-category="00s">00’erne</button>
-              <button data-song-category="10s">10’erne</button>
+              <div class="decades">
+                <button data-song-category="70s">70’erne</button>
+                <button data-song-category="80s">80’erne</button>
+                <button data-song-category="90s">90’erne</button>
+                <button data-song-category="00s">00’erne</button>
+                <button data-song-category="10s">10’erne</button>
+                <button data-song-category="20s">20’erne</button>
+              </div>
+            </div>
+            <div class="origins" role="group" aria-label="Kunstnere">
+              <button data-song-origin="mixed">Alle</button>
+              <button data-song-origin="danish">Danske</button>
+              <button data-song-origin="international">Internationale</button>
             </div>
             <details class="filters">
-              <summary><svg class="icon" aria-hidden="true"><use href="#i-filter"/></svg>Kunstnerfilter<span id="filter-summary">Alle kunstnere</span><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></summary>
-              <fieldset>
-                <legend>Kunstnere</legend>
-                <div class="origins">
-                  <button data-song-origin="mixed">Alle</button>
-                  <button data-song-origin="danish">Danske</button>
-                  <button data-song-origin="international">Internationale</button>
-                </div>
-                <p class="hint">Grå valg har færre end 100 sange i kategorien.</p>
-              </fieldset>
-              <fieldset>
-                <legend>Begyndelsesbogstav</legend>
+              <summary><svg class="icon" aria-hidden="true"><use href="#i-filter"/></svg>Begyndelsesbogstav<span id="filter-summary">Alle</span><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></summary>
+              <fieldset aria-label="Kunstnerens begyndelsesbogstav">
                 <div id="artist-letter-options"></div>
-                <p class="hint">Vælg ét eller flere bogstaver. The Beatles hører under T. Med et bogstavfilter kan I spille med færre end 100 sange.</p>
+                <p class="hint">Vælg ét eller flere bogstaver. The Beatles hører under T.</p>
               </fieldset>
             </details>
           </section>
@@ -298,7 +296,7 @@
       <form method="dialog"><button class="icon-button" aria-label="Luk"><svg class="icon" aria-hidden="true"><use href="#i-cross"/></svg></button></form>
     </div>
     <ol class="rules">
-      <li><b>Dan 2–6 hold.</b> Vælg et tema eller et årti. Terningerne afgør, hvem der begynder.</li>
+      <li><b>Dan 2–6 hold.</b> Vælg musik og kunstnere. Standard har 50 danske og 50 internationale hits fra hvert årti. Vælger I ét årti, får I alle sangene fra det årti. Terningerne afgør, hvem der begynder.</li>
       <li><b>Lyt til sangen.</b> Værten åbner Spotify uden at vise spillerne skærmen eller bruger automatisk afspilning.</li>
       <li><b>Find pladsen på tidslinjen.</b> Hvert hold har sin egen tidslinje. Den første sang placeres automatisk. Gæt, hvor næste sang passer ind efter udgivelsesår.</li>
       <li><b>Vis svaret.</b> En rigtig placering giver 1 point. Værten vælger, om sangen skal gemmes på tidslinjen.</li>
@@ -376,8 +374,8 @@
     </div>
   </div>
   <script src="js/highscores.js"></script>
-  <script src="js/sangquiz-data.js?v=20260922-origin100"></script>
+  <script src="js/sangquiz-data.js?v=standard-1"></script>
   <script src="js/sangquiz-special-data.js?v=20260724-categories100"></script>
-  <script src="js/sangquiz.js?v=spil-3"></script>
+  <script src="js/sangquiz.js?v=standard-1"></script>
 </body>
 </html>
