@@ -48,8 +48,9 @@ assert(
   categoryExpansion.every((song) => song.tags.includes(`${String(song.year).slice(2, 3)}0s`)),
   "Nye kategorisange skal ligge i kategorien for deres første udgivelsesår",
 );
-assert(html.includes("sangquiz-data.js?v=standard-1"), "Siden skal cache-bryde det udvidede sangkatalog");
-assert(html.includes("sangquiz.js?v=standard-1"), "Siden skal cache-bryde sangquiz-scriptet");
+assert(html.includes("sangquiz-data.js?v=fakta-1"), "Siden skal cache-bryde det udvidede sangkatalog");
+assert(html.includes("sangquiz-special-data.js?v=fakta-1"), "Særudgaver skal opdateres i browseren");
+assert(html.includes("sangquiz.js?v=fakta-1"), "Siden skal cache-bryde sangquiz-scriptet");
 assert(!gameSource.includes('count.className = "category-count"'), "Kategorikort må ikke vise sangantal");
 
 const carpark32 = songs.find((song) => song.title === "32" && song.artist.startsWith("Carpark North"));
@@ -58,6 +59,23 @@ assert.equal(carpark32.year, 2013, "Carpark Norths 32 udkom som single i 2013");
 assert(carpark32.artist.includes("Stine Bramsen"), "Stine Bramsen skal krediteres på 32");
 
 const correctedYears = new Map([
+  ["TV-2::Bag Duggede Ruder", 1983],
+  ["TV-2::De Første Kærester På Månen", 2005],
+  ["TV-2::Kom Lad Os Brokke Os", 1995],
+  ["Thomas Helmig::Malaga", 2006],
+  ["Dizzy Mizz Lizzy::11:07 PM", 1996],
+  ["Rasmus Seebach::Olivia", 2013],
+  ["Aqua::Turn Back Time", 1997],
+  ["Blondie::Heart of Glass", 1978],
+  ["Shakira feat. Wyclef Jean::Hips Don't Lie", 2006],
+  ["Andreas Odbjerg::føler mig selv 100", 2019],
+  ["The Minds Of 99::Under Din Sne", 2021],
+  ["Gilli::Skarpt Lys", 2023],
+  ["Laus Høybye::Krumme's Sang", 1991],
+  ["Alphabeat::Heat Wave", 2009],
+  ["Tina Dickow::Sacré Coeur", 2007],
+  ["Britney Spears::Break the Ice", 2007],
+  ["Carpark North::The Beasts", 2005],
   ["D-A-D::Laugh 'n' 1/2", 1991],
   ["Kim Larsen::This Is My Life", 1977],
   ["Lis Sørensen::Tæt På Ækvator", 1983],
@@ -84,6 +102,20 @@ for (const [key, year] of correctedYears) {
   assert.equal(song.year, year, `${key} skal bruge første udgivelsesår`);
 }
 
+const yearsByRecording = new Map();
+for (const song of songs) {
+  assert(song.title.trim() && song.artist.trim(), song.id);
+  const key = `${song.artist}::${song.title}`.normalize("NFC").toLowerCase();
+  if (yearsByRecording.has(key)) assert.equal(song.year, yearsByRecording.get(key), key);
+  yearsByRecording.set(key, song.year);
+  assert(song.tags.includes(`${String(song.year)[2]}0s`), song.id);
+  if (song.spotifyUri) {
+    assert.match(song.spotifyUri, /^spotify:track:[A-Za-z0-9]{22}$/);
+    assert.equal(song.spotifyUrl, "https://open.spotify.com/track/" + song.spotifyUri.split(":").pop(), song.id);
+  } else {
+    assert.equal(song.spotifyUrl, "https://open.spotify.com/search/" + encodeURIComponent(`${song.title} ${song.artist}`), song.id);
+  }
+}
 const screen = songs.filter((song) => song.edition === "screen");
 assert(screen.every((song) => song.sourceTitle), "Alle film/tv-sange skal have et værk at gætte");
 assert(screen.every((song) => ["film", "tv-serie"].includes(song.sourceType)), "Alle værker skal have korrekt type");
@@ -129,15 +161,14 @@ assert(!picks.some(song => song.title === "Great King Rat"));
 for (const decade of decades) {
   for (const origin of ["danish", "international"]) {
     const pool = filters.getSongPool(decade, { origin });
-    assert.equal(pool.length, decade === "20s" ? 50 : 110, `${decade} skal bruge hele puljen med ${origin}`);
+    const expected = standard.filter(song => song.category === origin && `${String(song.year)[2]}0s` === decade);
+    assert.deepEqual(pool, expected, `${decade} skal bruge hele puljen med ${origin}`);
+    assert(decade === "20s" ? pool.length === 50 : pool.length >= 110);
     const selected = picks.filter(song => song.category === origin && song.tags.includes(decade));
     assert.equal(selected.length, 50, `Standard skal have 50 sange med ${origin} fra ${decade}`);
     assert(selected.every(song => pool.includes(song) && `${String(song.year)[2]}0s` === decade));
     if (decade === "20s") {
       assert(pool.every(song => song.year >= 2020 && song.year < 2030));
-      for (const song of pool.filter(song => !song.spotifyUri)) {
-        assert.equal(song.spotifyUrl, "https://open.spotify.com/search/" + encodeURIComponent(`${song.title} ${song.artist}`));
-      }
     }
     assert(pool.every((song) => song.category === origin && song.tags.includes(decade)));
     const letterPool = filters.getSongPool(decade, { origin, letters: ["A", "B", "C"] });
@@ -238,6 +269,22 @@ const track = (name, ...artists) => ({ name, artists: artists.map(name => ({ nam
 assert.equal(filters.scoreSpotifyTrack(yellow, track("Yellow", "Kashmir")), 0);
 assert.equal(filters.scoreSpotifyTrack(yellow, track("Yellow Submarine", "Coldplay")), 0);
 assert(filters.scoreSpotifyTrack(yellow, track("Yellow - Remastered", "Coldplay")) >= 55);
+for (const [title, name, artist] of [
+  ["Silverflame", "Silverflame - 2010 Digital Remaster", "Dizzy Mizz Lizzy"],
+  ["Jutlandia", "Jutlandia - 2011 - Remaster", "Kim Larsen"],
+  ["Dreamer", "Dreamer - Remastret", "Kim Larsen"],
+  ["I Gotta Feeling", "I Gotta Feeling", "Black Eyed Peas"],
+]) {
+  const song = standard.find(song => song.title === title);
+  assert(filters.scoreSpotifyTrack(song, track(name, artist)) >= 55, name);
+  assert.equal(filters.scoreSpotifyTrack(song, track(name, "Cover Band")), 0);
+}
+for (const suffix of [" - Demo", " - Live", " - Remix", " (Acoustic)", " - 2010 Digital Remaster (Karaoke)"]) {
+  assert.equal(filters.scoreSpotifyTrack(yellow, track("Yellow" + suffix, "Coldplay")), 0);
+}
+const bond = screen.find(song => song.title === "Live and Let Die");
+assert(filters.scoreSpotifyTrack(bond, track("Live And Let Die - Main Title", "Paul McCartney", "Wings")) >= 55);
+assert.equal(filters.scoreSpotifyTrack(bond, track("Live And Let Die - Live", "Paul McCartney", "Wings")), 0);
 const barbie = picks.find(song => song.title === "Dance The Night");
 assert(filters.scoreSpotifyTrack(barbie, track("Dance The Night - From Barbie The Album", "Dua Lipa")) >= 55);
 const duet = { title: "Shallow", artist: "Lady Gaga & Bradley Cooper" };
@@ -247,9 +294,9 @@ assert(filters.scoreSpotifyTrack({ title: "Boing!", artist: "Nik & Jay" }, track
 assert(filters.scoreSpotifyTrack({ title: "D-Law", artist: "D-A-D" }, track("D-Law - 2011 Remaster", "D.A.D.")) >= 55);
 assert.equal(filters.scoreSpotifyTrack(yellow, track("Yellow (Karaoke)", "Coldplay")), 0);
 const audit = JSON.parse(fs.readFileSync(path.join(root, "data/sangquiz-link-audit.json"), "utf8"));
-for (const record of audit.results.filter(item => item.status === "verified")) {
-  const song = songs.find(candidate => candidate.id === record.id);
-  if (!song || song.spotifyUrl !== record.url) continue;
+for (const song of songs.filter(item => item.spotifyUri)) {
+  const record = audit.results.find(item => item.status === "verified" && item.id === song.id && item.url === song.spotifyUrl);
+  assert(record, `Direkte link mangler en dokumenteret kontrol: ${song.id}`);
   assert(filters.scoreSpotifyTrack(song, track(record.actualTitle, ...record.actualArtists)) >= 55, song.title);
 }
 

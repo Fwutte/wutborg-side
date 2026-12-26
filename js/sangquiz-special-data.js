@@ -215,7 +215,7 @@
     ["Huset på Christianshavn", "Bent Fabricius-Bjerre", 1970, "da", "Huset på Christianshavn", "tv-serie"],
     ["Matador", "Bent Fabricius-Bjerre", 1978, "da", "Matador", "tv-serie"],
     ["Midt om natten", "Kim Larsen", 1983, "da", "Midt om natten", "film"],
-    ["Krummernes sang", "Shu-bi-dua", 1991, "da", "Krummerne", "film"],
+    ["Krumme's Sang", "Laus Høybye", 1991, "da", "Krummerne", "film", "screen-shu-bi-dua-krummernes-sang"],
     ["Støvle Dance", "De Nattergale", 1991, "da", "The Julekalender", "tv-serie"],
     ["Let Your Fingers Do the Walking", "Sort Sol", 1993, "da", "Nattevagten", "film"],
     ["Cool Jul", "Pyrus", 1994, "da", "Alletiders Jul", "tv-serie"],
@@ -249,7 +249,7 @@
     ["Flashdance... What a Feeling", "Irene Cara", 1983, "international", "Flashdance", "film"],
     ["Footloose", "Kenny Loggins", 1984, "international", "Footloose", "film"],
     ["Ghostbusters", "Ray Parker Jr.", 1984, "international", "Ghostbusters", "film"],
-    ["The NeverEnding Story", "Limahl", 1984, "international", "Den uendelige historie", "film"],
+    ["Never Ending Story", "Limahl", 1984, "international", "Den uendelige historie", "film", "screen-limahl-the-neverending-story"],
     ["Don't You (Forget About Me)", "Simple Minds", 1985, "international", "The Breakfast Club", "film"],
     ["The Power of Love", "Huey Lewis and the News", 1985, "international", "Tilbage til fremtiden", "film"],
     ["Take My Breath Away", "Berlin", 1986, "international", "Top Gun", "film"],
@@ -271,7 +271,7 @@
     ["I Don't Want to Miss a Thing", "Aerosmith", 1998, "international", "Armageddon", "film"],
     ["You'll Be in My Heart", "Phil Collins", 1999, "international", "Tarzan", "film"],
     ["Independent Women, Part I", "Destiny's Child", 2000, "international", "Charlie's Angels", "film"],
-    ["Lady Marmalade", "Christina Aguilera, Lil' Kim, Mýa & Pink", 2001, "international", "Moulin Rouge!", "film"],
+    ["Lady Marmalade", "Christina Aguilera, Lil' Kim, Mýa & P!nk", 2001, "international", "Moulin Rouge!", "film", "screen-christina-aguilera-lil-kim-mya-pink-lady-marmalade"],
     ["Lose Yourself", "Eminem", 2002, "international", "8 Mile", "film"],
     ["Accidentally in Love", "Counting Crows", 2004, "international", "Shrek 2", "film"],
     ["You Know My Name", "Chris Cornell", 2006, "international", "Casino Royale", "film"],
@@ -327,8 +327,8 @@
   }
 
   function makeSongs(edition, rows) {
-    return rows.map(([title, artist, year, category, sourceTitle = "", sourceType = ""]) => ({
-      id: `${edition}-${slugify(artist)}-${slugify(title)}`,
+    return rows.map(([title, artist, year, category, sourceTitle = "", sourceType = "", savedId]) => ({
+      id: savedId || `${edition}-${slugify(artist)}-${slugify(title)}`,
       title,
       artist,
       year,

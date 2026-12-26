@@ -5,8 +5,8 @@
 Standard bruger et fast udvalg af 50 danske og 50 internationale sange fra
 hvert af de seks årtier fra 70’erne til 20’erne. Det giver 600 sange før filtre.
 Spillet gemmer fortsat kategorien som `mixed`, så tidligere valg bevares.
-Ved valg af et enkelt årti bruges alle 220 sange fra årtiet eller alle 100
-for 20’erne. I 20’erne kan man vælge enten de 50 danske eller de 50 internationale sange.
+Ved valg af et enkelt årti bruges hele årtiets pulje. Fra 70’erne til 20’erne
+er det henholdsvis 220, 222, 221, 225, 220 og 100 sange. I 20’erne kan man vælge enten de 50 danske eller de 50 internationale sange.
 De øvrige kategorier kræver fortsat mindst 100 sange før bogstavfilteret.
 
 I `js/sangquiz-data.js` indeholder `standardPicks` sang-id'er for 1970–2019.
@@ -22,6 +22,36 @@ fra 18. oktober 2023 til 11. juni 2025 gennemgået med vægt på høje placering
 over mange dage. Perioden dækker kun en del af årtiet. Udgivelsesåret følger
 første udgivelse, også når hitlisten bruger en senere albumdato som for
 Tobias Rahim og Andreas Odbjergs `Stor Mand` fra 2021.
+
+## Kontrol af optagelser og links
+
+Sammenligningen bruger oplysninger om udgivelser. En digital albumdato kan
+tilhøre en genudgivelse. En anden version af samme sang kan også have sit
+eget udgivelsesår. En afvigelse kræver derfor vurdering af indspilningen.
+
+- [Danske diskografier](https://github.com/oli00tyran/social-graphs-project/tree/efef517c1ab157a19370b4050314f6219d6d285b/artist_songs)
+  viser bl.a. TV-2 på `Beat` (1983), `Malaga` på `Helmig Herfra` (2006),
+  `Olivia` på `Ingen Kan Love Dig I Morgen` (2013) og Andreas Odbjergs
+  single `føler mig selv 100` (2019). PATINAs single `Flammer Rammer` fra
+  2020 har en anden ISRC end indie-mixet fra 2019.
+- [Historiske Spotify-data](https://github.com/gabminamedez/spotify-data/blob/a0efe5092b1dd9efcdad28451ebe209581d6390d/data.csv)
+  indeholder både `Heart of Glass` fra 1978 og singleversionen fra 1979.
+  [Streamingtal og udgivelsesdata](https://github.com/CarlosAldanaCh/Most-Streamed-Spotify-Songs-2024/blob/5e2e7579c05cc0d144193058b10b944721621938/data/songs_2024.csv)
+  supplerer de nyere titler.
+- [EurovisionAPI](https://github.com/EurovisionAPI/dataset/tree/e56411125d4b91dc61f08dfb8d3c8a9fc91a6ad5/data/senior)
+  giver deltager, titel og konkurrenceår. `Voilà` deltog i 2021 og var udgivet i 2020.
+
+De oprindelige MusicBrainz-oplysninger er bevaret i importfilen.
+`reviewedRecordings` anvender rettelser efter import og før inddeling i
+årtier. Ved ændret titel eller kunstner kan en række beholde sit gamle id,
+så gemte spil kan finde sangen.
+
+`node scripts/sangquiz-special.test.cjs` kontrollerer samtlige sanglinks,
+overensstemmelse mellem id og adresse, søgetekst, gentagne titlers årstal
+på tværs af puljer og de seks årtiers fordeling. De 30 direkte Spotify-id'er
+er sammenholdt med den gemte kontrol fra september 2026. Aktuel afspilning
+og søgeresultater er ikke bekræftet. En søgeadresses format siger kun,
+hvilken titel og kunstner der søges efter.
 
 ## Udvidelse september 2026
 

@@ -2339,7 +2339,7 @@
   }
 
   function artistKey(name) {
-    return normalizeTrackText(name).replace(/\s+(and|og)\s+/g, " ").replaceAll(" ", "");
+    return normalizeTrackText(name).replace(/^the /, "").replace(/\s+(and|og)\s+/g, " ").replaceAll(" ", "");
   }
 
   function scoreSpotifyTrack(song, track) {
@@ -2349,17 +2349,22 @@
 
     // Require complete credits, allowing e.g. "Nik & Jay", "Nik og Jay" and two artists.
     const credits = (track.artists || []).map(item => artistKey(item.name)).filter(Boolean);
-    if (!credits.includes(artist) && credits.join("") !== artist) {
+    // Spotify lists the original Jutlandia album under Kim Larsen alone.
+    const albumCredit = song.id === "kim-larsen-bellami-jutlandia" && credits.length === 1 && credits[0] === "kimlarsen";
+    if (!albumCredit && !credits.includes(artist) && credits.join("") !== artist) {
       const collaborators = song.artist.split(/\s+&\s+|,\s+/).map(artistKey);
       if (collaborators.length < 2 || !collaborators.every(name => credits.includes(name))) return 0;
     }
     if (normalizeTrackText(track.name) === title) return 100;
-    // Some releases add a subtitle, e.g. "Single Ladies (Put a Ring on It)".
-    if (/\b(?:karaoke|tribute|cover|live|remix|instrumental)\b/i.test(track.name)) return 0;
-    const shortTitle = String(track.name || "").split(/\s+[\[(]/u)[0];
+    // Only reject version labels. “Live” can be part of the title, as in Live and Let Die.
+    const name = String(track.name || "");
+    const version = name.toLowerCase().startsWith(song.title.toLowerCase()) ? name.slice(song.title.length) : name;
+    if (/\b(?:karaoke|tribute|cover|live|remix|instrumental|demo|acoustic|commentary|documentary)\b/i.test(version)) return 0;
+    if (song.sourceTitle && normalizeTrackText(name) === normalizeTrackText(`${song.title} - ${song.sourceTitle}`)) return 80;
+    const shortTitle = name.split(/\s+[\[(]/u)[0];
     if (normalizeTrackText(shortTitle) === title) return 65;
-    const baseTitle = String(track.name || "").replace(
-      /\s+(?:[-–—]\s*|[\[(])(?:\d{4}\s+)?(?:remaster(?:ed)?|radio (?:edit|version)|single (?:edit|version)|album version|original mix|from)\b.*$/iu, "",
+    const baseTitle = name.replace(
+      /\s+(?:[-–—]\s*|[\[(])(?:\d{4}\s+(?:[-–—]\s*)?)?(?:(?:digital(?:ly)? )?remast(?:er(?:ed)?|ret)|radio (?:edit|version)|single (?:edit|version)|album version|edited version|original mix|bonus track|b-side|main title|(?:love theme |theme music )?from)\b.*$/iu, "",
     );
     return normalizeTrackText(baseTitle) === title ? 70 : 0;
   }
