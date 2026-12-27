@@ -46,6 +46,41 @@ if (process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_ACCOUNT_ID !== a
 }
 process.env.CLOUDFLARE_ACCOUNT_ID = account;
 
+// Regular releases can use isolated test fixtures without ever seeding or
+// migrating production. Query only revision numbers and schema versions in D1.
+const existingOnly = process.env.WUTBORG_EXISTING_CMS_ONLY === '1';
+async function existingCmsRevision() {
+  const db = production.d1_databases.find(entry => entry.binding === 'DB');
+  const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/d1/database/${db.database_id}/query`, {
+    method: 'POST', redirect: 'error', signal: AbortSignal.timeout(30000),
+    headers: { authorization: 'Bearer ' + await cloudflareToken(), 'content-type': 'application/json' },
+    body: JSON.stringify({ sql: `SELECT revision,
+      json_extract(state_json, '$.draft.cmsVersion') AS draft_version,
+      json_extract(state_json, '$.published.cmsVersion') AS published_version,
+      json_extract(state_json, '$.publishedRevision') AS published_revision
+      FROM oenskelandet_cms_state WHERE id = 1 AND length(public_json) > 0` }),
+  });
+  const result = await response.json();
+  const row = result?.result?.[0]?.results?.[0];
+  if (!response.ok || !result?.success || !result.result[0]?.success || row?.draft_version !== 2 ||
+      row?.published_version !== 2 || !Number.isSafeInteger(row?.revision) || !Number.isSafeInteger(row?.published_revision)) {
+    throw new Error('An existing initialized v2 CMS is required. No CMS writes attempted.');
+  }
+  console.log(JSON.stringify({ readOnlyCms: true, revision: row.revision, publishedRevision: row.published_revision }));
+  return row.revision;
+}
+
+async function removeTestSnapshot(output) {
+  // The protected GET endpoint serves the published content directly from D1.
+  const file = path.join(output, 'runtime-lib/assets.mjs');
+  const source = (await fs.readFile(file, 'utf8')).trim();
+  if (!source.startsWith('export default ') || !source.endsWith(';')) throw new Error('Unexpected CMS asset module.');
+  const assets = JSON.parse(source.slice('export default '.length, -1));
+  if (Object.keys(assets).some(key => key.startsWith('uploads/'))) throw new Error('Unexpected local uploads in an online-only release.');
+  delete assets['api/content'];
+  await fs.writeFile(file, 'export default ' + JSON.stringify(assets) + ';\n');
+}
+
 // Confirm that the correct Access application protects every presentation endpoint.
 for (const pathname of ['/oenskelandet', '/oenskelandet/', '/oenskelandet/app.js', '/oenskelandet/api/content']) {
   const response = await fetch('https://wutborg.dk' + pathname, { redirect: 'manual', signal: AbortSignal.timeout(15000) });
@@ -85,19 +120,25 @@ for (const scope of [settings, settings.env.production, settings.env.preview].fi
 await fs.rename(path.join(output, 'wrangler.toml'), path.join(output, 'wrangler.local-only.toml'));
 await fs.writeFile(path.join(output, 'wrangler.json'), JSON.stringify(settings, null, 2));
 run(process.execPath, ['scripts/private-preview/check.mjs', output]);
+if (existingOnly) await removeTestSnapshot(output);
 run(process.execPath, ['scripts/private-preview/check-worker.mjs']);
 run(process.execPath, ['scripts/private-preview/check-cms-worker.mjs', output]);
 run(process.execPath, ['scripts/private-preview/check-admin-upgrade.mjs', output]);
-await migrateOnlineModel(output);
+if (existingOnly) {
+  for (const name of ['cms-initial-state.json', 'cms-initial-public.json']) await fs.unlink(path.join(output, name));
+  await existingCmsRevision();
+} else await migrateOnlineModel(output);
 run(process.execPath, [wrangler, 'pages', 'functions', 'build', 'functions', '--outdir', './compiled-check', '--build-output-directory', './public'], output);
 console.log(JSON.stringify({ publishedPages: prepared.publishedPages, protectedFiles: prepared.protectedFiles, productionVariablesPreserved: Object.keys(production.vars || {}).length, databasePreserved: true, readyToPublish: true }));
 if (publish) {
   checkPublishedSource(startingHead);
   await protectProductionDeployments();
-  await initializeCms(output);
-  const deployed = run(process.execPath, [wrangler, 'pages', 'deploy', './public', '--project-name', 'wutborg-side', '--branch', 'main', '--commit-dirty=true', '--commit-message', 'Publish website with protected online administration'], output);
+  if (existingOnly) await existingCmsRevision();
+  else await initializeCms(output);
+  const deployed = run(process.execPath, [wrangler, 'pages', 'deploy', './public', '--project-name', 'wutborg-side', '--branch', 'main', ...(existingOnly ? ['--commit-hash', startingHead, '--commit-dirty=false'] : ['--commit-dirty=true']), '--commit-message', 'Publish website with protected online administration'], output);
   const deployment = deployed.match(/https:\/\/[a-f0-9]+\.wutborg-side\.pages\.dev\b/)?.[0];
   if (!deployment) throw new Error('Deployment finished without a verifiable deployment URL.');
-  await migrateOnlineModel(output,{apply:true});
+  if (existingOnly) await existingCmsRevision();
+  else await migrateOnlineModel(output,{apply:true});
   run(process.execPath, ['scripts/private-preview/verify.mjs', deployment]);
 } else console.log('Validation only: nothing published.');
