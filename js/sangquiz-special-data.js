@@ -5,7 +5,7 @@
   // of the named recording (Eurovision entries use their contest/release year).
   const christmasSongs = [
     ["Jul det' cool", "MC Einar", 1988, "da"],
-    ["Søren Banjomus", "Otto Brandenburg", 1969, "da"],
+    ["Søren Banjomus", "Otto Brandenburg & Spilopperne", 1969, "da", "", "", "christmas-otto-brandenburg-s-ren-banjomus"],
     ["Den himmelblå", "Shu-bi-dua", 1980, "da"],
     ["Lille Messias", "Anne Linnet", 1989, "da"],
     ["Sad Sad X-mas", "D-A-D", 1987, "da"],
@@ -13,7 +13,7 @@
     ["Jesus & Josefine", "Julie & Martin Brygmann", 2003, "da"],
     ["Cool Jul", "Pyrus", 1994, "da"],
     ["Risengrød", "Pyrus", 1994, "da"],
-    ["Tinka", "Burhan G", 2017, "da"],
+    ["Tinka", "Burhan G & Frida Brygmann", 2017, "da", "", "", "christmas-burhan-g-tinka"],
     ["Der' noget i december", "Rasmus Seebach", 2015, "da"],
     ["I en stjerneregn af sne", "Mads Langer", 2013, "da"],
     ["Julefeber", "Oh Land", 2020, "da"],
@@ -117,7 +117,7 @@
     ["Kloden drejer", "Gry", 1983, "da"],
     ["Det' lige det", "Hot Eyes", 1984, "da"],
     ["Sku' du spørg' fra no'en?", "Hot Eyes", 1985, "da"],
-    ["Du er fuld af løgn", "Trax", 1986, "da"],
+    ["Du er fuld af løgn", "Lise Haavik & Trax", 1986, "da", "", "", "eurovision-trax-du-er-fuld-af-l-gn", "Trax"],
     ["En lille melodi", "Anne-Cathrine Herdorf & Bandjo", 1987, "da"],
     ["Ka' du se hva' jeg sa'?", "Hot Eyes", 1988, "da"],
     ["Vi maler byen rød", "Birthe Kjær", 1989, "da"],
@@ -216,7 +216,7 @@
     ["Matador", "Bent Fabricius-Bjerre", 1978, "da", "Matador", "tv-serie"],
     ["Midt om natten", "Kim Larsen", 1983, "da", "Midt om natten", "film"],
     ["Krumme's Sang", "Laus Høybye", 1991, "da", "Krummerne", "film", "screen-shu-bi-dua-krummernes-sang"],
-    ["Støvle Dance", "De Nattergale", 1991, "da", "The Julekalender", "tv-serie"],
+    ["The Støvle Dance", "De Nattergale", 1991, "da", "The Julekalender", "tv-serie", "screen-de-nattergale-st-vle-dance"],
     ["Let Your Fingers Do the Walking", "Sort Sol", 1993, "da", "Nattevagten", "film"],
     ["Cool Jul", "Pyrus", 1994, "da", "Alletiders Jul", "tv-serie"],
     ["Den eneste ene", "Maria Montell", 1999, "da", "Den eneste ene", "film"],
@@ -225,7 +225,7 @@
     ["Borgen Theme", "Halfdan E", 2010, "da", "Borgen", "tv-serie"],
     ["Speak Out Now", "Oh Land", 2011, "da", "Rita", "tv-serie"],
     ["Hollow Talk", "Choir of Young Believers", 2008, "da", "Broen", "tv-serie"],
-    ["Tinka", "Burhan G", 2017, "da", "Tinkas juleeventyr", "tv-serie"],
+    ["Tinka", "Burhan G & Frida Brygmann", 2017, "da", "Tinkas juleeventyr", "tv-serie", "screen-burhan-g-tinka"],
     ["Over the Rainbow", "Judy Garland", 1939, "international", "Troldmanden fra Oz", "film"],
     ["Singin' in the Rain", "Gene Kelly", 1952, "international", "Singin' in the Rain", "film"],
     ["Que Sera, Sera", "Doris Day", 1956, "international", "Manden der vidste for meget", "film"],
@@ -327,7 +327,7 @@
   }
 
   function makeSongs(edition, rows) {
-    return rows.map(([title, artist, year, category, sourceTitle = "", sourceType = "", savedId]) => ({
+    return rows.map(([title, artist, year, category, sourceTitle = "", sourceType = "", savedId, spotifyArtist]) => ({
       id: savedId || `${edition}-${slugify(artist)}-${slugify(title)}`,
       title,
       artist,
@@ -337,7 +337,9 @@
       sourceTitle,
       sourceType,
       spotifyUri: "",
-      spotifyUrl: spotifySearchUrl(title, artist),
+      // Some releases credit the band alone on Spotify, even when the quiz names the singer.
+      ...(spotifyArtist && { spotifyArtist }),
+      spotifyUrl: spotifySearchUrl(title, spotifyArtist || artist),
       tags: [`${String(year).slice(2, 3)}0s`, category === "da" ? "da" : "international", edition],
     }));
   }

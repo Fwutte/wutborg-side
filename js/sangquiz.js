@@ -2300,7 +2300,7 @@
     }
 
     // A structured artist filter can miss collaborations split over multiple credits.
-    const artist = song.artist.split(/\s+(?:feat(?:uring)?|ft)\.?\s+/i)[0];
+    const artist = song.spotifyArtist || song.artist.split(/\s+(?:feat(?:uring)?|ft)\.?\s+/i)[0];
     const queries = [`track:${song.title} artist:${artist}`, `${song.title} ${artist}`];
     for (const query of queries) {
       const response = await fetch(`https://api.spotify.com/v1/search?type=track&limit=10&q=${encodeURIComponent(query)}`, {
@@ -2349,8 +2349,11 @@
 
     // Require complete credits, allowing e.g. "Nik & Jay", "Nik og Jay" and two artists.
     const credits = (track.artists || []).map(item => artistKey(item.name)).filter(Boolean);
+    // The 2015 release was Sia's solo recording. Normalization strips feature credits.
+    if (song.id === "sia-cheap-thrills" && (credits.length !== 1 || /\b(?:feat(?:uring)?|ft|Sean Paul)\b/i.test(track.name))) return 0;
     // Spotify lists the original Jutlandia album under Kim Larsen alone.
-    const albumCredit = song.id === "kim-larsen-bellami-jutlandia" && credits.length === 1 && credits[0] === "kimlarsen";
+    const albumArtist = song.spotifyArtist || (song.id === "kim-larsen-bellami-jutlandia" ? "Kim Larsen" : "");
+    const albumCredit = albumArtist && credits.length === 1 && credits[0] === artistKey(albumArtist);
     if (!albumCredit && !credits.includes(artist) && credits.join("") !== artist) {
       const collaborators = song.artist.split(/\s+&\s+|,\s+/).map(artistKey);
       if (collaborators.length < 2 || !collaborators.every(name => credits.includes(name))) return 0;

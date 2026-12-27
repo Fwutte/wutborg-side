@@ -48,9 +48,9 @@ assert(
   categoryExpansion.every((song) => song.tags.includes(`${String(song.year).slice(2, 3)}0s`)),
   "Nye kategorisange skal ligge i kategorien for deres første udgivelsesår",
 );
-assert(html.includes("sangquiz-data.js?v=fakta-1"), "Siden skal cache-bryde det udvidede sangkatalog");
-assert(html.includes("sangquiz-special-data.js?v=fakta-1"), "Særudgaver skal opdateres i browseren");
-assert(html.includes("sangquiz.js?v=fakta-1"), "Siden skal cache-bryde sangquiz-scriptet");
+assert(html.includes("sangquiz-data.js?v=fakta-2"), "Siden skal cache-bryde det udvidede sangkatalog");
+assert(html.includes("sangquiz-special-data.js?v=fakta-2"), "Særudgaver skal opdateres i browseren");
+assert(html.includes("sangquiz.js?v=fakta-2"), "Siden skal cache-bryde sangquiz-scriptet");
 assert(!gameSource.includes('count.className = "category-count"'), "Kategorikort må ikke vise sangantal");
 
 const carpark32 = songs.find((song) => song.title === "32" && song.artist.startsWith("Carpark North"));
@@ -94,6 +94,8 @@ const correctedYears = new Map([
   ["Sixpence None the Richer::Kiss Me", 1997],
   ["Lukas Graham::7 Years", 2015],
   ["Barbara Pravi::Voilà", 2020],
+  ["Sia::Cheap Thrills", 2015],
+  ["Lorde::Royals", 2012],
 ]);
 for (const [key, year] of correctedYears) {
   const [artist, title] = key.split("::");
@@ -113,7 +115,7 @@ for (const song of songs) {
     assert.match(song.spotifyUri, /^spotify:track:[A-Za-z0-9]{22}$/);
     assert.equal(song.spotifyUrl, "https://open.spotify.com/track/" + song.spotifyUri.split(":").pop(), song.id);
   } else {
-    assert.equal(song.spotifyUrl, "https://open.spotify.com/search/" + encodeURIComponent(`${song.title} ${song.artist}`), song.id);
+    assert.equal(song.spotifyUrl, "https://open.spotify.com/search/" + encodeURIComponent(`${song.title} ${song.spotifyArtist || song.artist}`), song.id);
   }
 }
 const screen = songs.filter((song) => song.edition === "screen");
@@ -266,6 +268,28 @@ assert(originButtons.every((button) => !button.disabled), "Alle tre kunstnervalg
 // A matching title must not be enough to play a cover by a different artist.
 const yellow = { title: "Yellow", artist: "Coldplay" };
 const track = (name, ...artists) => ({ name, artists: artists.map(name => ({ name })) });
+// Keep saved IDs stable when correcting credits and distinguish alternate recordings.
+for (const [id, artist, title, ...credits] of [
+  ["kashmir-the-cynic", "Kashmir feat. David Bowie", "The Cynic (feat. David Bowie)", "Kashmir", "David Bowie"],
+  ["lady-gaga-just-dance", "Lady Gaga feat. Colby O'Donis", "Just Dance", "Lady Gaga", "Colby O'Donis"],
+  ["swedish-house-mafia-don-t-you-worry-child", "Swedish House Mafia feat. John Martin", "Don't You Worry Child", "Swedish House Mafia", "John Martin"],
+  ["christmas-burhan-g-tinka", "Burhan G & Frida Brygmann", "Tinka", "Burhan G", "Frida Brygmann"],
+  ["screen-burhan-g-tinka", "Burhan G & Frida Brygmann", "Tinka", "Burhan G", "Frida Brygmann"],
+  ["screen-de-nattergale-st-vle-dance", "De Nattergale", "The Støvle Dance", "De Nattergale"],
+  ["christmas-otto-brandenburg-s-ren-banjomus", "Otto Brandenburg & Spilopperne", "Søren Banjomus (with Spilopperne)", "Otto Brandenburg", "Spilopperne"],
+  ["eurovision-trax-du-er-fuld-af-l-gn", "Lise Haavik & Trax", "Du Er Fuld Af Løgn", "Trax"],
+]) {
+  const song = songs.find(item => item.id === id);
+  assert.equal(song?.artist, artist, id);
+  assert(filters.scoreSpotifyTrack(song, track(title, ...credits)) >= 55, id);
+  assert.equal(filters.scoreSpotifyTrack(song, track(title, "Cover Band")), 0, id);
+}
+const tinka = screen.find(song => song.title === "Tinka");
+assert.equal(filters.scoreSpotifyTrack(tinka, track("Tinka (feat. Liive)", "Burhan G", "Liive")), 0);
+const solo = picks.find(song => song.id === "sia-cheap-thrills");
+assert.equal(filters.scoreSpotifyTrack(solo, track("Cheap Thrills", "Sia")), 100);
+assert.equal(filters.scoreSpotifyTrack(solo, track("Cheap Thrills", "Sia", "Sean Paul")), 0);
+assert.equal(filters.scoreSpotifyTrack(solo, track("Cheap Thrills (feat. Sean Paul)", "Sia")), 0);
 assert.equal(filters.scoreSpotifyTrack(yellow, track("Yellow", "Kashmir")), 0);
 assert.equal(filters.scoreSpotifyTrack(yellow, track("Yellow Submarine", "Coldplay")), 0);
 assert(filters.scoreSpotifyTrack(yellow, track("Yellow - Remastered", "Coldplay")) >= 55);

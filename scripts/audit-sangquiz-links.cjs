@@ -18,7 +18,7 @@ async function check(song) {
   if (url.protocol !== "https:" || url.hostname !== "open.spotify.com") return { ...result, status: "invalid-host" };
   if (url.pathname.startsWith("/search/")) {
     const query = decodeURIComponent(url.pathname.slice("/search/".length));
-    return { ...result, status: query === `${song.title} ${song.artist}` ? "search-link-only" : "search-query-mismatch" };
+    return { ...result, status: query === `${song.title} ${song.spotifyArtist || song.artist}` ? "search-link-only" : "search-query-mismatch" };
   }
   const id = url.pathname.match(/^\/track\/([A-Za-z0-9]{22})$/)?.[1];
   if (!id || (song.spotifyUri && song.spotifyUri !== `spotify:track:${id}`)) return { ...result, status: "invalid-track-id" };

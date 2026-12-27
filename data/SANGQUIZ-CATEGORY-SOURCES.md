@@ -123,6 +123,10 @@ Eksempler:
 - Lukas Graham – `7 Years`: 2015 (dansk udgivelse før internationalt hit)
 - D-A-D – `Laugh 'n' 1/2`: 1991, rettet fra 1989 efter bandets
   [officielle albumdiskografi](https://d-a-d.com/music/riskin-it-all/).
+- Lorde – `Royals` udkom i 2012 på [The Love Club EP](https://github.com/aropixel/forkstify-catalog/blob/317fcbce25dd06250191fd0a7e9cd51e3ec995a7/discography/lorde.toml#L24).
+  EP’en kunne [hentes gratis i november 2012](https://github.com/alaym3/musician-network-analysis/blob/642d6093aad526e04c026fc6a1663a52d4eaa775/Wikipages/Lorde.txt#L56) før det kommercielle salg i 2013.
+- Sia – soloversionen af `Cheap Thrills` udkom [17. december 2015](https://github.com/dariusturcu22/hittiguess/blob/1bce949d3b11c246a281d67e1428b2aa40ac4c2c/ai/benchmark/captures/musicbrainz/sia-cheap-thrills.json).
+  Udgaven med Sean Paul er fra 2016 og skal udelukkes fra den automatiske søgning.
 
 ## Kontrolkilder
 
