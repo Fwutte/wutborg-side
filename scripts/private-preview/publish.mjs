@@ -63,6 +63,14 @@ try {
   run(process.execPath, [wrangler, 'pages', 'download', 'config', 'wutborg-side'], downloaded, true);
   const settings = JSON.parse(run(python, ['-c', 'import json,tomllib,sys; print(json.dumps(tomllib.load(open(sys.argv[1], "rb"))))', path.join(downloaded, 'wrangler.toml')], downloaded, true));
   if (settings.name !== 'wutborg-side') throw new Error('Unexpected Pages project.');
+  // Pages may export an empty [env.production.placement] table. Wrangler
+  // requires a mode when the table exists. Inherit the existing "off"
+  // default only for that empty override. Preserve all explicit settings.
+  const placement = settings.env?.production?.placement;
+  if (settings.placement?.mode === 'off' && placement && typeof placement === 'object' &&
+      !Array.isArray(placement) && Object.keys(placement).length === 0) {
+    delete settings.env.production.placement;
+  }
   const production = { ...settings, ...settings.env?.production };
   if (!production.d1_databases?.some(db => db.binding === 'DB' && db.database_id === '24fdff5f-cf6a-4cfb-a5c3-534cbde42592')) throw new Error('Existing database binding differs; deployment stopped.');
   // Keep existing configuration and secret bindings intact. No migrations,
