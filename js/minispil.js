@@ -60,6 +60,7 @@
     }
     for (const el of filters) el.setAttribute('aria-pressed', String(el.dataset.gameFilter === active));
     $('#catalog-status').textContent = count + ' af ' + games.length + ' spil';
+    $('#game-grid').classList.toggle('full', count === games.length);
     empty.hidden = count > 0;
     shuffle.disabled = !count;
     if (!count) {

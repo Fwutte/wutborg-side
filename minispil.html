@@ -50,11 +50,11 @@
   </header>
   <main class="wrap">
     <section class="showcase" aria-label="Udvalgte spil" aria-roledescription="karrusel">
-        <div class="slide" data-feature="battle-gates" >
+        <div class="slide" data-feature="battle-gates">
           <img class="scene" src="assets/game-previews/borg-bridge.webp" alt="" fetchpriority="high">
           <div class="hero-copy">
             <h2><img src="assets/game-previews/borg-logo.webp" alt="Borgstorm" fetchpriority="high"></h2>
-            <p>Før din hær gennem portene, og indtag borgen.</p>
+            <p>Vælg en port, og før din hær til sejr.</p>
             <div class="actions">
               <a class="primary" href="battle-gates.html" aria-label="Spil Borgstorm nu"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>Spil nu</a>
               <button type="button" class="heart" aria-pressed="false" aria-label="Gem som favorit" hidden><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></button>
@@ -65,7 +65,7 @@
           <img class="scene" src="assets/game-previews/kart-race.webp" alt="" loading="lazy">
           <div class="hero-copy">
             <h2><span>Wutborg <b>Kart</b></span></h2>
-            <p>Ni baner. Syv rivaler. Kom først over målstregen.</p>
+            <p>Slå syv rivaler på ni vilde baner.</p>
             <div class="actions">
               <a class="primary" href="kart-racer.html" aria-label="Spil Wutborg Kart nu"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>Spil nu</a>
               <button type="button" class="heart" aria-pressed="false" aria-label="Gem som favorit" hidden><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></button>
@@ -87,7 +87,7 @@
           <img class="scene" src="assets/game-previews/breaker-play.webp" alt="" loading="lazy">
           <div class="hero-copy">
             <h2><img src="assets/game-previews/neon-logo.webp" alt="Neon Breaker" loading="lazy"></h2>
-            <p>Knus neonblokkene, og slå de sidste vogtere.</p>
+            <p>Knus blokkene, og besejr vogterne.</p>
             <div class="actions">
               <a class="primary" href="brick-breaker.html" aria-label="Spil Neon Breaker nu"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>Spil nu</a>
               <button type="button" class="heart" aria-pressed="false" aria-label="Gem som favorit" hidden><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></button>
@@ -111,16 +111,16 @@
       <div class="tools" hidden>
         <div class="filters" role="group" aria-label="Filtrér spil">
           <button type="button" data-game-filter="all" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-all"/></svg><span>Alle spil</span><small>11</small></button>
-          <button type="button" data-game-filter="solo" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-solo"/></svg><span>Én spiller</span></button>
-          <button type="button" data-game-filter="together" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-together"/></svg><span>Spil sammen</span></button>
+          <button type="button" data-game-filter="solo" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-solo"/></svg><span class="long">Én spiller</span><span class="short">Solo</span></button>
+          <button type="button" data-game-filter="together" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-together"/></svg><span class="long">Spil sammen</span><span class="short">Sammen</span></button>
           <button type="button" data-game-filter="quiz" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-quiz"/></svg><span>Quiz</span></button>
-          <button type="button" data-game-filter="heart" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg><span>Favoritter</span></button>
+          <button type="button" data-game-filter="heart" title="Favoritter" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg><span>Favoritter</span></button>
         </div>
         <button type="button" id="shuffle" class="shuffle" aria-label="Overrask mig" title="Overrask mig"><svg class="icon" aria-hidden="true"><use href="#i-dice"/></svg><span>Overrask mig</span></button>
       </div>
       <p class="sr" id="catalog-status" role="status"></p>
-      <div id="game-grid">
-        <article class="tile" data-game-mode="solo together" data-game-search="to spillere delt skærm wutborg kart 3d grand prix tidskørsel drift racer bil race en spiller nyhed racer" data-score="wutborg-kart">
+      <div id="game-grid" class="full">
+        <article class="tile" data-game-mode="solo together" data-game-search="to spillere delt skærm wutborg kart 3d grand prix tidskørsel drift racer bil race en spiller racer" data-score="wutborg-kart">
           <a class="game-card" href="kart-racer.html" aria-label="Spil Wutborg Kart">
             <div class="art"><img src="assets/game-previews/kart-race.webp" alt="" decoding="async"></div>
             <div class="caption">
@@ -172,7 +172,7 @@
           </a>
           <button type="button" class="heart" aria-pressed="false" aria-label="Gem som favorit" hidden><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></button>
         </article>
-        <article class="tile" data-game-mode="solo" data-game-search="borgstorm battle gates hær soldater tårne strategi porte boss kampagne en spiller nyhed strategi" data-score="borgstorm">
+        <article class="tile" data-game-mode="solo" data-game-search="borgstorm battle gates hær soldater tårne strategi porte boss kampagne en spiller strategi" data-score="borgstorm">
           <a class="game-card" href="battle-gates.html" aria-label="Spil Borgstorm">
             <div class="art"><img src="assets/game-previews/borg-bridge.webp" alt="" loading="lazy" decoding="async"></div>
             <div class="caption">
@@ -250,7 +250,7 @@
           </a>
           <button type="button" class="heart" aria-pressed="false" aria-label="Gem som favorit" hidden><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></button>
         </article>
-        <article class="tile" data-game-mode="quiz solo together" data-game-search="året der gik 2026 nytår quiz hold alene sammen nytårsquiz" data-score="">
+        <article class="tile year" data-game-mode="quiz solo together" data-game-search="året aaret der gik 2026 nytår nytaar quiz hold alene sammen nytårsquiz" data-score="">
           <a class="game-card" href="aaret-der-gik.html" aria-label="Spil Året der gik 2026">
             <div class="art"><img src="assets/game-previews/aaret.jpg" alt="" loading="lazy" decoding="async"></div>
             <div class="caption">

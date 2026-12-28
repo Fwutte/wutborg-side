@@ -73,10 +73,10 @@ h1 { font-size: 17px; font-weight: 750; padding-left: 30px; border-left: 1px sol
 }
 .hero-copy { display: grid; align-content: center; justify-items: start; width: 42%; height: 100%; padding-left: 4.5% }
 .hero-copy h2 { width: 100%; height: clamp(128px,11vw,151px); position: relative }
-.hero-copy h2 img { height: 100%; width: auto; max-width: 100%; object-fit: contain; object-position: left center }
+.hero-copy h2 img { -webkit-user-drag: none; height: 100%; width: auto; max-width: 100%; object-fit: contain; object-position: left center }
 .hero-copy h2 span { display: flex; flex-direction: column; justify-content: center; font-size: clamp(41px,4.1vw,58px); height: 100%; text-transform: uppercase; line-height: .87; letter-spacing: -.06em; transform: skew(-9deg); font-weight: 1000; text-shadow: 0 4px #0b172b }
 .hero-copy h2 b { font-size: 1.63em; color: var(--gold); font-weight: inherit }
-.hero-copy p { margin: 12px 0 22px; max-width: 345px; font-size: clamp(16px,1.3vw,18px); font-weight: 500; line-height: 1.4; color: #f5f7ff; text-wrap: balance; text-shadow: 0 2px 6px #00102c }
+.hero-copy p { margin: 12px 0 22px; max-width: 355px; font-size: clamp(16px,1.3vw,18px); font-weight: 500; line-height: 1.4; color: #f5f7ff; text-wrap: balance; text-shadow: 0 2px 6px #00102c }
 .actions { gap: 14px }
 .primary,.secondary { justify-content: center; padding: 0 29px; gap: 10px; border-radius: 15px; height: 52px; font-size: 18px; font-weight: 900; letter-spacing: -.03em }
 .primary { background: linear-gradient(#ffe476,#ffd035); color: #19172a; box-shadow: 0 4px #e89416, 0 9px 18px #0003, inset 0 1px #fff5b2; transform: translateY(-2px) }
@@ -99,6 +99,7 @@ h1 { font-size: 17px; font-weight: 750; padding-left: 30px; border-left: 1px sol
 #spil,.records h2 { scroll-margin-top: 16px }
 .tools { margin: 30px 0 21px; gap: 12px; justify-content: space-between }
 .filters { gap: 9px }
+.filters .short { display: none }
 .filters button,.shuffle {
   min-height: 44px; padding: 0 17px; font-size: 15px; border-radius: 14px;
   border: 1px solid var(--edge); background: #1b1d32; color: #d3d6e8;
@@ -115,13 +116,25 @@ h1 { font-size: 17px; font-weight: 750; padding-left: 30px; border-left: 1px sol
 .game-card { display: flex; flex-direction: column; height: 100%; border-radius: 19px; background: var(--surface); box-shadow: inset 0 0 0 1px #ffffff0d, 0 6px 12px #08071840 }
 .art { position: relative; aspect-ratio: 1.73; overflow: hidden; background: #12112a; border-radius: 19px 19px 0 0 }
 .art img { height: 100%; object-fit: cover; object-position: var(--position,50% 50%) }
-[data-score="snake"] { --position: center 47% }
+[data-score="snake"] { --position: center 50% }
 [data-score="tetris"] { --position: center 92% }
 [data-score="fire-paa-stribe"] { --position: center 84% }
 [data-score="pips-skybound"] { --position: center 85% }
 [data-score="sangquiz"] { --position: center 62% }
 [data-score="monster-battle-arena"] .art img { object-position: left center }
-[data-score=""] .art img { object-fit: contain; background: #0a2148 }
+/* The year quiz has a panoramic title screen. Keep it wide in the full grid. */
+.full .year { grid-column: span 2 }
+.full .year .art { aspect-ratio: 3.58 }
+.year .art img { background: #0a2148 }
+@media(min-width:601px) { .full .year .art img { object-position: center 68% } }
+.year .meta { text-wrap: balance }
+@media(min-width:761px) {
+  [data-feature="geometry-dash"] .scene { width: 64%; object-position: center 66% }
+  [data-feature="geometry-dash"]::before { background: linear-gradient(90deg, var(--shade) 36%, transparent 50%) }
+  [data-feature="kart-racer"] .scene { object-position: center 63% }
+  [data-feature="brick-breaker"] .scene { width: 61%; object-position: center 95% }
+  [data-feature="brick-breaker"]::before { background: linear-gradient(90deg, var(--shade) 39%, transparent 56%) }
+}
 .tile .heart { position: absolute; right: 10px; top: 10px; width: 37px; height: 37px; background: #0a0c238f; border-color: #ffffff47 }
 .tile .heart .icon { width: 18px; height: 18px; stroke-width: 2.1 }
 .caption { gap: 6px; justify-content: space-between; padding: 15px 17px 17px; flex: 1 }
@@ -240,11 +253,12 @@ body:has(dialog[open]) { overflow: hidden }
   .slide::after { inset: auto 0 0; height: 38%; mask-image: linear-gradient(0deg,#000 0%,transparent 100%) }
   .hero-copy { width: 100%; height: auto; padding: 0 18px; position: absolute; bottom: 19px }
   .hero-copy h2 { height: clamp(73px,18vw,91px); filter: drop-shadow(0 3px 4px #04142266) }
+  .hero-copy h2 img { max-width: calc(100% - 110px) }
   .hero-copy h2 span { margin-left: 5px; font-size: clamp(25px,6.6vw,32px) }
   .hero-copy p { line-height: 1.28; max-width: none; font-size: clamp(13px,3.55vw,16px); margin: 6px 0 15px; text-wrap: pretty; font-weight: 550 }
   .controls { right: 15px; bottom: 21px; gap: 5px }
-  .dots { position: absolute; right: 0; bottom: 64px; padding: 0 3px; background: none; backdrop-filter: none }
-  .dots button { width: 19px; height: 33px }
+  .dots { position: absolute; right: 0; bottom: 102px; padding: 0 5px; background: #060c2580; backdrop-filter: blur(7px) }
+  .dots button { width: 23px; height: 30px }
   .dots button::after { width: 6px; height: 6px }
   .dots [aria-current=true]::after { width: 15px }
   .tools { margin: 18px 0 14px; gap: 6px }
@@ -256,6 +270,7 @@ body:has(dialog[open]) { overflow: hidden }
   .shuffle { width: 41px }
   .shuffle .icon { width: 20px; height: 20px }
   #game-grid { gap: 15px 12px }
+  .full .year .art { aspect-ratio: 2.8 }
   .art { aspect-ratio: 1.36; border-radius: 15px 15px 0 0 }
   .game-card { border-radius: 15px }
   .caption { padding: 11px 11px 13px; align-items: flex-start }
@@ -273,20 +288,25 @@ body:has(dialog[open]) { overflow: hidden }
   [data-score="monster-battle-arena"] .art img { object-position: center }
   .pick-copy { padding: 18px 16px 21px }
 }
+@media(max-width:440px) {
+  .filters .short { display: inline }
+  .filters .long { display: none }
+  .filters button { padding-inline: 5px }
+}
 @media(max-width:380px) {
   .wrap { width: calc(100% - 24px) }
   .bar { gap: 7px }
   .brand { font-size: 19px }
   .brand > svg { width: 32px; margin-right: 5px }
   h1 { font-size: 14px; padding-left: 9px }
-  .filters button { padding: 0 4px; font-size: 12px }
+  .filters button { padding: 0 3px; font-size: 12px }
   .filters,.tools { gap: 4px }
-  .filters [data-game-filter=heart],.shuffle { width: 36px }
+  .filters [data-game-filter=heart],.shuffle { width: 37px }
   .caption { padding-inline: 9px }
   .meta { font-size: 11px }
   .hero-copy { padding-inline: 13px }
-  .hero-copy p { font-size: 12px }
+  .hero-copy p { font-size: 13px }
   .controls { right: 11px }
-  .dots { bottom: 76px }
+  .dots { bottom: 101px }
   .actions { gap: 8px }
 }
