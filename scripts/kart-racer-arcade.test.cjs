@@ -84,6 +84,8 @@ test('start boost rewards the 2 cue, including drift input with auto-accelerate'
  const early=raceFor();early.state='countdown';for(let i=0;i<181;i++)early.update(1/60,gas);assert.equal(early.player.boostTimer,0);assert.ok(early.player.spinTimer>0);
 });
 const straight={length:100000,halfWidth:10000,surfaceAt:()=> 'asphalt',isShortcut:()=>false,slopeAt:()=>0,
+    routeAt:()=>null,onPavement(road){return road.distance<=this.halfWidth;},
+    corridor(road){return {heading:road.heading,limit:this.halfWidth+62};},
  at:s=>({x:s,y:0,s,elevation:0,slope:0,heading:0}),nearest:(x,y)=>({x,y:0,s:x,index:0,elevation:0,slope:0,heading:0,lateral:y,distance:Math.abs(y)})};
 function kartFor(){const k=new Kart(DRIVERS[0]);k.reset(straight);k.speed=280;return k;}
 test('braking inside a drift reduces speed without discarding its charge',()=>{

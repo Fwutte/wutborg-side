@@ -16,24 +16,27 @@
   // Visual and audio feedback only. Never feed camera easing back into the kart.
   function speedCues(kart){
     const speed=Math.max(0,kart?.speed||0);
-    const pace=clamp(speed/(kart?.driver?.maxSpeed||360),0,1);
+    const pace=clamp(speed/(kart?.driver?.maxSpeed||450),0,1);
     const turbo=kart?.boostTimer>0||kart?.starTimer>0;
     const rush=turbo?.35+.65*pace:0;
     const tow=pace*clamp(kart?.slipstream||0,0,1);
-    return {pace,rush,tow,wind:pace*pace*(.65+.35*clamp((speed-340)/140,0,1))};
+    return {pace,rush,tow,wind:pace*pace*(.78+.22*clamp((speed-420)/160,0,1))};
   }
   function chaseView(kart,portrait,reduced){
     const {pace,rush,tow}=speedCues(kart);
+    // A lower, wider lens at speed makes the road rush past the kart.
+    // Keep a fixed view and omit peripheral effects for reduced motion.
     const flow=reduced?0:pace*pace*(3-2*pace);
     const boost=reduced?0:rush,draft=reduced?0:tow;
     const turn=clamp((kart.yawRate||0)/1.6,-1,1);
+    const fast=clamp((pace-.62)/.38,0,1);
     return {
-      fov:(portrait?61:38)+(portrait?10:7)*flow+7*boost+2*draft,
-      distance:(portrait?9.8:10.1)-.98*flow+.32*boost,
-      height:(portrait?5:4.7)-.45*flow+.14*boost,
-      aim:(portrait?10:10.8)+2.53*flow,
-      bank:flow?turn*flow*(kart.drifting?.039:.022):0,
-      streaks:Math.min(1,.21*Math.max(0,(flow-.6)/.4)+.74*boost+.18*draft),
+      fov:(portrait?61:39)+(portrait?14:13)*flow+8*boost+2*draft,
+      distance:(portrait?9.8:10.1)-(portrait?1.95:2.55)*flow+.28*boost,
+      height:(portrait?5:4.7)-(portrait?1.15:1.55)*flow+.08*boost,
+      aim:(portrait?10:10.8)+3.6*flow,
+      bank:turn*flow*(kart.drifting?.043:.025),
+      streaks:reduced?0:Math.min(1,.38*fast*fast+.66*boost+.18*draft),
       boost
     };
   }
@@ -104,7 +107,7 @@
     });
     const xs=samples.map(p=>p.x),ys=samples.map(p=>p.y),padding=Math.max(config.halfWidth+160,...config.forks.map(r=>Math.abs(r.reach)+r.width+35));
     const bounds={minX:Math.min(...xs)-padding,maxX:Math.max(...xs)+padding,minY:Math.min(...ys)-padding,maxY:Math.max(...ys)+padding};
-    const track = { revision:14, ...config, length, samples, bounds, step:length/segments,
+    const track = { revision:15, ...config, length, samples, bounds, step:length/segments,
       cx:(bounds.minX+bounds.maxX)/2,cy:(bounds.minY+bounds.maxY)/2,width:bounds.maxX-bounds.minX,height:bounds.maxY-bounds.minY };
     // Cosine hills join the start/finish seamlessly and keep every gradient driveable.
     track.elevationAt = function(s) {
@@ -279,14 +282,14 @@
     return track;
   }
   const DRIVERS = [
-    { id:"max", name:"Max", color:"#f45140", accent:"#ffdb7c", className:"Allround", maxSpeed:360, acceleration:220, handling:2.5, weight:1 },
-    { id:"luna", name:"Luna", color:"#8d76ef", accent:"#e2d8ff", className:"Smidig", maxSpeed:346, acceleration:245, handling:2.8, weight:.85 },
-    { id:"freja", name:"Freja", color:"#f080a8", accent:"#fff0d6", className:"Lynstart", maxSpeed:342, acceleration:260, handling:2.65, weight:.8 },
-    { id:"otto", name:"Otto", color:"#f0bc41", accent:"#ffedba", className:"Topfart", maxSpeed:383, acceleration:196, handling:2.28, weight:1.3 },
-    { id:"nova", name:"Nova", color:"#46c59b", accent:"#d0ffeb", className:"Smidig", maxSpeed:350, acceleration:240, handling:2.75, weight:.85 },
-    { id:"bjorn", name:"Bjørn", color:"#5494e6", accent:"#d6ecff", className:"Stærk", maxSpeed:378, acceleration:204, handling:2.3, weight:1.4 },
-    { id:"alma", name:"Alma", color:"#f88b43", accent:"#ffe5b8", className:"Allround", maxSpeed:358, acceleration:230, handling:2.55, weight:1 },
-    { id:"storm", name:"Storm", color:"#aabacb", accent:"#f3fcff", className:"Topfart", maxSpeed:380, acceleration:198, handling:2.35, weight:1.2 },
+    { id:"max", name:"Max", color:"#f45140", accent:"#ffdb7c", className:"Allround", maxSpeed:450, acceleration:308, handling:2.5, weight:1 },
+    { id:"luna", name:"Luna", color:"#8d76ef", accent:"#e2d8ff", className:"Smidig", maxSpeed:432, acceleration:343, handling:2.8, weight:.85 },
+    { id:"freja", name:"Freja", color:"#f080a8", accent:"#fff0d6", className:"Lynstart", maxSpeed:428, acceleration:364, handling:2.65, weight:.8 },
+    { id:"otto", name:"Otto", color:"#f0bc41", accent:"#ffedba", className:"Topfart", maxSpeed:479, acceleration:274, handling:2.28, weight:1.3 },
+    { id:"nova", name:"Nova", color:"#46c59b", accent:"#d0ffeb", className:"Smidig", maxSpeed:438, acceleration:336, handling:2.75, weight:.85 },
+    { id:"bjorn", name:"Bjørn", color:"#5494e6", accent:"#d6ecff", className:"Stærk", maxSpeed:472, acceleration:286, handling:2.3, weight:1.4 },
+    { id:"alma", name:"Alma", color:"#f88b43", accent:"#ffe5b8", className:"Allround", maxSpeed:448, acceleration:322, handling:2.55, weight:1 },
+    { id:"storm", name:"Storm", color:"#aabacb", accent:"#f3fcff", className:"Topfart", maxSpeed:475, acceleration:277, handling:2.35, weight:1.2 },
   ];
   const ITEM_TYPES = {
     magnet:{name:"Magnetfelt",icon:"⊃",color:"#6fffd4",help:"Saml mønter på afstand i fem sekunder"},

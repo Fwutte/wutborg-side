@@ -792,15 +792,11 @@ export class KartRacer3DRenderer {
       if(this.camera.view?.enabled)this.camera.clearViewOffset();
       const pose=renderPose(p,alpha),slip=window.WutborgKartData.angleDelta(p.heading,p.velocityHeading);
       const reduced=this.reducedMotion.matches;
-      const route=race.track.routeAt(p.road),ahead=p.road.s+Math.max(0,p.speed)*(portrait?.62:.87);
-      const preview=route&&ahead<route.finish?route.at(ahead):race.track.at(ahead);
-      const tangent=route?route.at(p.road.s).heading:p.road.heading;
-      const bend=THREE.MathUtils.clamp(window.WutborgKartData.angleDelta(tangent,preview.heading),-.65,.65);
-      const lead=lookBack||reduced||p.wrongWay||p.spinTimer?0:bend*(p.drifting?.23:.16);
-      const followHeading=pose.heading+THREE.MathUtils.clamp(slip,-.65,.65)*(p.drifting?.76:.35)+lead;
+      // Keep the horizon tied to the kart, including when driving across a bend.
+      const followHeading=pose.heading+THREE.MathUtils.clamp(slip,-.65,.65)*(p.drifting?.79:.38);
       const delta=window.WutborgKartData.angleDelta(this.cameraHeading,followHeading);
       if(this.cameraRecoveries!==p.recoveries){this.cameraReady=false;this.cameraRecoveries=p.recoveries;}
-      if(!this.cameraReady)this.cameraHeading=followHeading;else this.cameraHeading+=delta*(1-Math.exp(-(p.drifting?8.5:7)*dt));
+      if(!this.cameraReady)this.cameraHeading=followHeading;else this.cameraHeading+=delta*(1-Math.exp(-(p.drifting?10:9)*dt));
       const viewHeading=this.cameraHeading+(lookBack?Math.PI:0),direction=lookBack?-1:1;
       const forward=new THREE.Vector3(Math.cos(viewHeading),0,Math.sin(viewHeading)),position=world(pose);
       const view=window.WutborgKartData.chaseView(p,portrait,reduced);
@@ -841,7 +837,7 @@ export class KartRacer3DRenderer {
       }
       uniforms.strength.value=this.cameraReady&&!reduced
         ?damp(uniforms.strength.value,intensity,view.boost?17:6,dt):intensity;
-      uniforms.travel.value+=dt*Math.max(0,p.speed)/570*(1+view.boost*.45);
+      uniforms.travel.value+=dt*Math.max(0,p.speed)/430*(1+view.boost*.5);
       uniforms.turn.value=turn*.085;
       if(race.options?.mode==="split")this.splitTrails[p.index]={travel:uniforms.travel.value,strength:uniforms.strength.value};
       this.trails.visible=uniforms.strength.value>.005&&!lookBack&&!reduced;

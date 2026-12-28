@@ -1,11 +1,12 @@
 const assert=require("node:assert/strict");
-const fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
+const fs=require("node:fs"),path=require("node:path");
 const root=path.resolve(__dirname,"..");
 let seed=7;
 const math=Object.create(Math);
 math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
-const context={window:{addEventListener(){}},Math:math,console};
-for(const file of ["js/kart-racer-data.js","js/kart-racer.js"])vm.runInNewContext(fs.readFileSync(path.join(root,file),"utf8"),context);
+// Use the same deterministic in-process harness as the AI benchmarks.
+const context={window:{addEventListener(){}},navigator:{}};
+for(const file of ["js/kart-racer-data.js","js/kart-racer.js"])new Function("window","Math","navigator",fs.readFileSync(path.join(root,file),"utf8"))(context.window,math,context.navigator);
 const {data,formatTime,testHooks}=context.window.WutborgKart;
 const {Kart,Race,RaceAI,InputManager,KartGame,readSave,EMPTY}=testHooks;
 const {TRACKS,DRIVERS,DIFFICULTIES,angleDelta}=data;
@@ -13,13 +14,13 @@ const gas={...EMPTY,accelerate:true};
 let checks=0;
 function test(name,run){run();checks++;console.log("  OK  "+name);}
 function raceFor(track=TRACKS[0],options={}){const race=new Race(track,DRIVERS,options);race.start("max");return race;}
-function position(race,k,s,offset=0){const p=race.track.at(s,offset);k.x=p.x;k.y=p.y;k.speed=200;race.elapsed+=1/60;race.updateKartProgress(k);}
+function position(race,k,s,offset=0){const p=race.track.at(s,typeof offset==="function"?offset(race.track,s):offset);k.x=p.x;k.y=p.y;k.speed=200;race.elapsed+=1/60;race.updateKartProgress(k);}
 function march(race,k,from,to,offset=0){const direction=Math.sign(to-from);for(let s=from+direction*8;direction*(to-s)>=0;s+=direction*8)position(race,k,s,offset);position(race,k,to,offset);}
 
-test("six closed, distinct tracks; pickups and grid stay on the road",()=>{
-  assert.equal(TRACKS.length,6);assert.equal(DRIVERS.length,8);
+test("nine closed, distinct tracks; pickups and grid stay on the road",()=>{
+  assert.equal(TRACKS.length,9);assert.equal(DRIVERS.length,8);
   for(const t of TRACKS){
-    assert.equal(t.samples.length,1024);assert.ok(t.length>10000);
+    assert.equal(t.samples.length,2048);assert.ok(t.length>10000);
     const a=t.at(0),b=t.at(t.length);assert.ok(Math.hypot(a.x-b.x,a.y-b.y)<.001);
     for(let s=0;s<t.length;s+=47){
       const p=t.at(s),n=t.nearest(p.x,p.y);
@@ -30,19 +31,19 @@ test("six closed, distinct tracks; pickups and grid stay on the road",()=>{
     for(const p of [...t.coins,...t.itemBoxes,...t.boostPads])assert.ok(t.isRoad(p.x,p.y));
     for(let i=0;i<8;i++){const k=new Kart(DRIVERS[i],i);k.reset(t);assert.ok(t.isRoad(k.x,k.y));}
   }
-  assert.equal(new Set(TRACKS.map(t=>Math.round(t.length))).size,6);
+  assert.equal(new Set(TRACKS.map(t=>Math.round(t.length))).size,9);
 });
 test("expanded roads and hills remain continuous, wide and within their maps",()=>{
   for(const t of TRACKS){
-    assert.equal(t.revision,7);assert.ok(t.bridge[0]<t.bridge[1]);
+    assert.equal(t.revision,15);assert.ok(t.bridge[0]<t.bridge[1]);
     assert.ok(Math.abs(t.elevationAt(-.01)-t.elevationAt(t.length+.01))<.01);
     assert.ok(Math.abs(t.slopeAt(-.01)-t.slopeAt(t.length+.01))<.001);
     let highest=0;
     for(let s=0;s<t.length;s+=37){
       const p=t.at(s),bend=Math.abs(angleDelta(p.heading,t.at(s+20).heading));
-      assert.ok(20/Math.max(bend,.00001)>t.halfWidth+75,"both road edges must stay free of offset cusps");
+      assert.ok(20/Math.max(bend,.00001)>t.widthAt(s)+75,"both road edges must stay free of offset cusps");
       assert.ok(Math.abs(p.slope)<.25,"no abrupt hill faces");highest=Math.max(highest,p.elevation);
-      for(const offset of [-t.halfWidth-62,t.halfWidth+62]){
+      for(const offset of [-t.widthAt(s)-62,t.widthAt(s)+62]){
         const edge=t.at(s,offset),near=t.nearest(edge.x,edge.y);
         assert.ok(Math.abs(near.distance-Math.abs(offset))<2,"run-off must not intersect another section");
         assert.ok(edge.x>t.bounds.minX&&edge.x<t.bounds.maxX&&edge.y>t.bounds.minY&&edge.y<t.bounds.maxY);
@@ -60,10 +61,10 @@ test("karts and recovery follow the same hill height as the road",()=>{
   }
 });
 test("new course records are isolated while driver preferences are retained",()=>{
-  const track=TRACKS[0],oldKey=track.id+":v5:normal";
+  const track=TRACKS[0],oldKey=track.id+":v14:normal";
   const saved=readSave({getItem:()=>JSON.stringify({records:{[oldKey]:{time:45}},settings:{driver:"luna",autoGas:true}})});
   const key=KartGame.prototype.recordKey.call({track,mode:"single",difficulty:"normal"});
-  assert.equal(key,track.id+":v7:normal");assert.notEqual(key,oldKey);assert.equal(saved.records[key],undefined);assert.equal(saved.records[oldKey].time,45);
+  assert.equal(key,track.id+":v15:normal");assert.notEqual(key,oldKey);assert.equal(saved.records[key],undefined);assert.equal(saved.records[oldKey].time,45);
   assert.equal(saved.settings.driver,"luna");assert.equal(saved.settings.autoGas,true);
 });
 test("countdown, correct rear grid position and start boost timing",()=>{
@@ -83,7 +84,7 @@ test("acceleration, braking, reverse and off-road slowdown",()=>{
   assert.ok(k.speed<before-90);
   for(let i=0;i<120;i++)k.update(1/60,{...EMPTY,brake:true},TRACKS[0]);
   assert.ok(k.speed<0&&k.speed>=-95);
-  k.reset(TRACKS[0]);const p=TRACKS[0].at(300,TRACKS[0].halfWidth+30);
+  k.reset(TRACKS[0]);const p=TRACKS[0].at(300,TRACKS[0].widthAt(300)+30);
   Object.assign(k,{x:p.x,y:p.y,heading:p.heading,velocityHeading:p.heading,speed:300,road:TRACKS[0].nearest(p.x,p.y)});
   k.update(1/60,gas,TRACKS[0]);assert.ok(k.offroad);assert.ok(k.speed<300);
 });
@@ -96,7 +97,7 @@ test("drift builds charge, releases a turbo and cannot charge at rest",()=>{
   k.drifting=true;k.driftTimer=2;k.applySpin();assert.equal(k.boostTimer,0,"a hit must cancel a drift without granting a turbo");
 });
 test("laps count at the finish after all 12 gates, on asphalt and run-off",()=>{
-  for(const offset of [0,TRACKS[0].halfWidth+30]){
+  for(const offset of [0,(t,s)=>t.widthAt(s)+5]){
     const r=raceFor(),k=r.player,L=r.track.length;r.state="racing";
     const start=k.raceDistance;
     march(r,k,start,L-15,offset);assert.equal(k.lap,0);
@@ -165,6 +166,8 @@ test("malformed or unavailable storage and time rounding",()=>{
 // An unbounded flat road isolates handling from barriers, pickups and course curvature.
 function handlingTrack(surface="asphalt"){
   return {halfWidth:100000,surfaceAt:()=>surface,isShortcut:()=>false,slopeAt:()=>0,
+    routeAt:()=>null,onPavement(road){return road.distance<=this.halfWidth;},
+    corridor(road){return {heading:road.heading,limit:this.halfWidth+62};},
     at:s=>({x:s,y:0,s,elevation:0,slope:0,heading:0}),
     nearest:(x,y)=>({x,y:0,s:x,index:0,elevation:0,slope:0,heading:0,lateral:y,distance:Math.abs(y)})};
 }
@@ -175,6 +178,67 @@ function handlingKart(speed=0,track=handlingTrack()){
 }
 function drive(kart,track,input,seconds){for(let i=0;i<Math.round(seconds*60);i++)kart.update(1/60,input,track);}
 
+test("old steering preferences cannot turn either player near edges or on side routes",()=>{
+  for(const t of TRACKS){
+    const r=raceFor(t,{mode:"split",entrants:["luna"],assist:true,autoGas:true});
+    r.state="racing";r.karts=r.humans;
+    const fork=t.routes[0],s=t.length*.035;
+    const points=[t.at(s,t.widthAt(s)*.86),fork.at(fork.start+(fork.finish-fork.start)*.32)];
+    for(const [i,k] of r.humans.entries()){
+      const p=points[i],heading=p.heading+.12;
+      Object.assign(k,p,{heading,velocityHeading:heading,speed:340,road:t.nearest(p.x,p.y)});
+      assert.ok(i?t.routeAt(k.road):k.road.distance>t.widthAt(s)*.73);
+    }
+    const headings=r.humans.map(k=>k.heading);
+    for(let i=0;i<9;i++)r.update(1/60,[gas,gas]);
+    r.humans.forEach((k,i)=>{assert.equal(k.yawRate,0);assert.equal(k.heading,headings[i]);});
+  }
+});
+test("manual lock and drift do not match the bend of the road",()=>{
+  for(const drift of [false,true]){
+    const results=[0,.001].map(bend=>{
+      const t=handlingTrack(),k=handlingKart(400,t);
+      t.at=s=>({x:s,y:0,s,heading:s*bend,elevation:0,slope:0});
+      for(let i=0;i<40;i++)k.update(1/60,{...gas,steer:1,drift},t,true);
+      assert.equal(k.drifting,drift);assert.ok(k.heading>.35);
+      return [k.heading,k.velocityHeading,k.x,k.y];
+    });
+    assert.deepEqual(results[0],results[1]);
+  }
+});
+test("top speed and acceleration come from travel, with room for a turbo",()=>{
+  const t=handlingTrack();
+  for(const driver of DRIVERS){
+    const k=new Kart(driver);k.reset(t);
+    drive(k,t,gas,1);assert.ok(k.speed>230);
+    drive(k,t,gas,5);const x=k.x;
+    drive(k,t,gas,1);assert.ok(Math.abs(k.x-x-driver.maxSpeed)<1);
+    assert.ok(k.x-x>=427);assert.equal(k.gear,5);
+    k.boostTimer=1.5;drive(k,t,gas,1);assert.ok(k.speed>driver.maxSpeed+80);
+  }
+});
+test("short taps are precise at speed and sustained steering reaches full lock",()=>{
+  const t=handlingTrack();
+  for(const side of [-1,1]){
+    const k=handlingKart(450,t);
+    drive(k,t,{...gas,steer:side},.1);drive(k,t,gas,.3);
+    assert.ok(side*k.heading>.04&&side*k.heading<.11);
+    drive(k,t,{...gas,steer:side},.5);assert.ok(side*k.yawRate>1.3);
+  }
+});
+test("speed opens the view in both orientations; reduced motion keeps the lens fixed",()=>{
+  const t=handlingTrack(),k=handlingKart(0,t);
+  for(const portrait of [false,true]){
+    k.speed=k.boostTimer=0;
+    const idle=data.chaseView(k,portrait,false),fixed=data.chaseView(k,portrait,true);
+    k.speed=k.driver.maxSpeed;const fast=data.chaseView(k,portrait,false);
+    k.boostTimer=1;const boost=data.chaseView(k,portrait,false);
+    assert.ok(fast.fov>idle.fov+10&&fast.height<idle.height&&fast.distance<idle.distance);
+    assert.ok(fast.streaks>0&&boost.streaks>fast.streaks&&boost.fov>fast.fov);
+    assert.deepEqual(data.chaseView(k,portrait,true),fixed);
+    k.speed=-80;k.boostTimer=0;assert.equal(data.chaseView(k,portrait,false).streaks,0);
+  }
+});
 test("stationary steering cannot rotate a kart and reverse steering changes direction",()=>{
   const track=handlingTrack(),parked=handlingKart(0,track);
   drive(parked,track,{...EMPTY,steer:1},1);assert.equal(parked.heading,0);assert.equal(parked.speed,0);
@@ -203,8 +267,8 @@ test("partial throttle and brake remain proportional; braking pauses before reve
   drive(reverse,track,gas,1);assert.ok(reverse.speed>100);
 });
 test("boost expiration decelerates smoothly instead of snapping to a speed cap",()=>{
-  const track=handlingTrack(),kart=handlingKart(470,track);kart.boostTimer=.001;
-  kart.update(1/60,gas,track);assert.ok(kart.speed>450&&kart.speed<470);
+  const track=handlingTrack(),kart=handlingKart(590,track);kart.boostTimer=.001;
+  kart.update(1/60,gas,track);assert.ok(kart.speed>570&&kart.speed<590);
   drive(kart,track,gas,3);assert.ok(kart.speed<=kart.driver.maxSpeed+1);
 });
 test("drift responds to countersteer, restores grip and cannot charge on a straight",()=>{
@@ -253,7 +317,7 @@ test("reverse travel warns about wrong way and recovery clears handling state",(
 });
 test("gamepad deadzone, analog triggers, D-pad and reconnecting item edges",()=>{
   const pad={connected:true,axes:[.08],buttons:Array.from({length:16},()=>({pressed:false,value:0}))};
-  context.navigator={getGamepads:()=>[null,pad]};
+  context.navigator.getGamepads=()=>[null,pad];
   try{
     const input=new InputManager();assert.equal(input.read().steer,0);
     pad.axes[0]=.5;pad.buttons[7].value=.4;
@@ -263,7 +327,7 @@ test("gamepad deadzone, analog triggers, D-pad and reconnecting item edges",()=>
     pad.buttons[2].pressed=true;assert.equal(input.read().itemPressed,true);assert.equal(input.read().itemPressed,false);
     pad.connected=false;controls=input.read();assert.equal(controls.brake,false);assert.equal(controls.steer,0);
     pad.connected=true;assert.equal(input.read().itemPressed,true);
-  }finally{delete context.navigator;}
+  }finally{delete context.navigator.getGamepads;}
 });
 test("fixed-step handling stays stable across 30, 60 and 144 Hz render schedules",()=>{
   function simulate(fps){
@@ -291,4 +355,4 @@ for(const difficulty of Object.keys(DIFFICULTIES))for(const track of TRACKS){
     assert.equal(new Set(r.karts.map(k=>k.rank)).size,8);
   });
 }
-console.log(`Kart: ${checks} behavior checks passed, including 18 complete eight-driver races.`);
+console.log(`Kart: ${checks} behavior checks passed, including 27 complete eight-driver races.`);

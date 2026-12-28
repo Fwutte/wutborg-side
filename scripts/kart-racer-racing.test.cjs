@@ -10,6 +10,8 @@ function raceFor(){const r=new Race(TRACKS[0],DRIVERS,{mode:"single"});r.start("
 function place(k,x=0,y=0,speed=300){Object.assign(k,{x,y,speed,heading:0,velocityHeading:0,elevation:0,airHeight:0,offroad:false,spinTimer:0,slipstream:0});}
 function charge(r,seconds=1.4){for(let i=0;i<seconds*60;i++)r.updateSlipstreams(1/60);}
 const straight={length:100000,halfWidth:10000,surfaceAt:()=>"asphalt",isShortcut:()=>false,slopeAt:()=>0,
+    routeAt:()=>null,onPavement(road){return road.distance<=this.halfWidth;},
+    corridor(road){return {heading:road.heading,limit:this.halfWidth+62};},
   at:s=>({x:s,y:0,s,elevation:0,slope:0,heading:0}),
   nearest:(x,y)=>({x,y:0,s:x,index:0,elevation:0,slope:0,heading:0,lateral:y,distance:Math.abs(y)})};
 
@@ -44,10 +46,10 @@ test("proximity uses physical positions and excludes elevated or finished oppone
   r.karts[1].elevation=0;r.karts[1].finished=true;assert.equal(r.proximity().length,0);
 });
 test("automatic gears shift up, avoid hunting, and select reverse and neutral",()=>{
-  const k=new Kart(DRIVERS[0]);k.reset(straight);k.speed=100;
+  const k=new Kart(DRIVERS[0]);k.reset(straight);k.speed=125;
   for(let i=0;i<60;i++)k.updateDrivetrain(1/60,1);
   assert.equal(k.gear,2);const rpm=k.rpm;
-  for(let i=0;i<60;i++){k.speed=i%2?85:90;k.updateDrivetrain(1/60,1);}assert.equal(k.gear,2);
+  for(let i=0;i<60;i++){k.speed=i%2?106:112;k.updateDrivetrain(1/60,1);}assert.equal(k.gear,2);
   k.speed=50;for(let i=0;i<30;i++)k.updateDrivetrain(1/60,0);assert.equal(k.gear,1);
   k.speed=-40;k.updateDrivetrain(1/60,0);assert.equal(k.gear,-1);
   k.speed=0;for(let i=0;i<60;i++)k.updateDrivetrain(1/60,0);assert.equal(k.gear,0);assert.ok(k.rpm<1201);assert.ok(rpm>1200);

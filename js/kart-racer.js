@@ -6,7 +6,9 @@
   const STEP=1/60,STORAGE_KEY="wutborg.kart.v2";
   const EMPTY={steer:0,accelerate:false,brake:false,drift:false,itemPressed:false,lookBack:false,defend:false,launch:false};
   const roadWidth=(track,s)=>track.widthAt?.(s)??track.halfWidth;
-  const boostPower=k=>k.quayTimer>0?224:125;
+  const TURBO_SPEED=150;
+  const boostPower=k=>k.quayTimer>0?260:TURBO_SPEED;
+  const kmh=speed=>Math.round(Math.abs(speed)*.52);
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   const formatTime=seconds=>{
     const cs=Math.round(Math.max(0,Number(seconds)||0)*100);
@@ -124,28 +126,13 @@
       if(this.shiftTimer>0)target*=.84;
       this.rpm=lerp(this.rpm,clamp(target,1200,8200),1-Math.exp(-12*dt));
     }
-    cornerRate(track,branch,speed,side){
-      const s=this.road.s,span=clamp(speed*.46,85,195);
-      const headingAt=x=>branch&&x>=branch.start&&x<=branch.finish?branch.at(x).heading:track.at(x).heading;
-      const bend=side*angleDelta(headingAt(s-span*.35),headingAt(s+span*.65))*speed/span;
-      const error=side*angleDelta(this.velocityHeading,headingAt(s));
-      if(bend<=.025||Math.abs(error)>=.8||this.wrongWay)return null;
-      return clamp(bend+.95*error,.02,.92);
-    }
-    driftYaw(track,branch,speed,assist,brake){
-      // Steering into the slide tightens the line. Countersteer opens it up
-      // without changing the slide direction or starting a second drift.
+    driftYaw(speed,brake){
+      // A sustained slide follows the driver's steering and momentum only.
       const side=this.driftDirection,lock=this.steer*side;
-      const response=clamp(speed/320,.55,1.18)*this.driver.handling/2.5;
-      const manual=(.25+.39*lock)*response;
-      let rate=manual;
-      if(assist&&lock>0){
-        const matched=this.cornerRate(track,branch,speed,side);
-        if(matched!==null)rate=lerp(manual,matched+.055*response,lock*.93);
-      }
-      return side*(rate+brake*.3);
+      const response=clamp(speed/375,.55,1.22)*this.driver.handling/2.5;
+      return side*((.27+.47*lock)*response+brake*.36);
     }
-    update(dt,input,track,assist=false){
+    update(dt,input,track){
       this.previousPose={x:this.x,y:this.y,elevation:this.elevation,heading:this.heading,airHeight:this.airHeight};
       for(const key of ["magnetTimer","decoyTimer","repairTimer","spinTimer","boostTimer","quayTimer","starTimer","invincibleTimer","hop","rampCooldown","guardFlash","waveTimer","trickTimer","landingTimer","kerbTimer","impactTimer","passTimer"])this[key]=Math.max(0,this[key]-dt);
       const driftPressed=Boolean(input.drift&&!this.driftHeld);this.driftHeld=Boolean(input.drift);
@@ -199,7 +186,7 @@
         let drive=0;
         if(grounded){
           if(brake){
-            if(forward>4){drive=-440*brake;this.reverseHold=0;}
+            if(forward>4){drive=-590*brake;this.reverseHold=0;}
             else{
               if(forward>0)forward=0;
               this.reverseHold+=dt;
@@ -207,7 +194,7 @@
             }
           }else{
             this.reverseHold=0;
-            if(throttle||boosting)drive=forward<-4?380*(throttle||1):(this.driver.acceleration+(boosting?240:0)+tow*30)*(boosting?1:throttle)*Math.max(.25,1-.65*(Math.max(0,forward)/top)**2);
+            if(throttle||boosting)drive=forward<-4?470*(throttle||1):(this.driver.acceleration+(boosting?310:0)+tow*30)*(boosting?1:throttle)*Math.max(.25,1-.59*(Math.max(0,forward)/top)**2);
           }
           const resistance=8+Math.abs(forward)*((throttle||boosting)?.08:.28)+forward*forward*.00015;
           if(forward>=top&&drive>0)drive=Math.min(drive,resistance);
@@ -224,29 +211,16 @@
           forward=Math.max(-95,forward);
         }
         // Taps make a small line correction. Sustained lock opens up for hairpins.
-        const lock=digital&&!input.drift?.58+.42*clamp((this.heldTurn-.2)/.16,0,1):1;
+        const tapLock=.56-.19*clamp(ratio,0,1);
+        const lock=digital&&!input.drift?lerp(tapLock,1,clamp((this.heldTurn-.13)/.24,0,1)):1;
         this.steeringAngle=this.steer*lock*.62/(1+Math.abs(forward)/300*.95);
         let requestedYaw=forward/62*Math.tan(this.steeringAngle)*(this.driver.handling/2.5);
-        if(slide&&this.drifting)requestedYaw=this.driftYaw(track,branch,forward,assist,brake);
+        if(slide&&this.drifting)requestedYaw=this.driftYaw(forward,brake);
         else if(this.drifting)requestedYaw+=this.driftDirection*.32*clamp(forward/200,0,1);
-        else if(assist&&digital&&grounded&&forward>130&&this.heldTurn>.2){
-          const matched=this.cornerRate(track,branch,forward,steer);
-          if(matched!==null){
-            const aid=clamp((this.heldTurn-.2)/.14,0,1);
-            requestedYaw=lerp(requestedYaw,steer*(matched+.09),aid);
-          }
-        }
         // A bicycle steering model bounded by the tyres' lateral acceleration budget.
         const yawLimit=traction/Math.max(80,Math.abs(forward))*(this.drifting?1.12:1);
         requestedYaw=clamp(requestedYaw,-yawLimit,yawLimit);
         if(!grounded)requestedYaw=this.steer*(this.gliding?1.32:.18);
-        if(assist&&branch&&grounded&&!this.drifting&&Math.abs(steer)<.15&&forward>80){
-          const aim=branch.at(Math.min(branch.finish,this.road.s+125));
-          requestedYaw+=clamp(angleDelta(slide?this.velocityHeading:this.heading,Math.atan2(aim.y-this.y,aim.x-this.x))*2,-.55,.55);
-        }else if(assist&&!this.shortcut&&grounded&&!this.drifting&&Math.abs(steer)<.15&&this.road.distance>roadWidth(track,this.road.s)*.73&&Math.abs(angleDelta(this.heading,this.road.heading))<1.1&&forward>80){
-          const desired=this.road.heading-clamp(this.road.lateral/roadWidth(track,this.road.s),-1,1)*.36;
-          requestedYaw+=clamp(angleDelta(slide?this.velocityHeading:this.heading,desired)*2,-.45,.45);
-        }
         this.yawRate=lerp(this.yawRate,requestedYaw,1-Math.exp(-(grounded?(this.isAI?9:(steer?20:27)*response):3)*dt));
         const rotation=this.yawRate*dt;
         if(slide){
@@ -272,7 +246,7 @@
           if(grounded){
             const driftSlip=this.drifting?this.driftDirection*(.14+this.steer*this.driftDirection*.095):0;
             const targetLateral=-Math.abs(forward)*driftSlip;
-            const grip=(this.drifting?7.6:this.landingTimer?18:15)*surfaceGrip;
+            const grip=(this.drifting?7.6:this.landingTimer?18:this.surface==="ice"?13.5:15)*surfaceGrip;
             // Braking/acceleration and cornering share the available tyre grip.
             const remainingGrip=Math.sqrt(Math.max(0,traction*traction-Math.min(Math.abs(drive),traction*.9)**2));
             lateral+=clamp((targetLateral-lateral)*(1-Math.exp(-grip*dt)),-remainingGrip*dt,remainingGrip*dt);
@@ -578,7 +552,7 @@
         if(k.finished){k.speed*=Math.exp(-2*dt);return;}
         k.aiItemTime-=dt;
         const controls=k.isAI?this.ai.inputFor(k,this.track,this,dt):controlFor(k);
-        k.update(dt,controls,this.track,!k.isAI&&this.options.assist);
+        k.update(dt,controls,this.track);
         if(k.itemRoulette>0){k.itemRoulette=Math.max(0,k.itemRoulette-dt);if(!k.itemRoulette){this.giveItem(k,k.pendingItem);this.giveItem(k,k.pendingReserve);k.pendingItem=null;k.pendingReserve=null;}}
         if(controls.itemPressed&&this.useItem(k,Boolean(!k.isAI&&(controls.lookBack||controls.brake))))k.aiItemTime=k.aiProfile.itemDelay*(1.4-styles[k.driver.id][1]*.8);
         k.defending=Boolean(controls.defend&&["banana","shell","redShell"].includes(k.item)&&!k.spinTimer&&k.airHeight<22);
@@ -713,7 +687,7 @@
       if(item==="shell"||item==="redShell"){
         const target=this.lastRankings.filter(v=>v!==k&&!v.finished&&v.progress>k.progress).sort((a,b)=>a.progress-b.progress)[0]||null;
         const heading=k.heading+(backwards?Math.PI:0);
-        this.shells.push({x:k.x+Math.cos(heading)*42,y:k.y+Math.sin(heading)*42,heading,speed:560,owner:k,life:7,homing:item==="redShell"&&!backwards,target:backwards?null:target,bounces:0,roadIndex:k.road?.index,elevation:k.elevation});
+        this.shells.push({x:k.x+Math.cos(heading)*42,y:k.y+Math.sin(heading)*42,heading,speed:710,owner:k,life:7,homing:item==="redShell"&&!backwards,target:backwards?null:target,bounces:0,roadIndex:k.road?.index,elevation:k.elevation});
       }
       return true;
     }
@@ -779,7 +753,7 @@
           const ahead=road.s+130;
           const guide=route&&ahead>=route.start&&ahead<=route.finish?route.at(ahead):this.track.at(ahead);
           const target=distance(s,s.target)<200?s.target:guide;
-          s.heading+=clamp(angleDelta(s.heading,Math.atan2(target.y-s.y,target.x-s.x)),-dt*5,dt*5);
+          s.heading+=clamp(angleDelta(s.heading,Math.atan2(target.y-s.y,target.x-s.x)),-dt*6.3,dt*6.3);
         }
         s.x+=Math.cos(s.heading)*s.speed*dt;s.y+=Math.sin(s.heading)*s.speed*dt;
         const road=this.track.nearest(s.x,s.y,s.roadIndex);s.roadIndex=road.index;s.elevation=road.elevation;
@@ -912,8 +886,8 @@
       this.tyreGain.gain.setTargetAtTime(audible?this.mix.effects*(sliding*.085+(player?.kerbTimer?.05:player?.offroad?Math.min(speed/300,1)*.045:0)):0,t,.06);
       this.tyreFilter.frequency.setTargetAtTime(player?.offroad?550:player?.surface==="ice"?1900:1100+sliding*750,t,.1);
       const {wind,rush,tow}=data.speedCues(player);
-      this.windFilter.frequency.setTargetAtTime(190+wind*550+rush*520,t,rush?.045:.14);
-      this.windGain.gain.setTargetAtTime(audible?this.mix.effects*(wind*.16+rush*.18+tow*.04):0,t,audible&&!rush?.16:.045);
+      this.windFilter.frequency.setTargetAtTime(190+wind*730+rush*560,t,rush?.045:.14);
+      this.windGain.gain.setTargetAtTime(audible?this.mix.effects*(wind*.20+rush*.18+tow*.06):0,t,audible&&!rush?.16:.045);
       // Original short race theme. The simulation clock freezes its rhythm on pause.
       if(race&&active&&this.enabled){
         const index=TRACKS.indexOf(race.track),tempo=4.2+index*.13;
@@ -999,11 +973,11 @@
       this.mode=["single","cup","time","split"].includes(s.mode)?s.mode:"single";
       this.difficulty=DIFFICULTIES[s.difficulty]?s.difficulty:"normal";
       this.autoGas=typeof s.autoGas==="boolean"?s.autoGas:matchMedia("(pointer:coarse)").matches;
-      this.assist=s.assist!==false;this.audio.enabled=s.sound!==false;
+      this.audio.enabled=s.sound!==false;
       this.track=TRACKS.find(t=>t.id===this.selectedTrackId);this.race=new Race(this.track);
       this.paused=false;this.cup=null;this.lastTime=0;this.accumulator=0;this.lastUI=0;this.resultSaved=false;this.toastUntil=0;
       this.$=id=>document.getElementById(id);
-      this.$("kart-autogas").checked=this.autoGas;this.$("kart-assist").checked=this.assist;this.$("kart-difficulty").value=this.difficulty;
+      this.$("kart-autogas").checked=this.autoGas;this.$("kart-difficulty").value=this.difficulty;
       for(const slider of document.querySelectorAll("[data-mix]")){
         const key=slider.dataset.mix;
         slider.value=this.audio.mix[key]=clamp(s.mix?.[key]??this.audio.mix[key],0,1);
@@ -1013,7 +987,7 @@
     }
     persist(){
       if(this.lobby?.active)return;
-      this.save.settings={driver:this.selectedDriver,track:this.selectedTrackId,mode:this.mode,difficulty:this.difficulty,autoGas:this.autoGas,assist:this.assist,mix:this.audio.mix,sound:this.audio.enabled};
+      this.save.settings={driver:this.selectedDriver,track:this.selectedTrackId,mode:this.mode,difficulty:this.difficulty,autoGas:this.autoGas,mix:this.audio.mix,sound:this.audio.enabled};
       try{localStorage.setItem(STORAGE_KEY,JSON.stringify(this.save));}catch(error){
         // Shed only cached replays on quota errors; records/preferences remain available.
         if(error?.name!=="QuotaExceededError")return;
@@ -1040,8 +1014,9 @@
       document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===this.mode)));
       const d=DRIVERS.find(d=>d.id===this.selectedDriver);
       this.$("driver-name").textContent=d.name;this.$("driver-class").textContent=d.className;
-      this.$("stat-speed").style.width=`${d.maxSpeed-290}%`;
-      this.$("stat-acceleration").style.width=`${(d.acceleration-140)/1.3}%`;
+      this.$("kart-top-speed").textContent=kmh(d.maxSpeed)+" km/t";
+      this.$("stat-speed").style.width=`${clamp((d.maxSpeed-360)*.8,0,100)}%`;
+      this.$("stat-acceleration").style.width=`${clamp((d.acceleration-196)/1.82,0,100)}%`;
       this.$("stat-handling").style.width=`${(d.handling-1.7)/1.2*100}%`;
       this.$("track-name").textContent=this.track.name;this.$("track-subtitle").textContent=this.track.subtitle;
       this.$("kart-start").innerHTML=this.mode==="cup"?'Start Grand Prix <span>↗</span>':'Ud på banen <span>↗</span>';
@@ -1085,7 +1060,6 @@
       document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>{this.mode=b.dataset.mode;this.syncMenu();this.persist();}));
       this.$("kart-difficulty").addEventListener("change",e=>{this.difficulty=e.target.value;this.syncMenu();this.persist();});
       this.$("kart-autogas").addEventListener("change",e=>{this.autoGas=e.target.checked;this.persist();});
-      this.$("kart-assist").addEventListener("change",e=>{this.assist=e.target.checked;this.persist();});
       this.$("kart-start").addEventListener("click",()=>{this.cup=this.mode==="cup"?{round:0,points:Object.fromEntries(DRIVERS.map(d=>[d.id,0]))}:null;this.startRace();});
       this.$("kart-retry").addEventListener("click",()=>{if(this.cup)this.cup={round:0,points:Object.fromEntries(DRIVERS.map(d=>[d.id,0]))};this.startRace();});
       this.$("kart-next").addEventListener("click",()=>{if(this.cup&&this.cup.round<TRACKS.length-1){this.cup.round++;this.startRace();}});
@@ -1115,9 +1089,27 @@
       const pause=()=>{if(["countdown","racing"].includes(this.race.state))this.togglePause(true);this.clearControls();};
       window.addEventListener("blur",pause);
       document.addEventListener("visibilitychange",()=>{if(document.hidden)pause();});
+      const arrows=[...document.querySelectorAll('.touch-steer [data-kart-control="left"],.touch-steer [data-kart-control="right"]')];
+      const paintArrows=()=>{
+        const held=[...this.input.pointers.values()];
+        for(const arrow of arrows)arrow.classList.toggle("pressed",held.includes(arrow.dataset.kartControl));
+      };
       document.querySelectorAll("[data-kart-control]").forEach(b=>{
         b.addEventListener("pointerdown",e=>{e.preventDefault();if(!this.input.enabled)return;b.setPointerCapture(e.pointerId);this.input.setControl(b.dataset.kartControl,true,e.pointerId);b.classList.add("pressed");});
-        const release=e=>{this.input.setControl(b.dataset.kartControl,false,e.pointerId);b.classList.remove("pressed");};
+        // Let the steering thumb cross the gap without releasing gas or drift.
+        // Capture stays on the original button so cancellation always clears the pointer.
+        if(arrows.includes(b))b.addEventListener("pointermove",e=>{
+          if(!this.input.enabled||!this.input.pointers.has(e.pointerId))return;
+          const hit=document.elementFromPoint(e.clientX,e.clientY);
+          const direction=arrows.includes(hit)?hit.dataset.kartControl:null;
+          if(this.input.pointers.get(e.pointerId)===direction)return;
+          this.input.setControl(direction,true,e.pointerId);
+          paintArrows();
+        });
+        const release=e=>{
+          this.input.setControl(b.dataset.kartControl,false,e.pointerId);
+          if(arrows.includes(b))paintArrows();else b.classList.remove("pressed");
+        };
         b.addEventListener("pointerup",release);b.addEventListener("pointercancel",release);b.addEventListener("lostpointercapture",release);
       });
       this.$("kart-item").addEventListener("click",()=>{if(this.input.enabled){this.input.itemPressed=true;this.canvas.focus({preventScroll:true});}});
@@ -1128,7 +1120,7 @@
       const bestLap=this.save.records[this.recordKey()]?.lap;
       this.input.split=this.mode==="split";
       document.body.classList.toggle("kart-split",this.input.split);
-      this.race=new Race(this.track,DRIVERS,{mode:this.mode,entrants:this.input.split?[this.$("kart-second").value]:this.lobby?.active?this.lobby.ids:[],difficulty:this.difficulty,assist:this.assist,autoGas:this.autoGas,bestLap:Number.isFinite(bestLap)&&bestLap>0?bestLap:undefined,ghost:this.save.ghosts?.[this.ghostKey()]});
+      this.race=new Race(this.track,DRIVERS,{mode:this.mode,entrants:this.input.split?[this.$("kart-second").value]:this.lobby?.active?this.lobby.ids:[],difficulty:this.difficulty,autoGas:this.autoGas,bestLap:Number.isFinite(bestLap)&&bestLap>0?bestLap:undefined,ghost:this.save.ghosts?.[this.ghostKey()]});
       this.race.start(this.lobby?.active?this.lobby.host:this.selectedDriver);
       if(this.lobby?.active)this.race.player=this.race.karts.find(k=>k.driver.id===this.selectedDriver);
       this.paused=false;this.resultSaved=false;this.lookBack=false;this.accumulator=0;this.lastCountdown=4;
@@ -1224,13 +1216,13 @@
       if(this.input.split)this.race.humans.forEach((k,i)=>{
         const danger=k.gustTimer?"Brems!":this.race.incoming(k)?"Raket!":k.wrongWay>.7?"Vend om!":"";
         this.$("split-"+i).textContent=[k.driver.name,k.rank+"/8",k.finished?formatTime(k.finishTime):"Omgang "+(k.lap+1)+"/3",
-          Math.round(Math.abs(k.speed)*.52)+" km/t",ITEM_TYPES[k.item]?.name,k.drifting?driftStages[driftLevel(k.driftTimer)].name:null,danger].filter(Boolean).join("  ·  ");
+          kmh(k.speed)+" km/t",ITEM_TYPES[k.item]?.name,k.drifting?driftStages[driftLevel(k.driftTimer)].name:null,danger].filter(Boolean).join("  ·  ");
       });
       this.$("kart-position").textContent=this.mode==="time"?"TT":p.rank;this.$("position-total").textContent=this.mode==="time"?"TIDSKØRSEL":`/ ${this.race.karts.length}`;
       this.$("position-total").parentElement.classList.toggle("time-trial",this.mode==="time");
       this.$("kart-lap").textContent=`${Math.min(3,p.lap+1)} / 3`;this.$("kart-time").textContent=formatTime(this.race.elapsed);
-      this.$("kart-speed").textContent=String(Math.round(Math.abs(p.speed)*.52));this.$("kart-coins").textContent=String(p.coins).padStart(2,"0");
-      this.$("speed-ring").style.setProperty("--speed",`${clamp(Math.abs(p.speed)/500*260,0,260)}deg`);
+      this.$("kart-speed").textContent=String(kmh(p.speed));this.$("kart-coins").textContent=String(p.coins).padStart(2,"0");
+      this.$("speed-ring").style.setProperty("--speed",`${clamp(Math.abs(p.speed)/(p.driver.maxSpeed+TURBO_SPEED)*260,0,260)}deg`);
       this.$("kart-lap-time").textContent=formatTime(this.race.elapsed-p.lapStarted);this.$("kart-wrong-way").hidden=p.wrongWay<.7;
       this.$("kart-gear").textContent=p.gear<0?"R":p.gear===0?"N":String(p.gear);
       this.$("rpm-fill").style.width=`${clamp((p.rpm-1200)/6600,0,1)*100}%`;

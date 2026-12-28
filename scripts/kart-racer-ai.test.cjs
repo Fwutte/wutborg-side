@@ -20,7 +20,7 @@ function position(kart,track,s,lateral=0,speed=300){
 
 test("rival profiles raise Sport and Expert pace without changing the player's car",()=>{
   const races=Object.keys(DIFFICULTIES).map(level=>raceFor(TRACKS[0],level));
-  for(const race of races){assert.equal(race.player.speedFactor,1);assert.equal(race.player.driver.maxSpeed,360);}
+  for(const race of races){assert.equal(race.player.speedFactor,1);assert.equal(race.player.driver.maxSpeed,450);}
   assert.ok(races[1].karts[1].speedFactor>1);assert.ok(races[2].karts[1].speedFactor>races[1].karts[1].speedFactor);
   assert.ok(races[0].karts[1].speedFactor<1);
 });
@@ -100,7 +100,8 @@ function lap(track,level,previous=false){
   if(previous)race.ai=new PreviousAI();
   race.lapTarget=3;race.state="racing";
   let offroad=0,hits=0;
-  for(let frame=0;frame<60*180&&!kart.finished;frame++){const spinning=kart.spinTimer;race.update(1/60);if(kart.offroad)offroad++;if(kart.spinTimer>spinning)hits++;}
+  const deadline=60*(track.length*race.lapTarget/210+30);
+  for(let frame=0;frame<deadline&&!kart.finished;frame++){const spinning=kart.spinTimer;race.update(1/60);if(kart.offroad)offroad++;if(kart.spinTimer>spinning)hits++;}
   assert.ok(kart.finished&&kart.recoveries===0,`${track.name}/${level} must finish cleanly`);
   return {seconds:kart.finishTime,boosts:kart.boosts,offroad,hits};
 }

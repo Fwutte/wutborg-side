@@ -16,7 +16,8 @@ for(const track of TRACKS.slice(3)) {
   const originalVelocity=kart.airVelocity;race.updateObjects(1/60);assert.equal(kart.airVelocity,originalVelocity,'one launch per pass');
   kart.airHeight=1;kart.airVelocity=-160;kart.update(1/60,{...EMPTY,drift:true},track);
   assert.equal(kart.airHeight,0);assert.ok(kart.boostTimer>0,'timed landing awards turbo');
-  const p=track.at(track.length*(track.shortcut[0]+track.shortcut[1])/2,-track.halfWidth-30);
+  const middle=track.length*(track.shortcut[0]+track.shortcut[1])/2;
+  const p=track.at(middle,track.shortcutOffset(middle));
   Object.assign(kart,p,{speed:220,velocityHeading:p.heading,road:track.nearest(p.x,p.y)});
   kart.update(1/60,EMPTY,track);assert.ok(kart.shortcut);assert.equal(kart.offroad,false);
   const obstacle=track.obstacleAt(track.obstacles[0],race.elapsed);
