@@ -1,252 +1,292 @@
 <!doctype html>
 <html lang="da">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#101720" />
-  <title>Minispil | Wutborg Spillehjørne</title>
-  <meta name="description" content="Vælg mellem elleve gratis minispil i Wutborgs spillehjørne. Før hæren i Borgstorm, kør Wutborg Kart eller saml familien om en sangquiz." />
-  <link rel="stylesheet" href="css/minispil.css?v=20260911-fixes" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0e1020">
+  <title>Minispil · Wutborg</title>
+  <meta name="description" content="Se alle 11 minispil med billeder fra spillene. Find en favorit, udfordr hinanden i Wutborg Kart, eller saml holdene til en quiz.">
+  <link rel="preload" href="assets/home/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/minispil.css?v=20261228-arcade">
+  <script defer src="js/highscores.js"></script>
+  <script defer src="js/minispil.js?v=20261228-arcade"></script>
 </head>
 <body>
-  <a class="skip-link" href="#spil">Spring til spillene</a>
-  <div class="page">
-    <nav class="nav" aria-label="Minispil navigation">
-      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">W.</span><span>Wutborg<small>Familiens spillehjørne</small></span></a>
-      <div class="nav-links"><a href="index.html">← Forsiden</a><a href="#spil" aria-current="page">Minispil</a><a href="#local-records-title">Dine rekorder</a></div>
-    </nav>
-    <main>
-      <header class="hero">
-        <div><p class="kicker">En pause med plads til én runde mere</p><h1>Spillehjørnet<span>.</span></h1></div>
-        <p>Elleve små spil til store dueller.<br />Vælg din favorit, og spil med det samme.</p>
-      </header>
-      <section class="game-browser" id="spil" aria-labelledby="game-browser-title">
-        <div class="game-browser-top">
-          <div><h2 id="game-browser-title">Find næste runde</h2><p class="catalog-status" id="catalog-status" role="status">Viser alle 11 spil</p></div>
-          <label class="game-search"><span aria-hidden="true">⌕</span><span class="sr-only">Søg efter et spil</span><input id="game-search" type="search" placeholder="Søg efter et spil…" autocomplete="off" /></label>
+  <a class="skip" href="#spil">Spring til spillene</a>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7.5 9 7.5v10a1 1 0 0 1-1 1h-5v-8H9v8H4a1 1 0 0 1-1-1Z"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M6 3h12v5c0 5-2.5 8-6 8S6 13 6 8zm0 2H2c0 4 1 7 5 7m11-7h4c0 4-1 7-5 7m-5 4v5m-4 0h8"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="i-solo" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4.5 21c0-5.2 2.5-7.4 7.5-7.4s7.5 2.2 7.5 7.4"/></symbol>
+    <symbol id="i-together" viewBox="0 0 24 24"><circle cx="9" cy="7.5" r="3.5"/><path d="M2 20c0-4.6 2.3-7 7-7s7 2.4 7 7M15 4a3.5 3.5 0 0 1 0 7m2 2.5c3 .5 5 2.3 5 6.5"/></symbol>
+    <symbol id="i-quiz" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6C12 12.5 12 13 12 14m0 3h.01"/></symbol>
+    <symbol id="i-all" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><rect x="3" y="3" width="8" height="8" rx="2.1"/><rect x="3" y="13" width="8" height="8" rx="2.1"/><rect x="13" y="3" width="8" height="8" rx="2.1"/><rect x="13" y="13" width="8" height="8" rx="2.1"/></g></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.5 5.2a5.6 5.6 0 0 0-8.5.8 5.6 5.6 0 0 0-8.5-.8C-.8 10.1 4 15 12 21c8-6 12.8-10.9 8.5-15.8Z"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 4.7c0-2 1.6-2.9 3.3-1.9l12 7.3q2.5 1.9 0 3.8l-12 7.3C6.6 22.2 5 21.3 5 19.3Z"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="i-dice" viewBox="0 0 24 24"><g transform="rotate(-13 12 12)"><rect x="3" y="3" width="18" height="18" rx="4"/><g stroke-width="3"><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01"/></g></g></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="m12 0 3.2 8.8L24 12l-8.8 3.2L12 24l-3.2-8.8L0 12l8.8-3.2Z"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-7-7 7 7-7 7"/></symbol>
+  </svg>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="index.html" aria-label="Wutborg – forsiden">
+        <svg viewBox="0 0 56 48" width="50" height="44" aria-hidden="true">
+          <g transform="rotate(-10 27 26)">
+            <path fill="#ffb02e" d="M4 35 7 20c2-9 7-11 13-9 6 2 9 2 15 0 7-2 12 1 14 9l3 15c2 11-7 14-13 6l-4-5H21l-5 5C9 49 2 45 4 35Z"/>
+            <path fill="#ffda50" d="M4 32 7 17c2-9 7-11 13-9 6 2 9 2 15 0 7-2 12 1 14 9l3 15c2 11-7 14-13 6l-4-5H21l-5 5C9 46 2 42 4 32Z"/>
+            <path stroke="#18162b" stroke-width="4" stroke-linecap="round" d="M13 21h10m-5-5v10"/>
+            <g fill="#18162b"><circle cx="35" cy="23" r="2.8"/><circle cx="42" cy="18" r="2.8"/></g>
+          </g>
+          <path fill="#fff" d="m6 0 1.5 4.5L12 6 7.5 7.5 6 12 4.5 7.5 0 6l4.5-1.5Z"/>
+        </svg>Wutborg<span>.</span>
+      </a>
+      <h1>Minispil</h1>
+      <label class="search" hidden><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="game-search" placeholder="Søg efter spil…" aria-label="Søg efter spil" autocomplete="off"></label>
+      <a href="#local-records-title" class="trophy"><svg class="icon" aria-hidden="true"><use href="#i-trophy"/></svg><span>Dine rekorder</span></a>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="showcase" aria-label="Udvalgte spil" aria-roledescription="karrusel">
+        <div class="slide" data-feature="battle-gates" >
+          <img class="scene" src="assets/game-previews/borg-bridge.webp" alt="" fetchpriority="high">
+          <div class="hero-copy">
+            <h2><img src="assets/game-previews/borg-logo.webp" alt="Borgstorm" fetchpriority="high"></h2>
+            <p>Før din hær gennem portene, og indtag borgen.</p>
+            <div class="actions">
+              <a class="primary" href="battle-gates.html" aria-label="Spil Borgstorm nu"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>Spil nu</a>
+              <button type="button" class="heart" aria-pressed="false" aria-label="Gem som favorit" hidden><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></button>
+            </div>
+          </div>
         </div>
-        <div class="game-filters" aria-label="Filtrér spil">
-          <button class="game-filter" type="button" data-game-filter="all" aria-pressed="true">Alle spil</button>
-          <button class="game-filter" type="button" data-game-filter="solo" aria-pressed="false">En spiller</button>
-          <button class="game-filter" type="button" data-game-filter="together" aria-pressed="false">Spil sammen</button>
-          <button class="game-filter" type="button" data-game-filter="quiz" aria-pressed="false">Quiz</button>
+        <div class="slide" data-feature="kart-racer" hidden>
+          <img class="scene" src="assets/game-previews/kart-race.webp" alt="" loading="lazy">
+          <div class="hero-copy">
+            <h2><span>Wutborg <b>Kart</b></span></h2>
+            <p>Ni baner. Syv rivaler. Kom først over målstregen.</p>
+            <div class="actions">
+              <a class="primary" href="kart-racer.html" aria-label="Spil Wutborg Kart nu"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>Spil nu</a>
+              <button type="button" class="heart" aria-pressed="false" aria-label="Gem som favorit" hidden><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></button>
+            </div>
+          </div>
         </div>
-      </section>
-      <section class="games" aria-label="Tilgængelige minispil" id="game-grid">
-        <a class="game-card battle" href="battle-gates.html" data-game-mode="solo" data-game-search="borgstorm battle gates hær soldater tårne strategi porte boss kampagne en spiller nyhed">
-          <span class="game-art" aria-hidden="true"><img class="game-preview" src="assets/game-previews/borgstorm.jpg" width="1200" height="569" alt="" loading="eager" decoding="async" fetchpriority="high" /></span>
-          <span class="card-content">
-            <span class="game-number"><b>Udvalgt spil</b> · Strategi · En spiller</span>
-            <h2>Borgstorm</h2>
-            <span class="card-tagline">20 slag. Én hær. Din vej til Guldborgen.</span>
-            <p>Saml mønter på broen, vælg talporte og storm borgene i fem riger.</p>
-          </span>
-          <span class="play">Før hæren frem<span aria-hidden="true">↗</span></span>
-        </a>
-
-        <a class="game-card kart" href="kart-racer.html" data-game-mode="solo together" data-game-search="to spillere delt skærm wutborg kart 3d grand prix tidskørsel drift racer bil race en spiller nyhed">
-          <span class="game-art" aria-hidden="true"><img class="game-preview" src="assets/game-previews/wutborg-kart.jpg" width="1280" height="812" alt="" loading="eager" decoding="async" /></span>
-          <span class="card-content">
-            <span class="game-number">Racer · 1–2 spillere</span>
-            <h2>Wutborg Kart</h2>
-
-            <p>Ni baner fra havbund til magnetvæg. Kør alene eller dyst på delt skærm.</p>
-          </span>
-          <span class="play">Start motoren<span aria-hidden="true">↗</span></span>
-        </a>
-
-        <a class="game-card connect" href="fire-paa-stribe.html" data-game-mode="together" data-game-search="fire på stribe fire paa stribe brætspil to spillere sammen">
-          <span class="game-art" aria-hidden="true"><img class="game-preview" src="assets/game-previews/fire-paa-stribe.jpg" width="617" height="535" alt="" loading="lazy" decoding="async" /></span>
-          <span class="card-content">
-            <span class="game-number">Brætspil · To spillere</span>
-            <h2>Fire på stribe</h2>
-
-            <p>Udfordr én ved siden af dig. Fire på række vinder.</p>
-          </span>
-          <span class="play">Tag en dyst<span aria-hidden="true">↗</span></span>
-        </a>
-
-        <a class="game-card snake" href="snake.html" data-game-mode="solo" data-game-search="snake slange jungle realistisk arkade arcade highscore en spiller">
-          <span class="game-art" aria-hidden="true"><img class="game-preview" src="assets/game-previews/snake.jpg" width="548" height="548" alt="" loading="lazy" decoding="async" /></span>
-          <span class="card-content">
-            <span class="game-number">Arkade · En spiller</span>
-            <h2>Snake</h2>
-
-            <p>Jagt mus og frøer i junglen, eller saml æbler og byg kombinationer i arkaden.</p>
-          </span>
-          <span class="play">Spil Snake<span aria-hidden="true">↗</span></span>
-        </a>
-
-        <a class="game-card breaker" href="brick-breaker.html" data-game-mode="solo" data-game-search="neon breaker brick arkade power-ups en spiller">
-          <span class="game-art" aria-hidden="true"><img class="game-preview" src="assets/game-previews/neon-breaker.jpg" width="1238" height="800" alt="" loading="lazy" decoding="async" /></span>
-          <span class="card-content">
-            <span class="game-number">Arkade · En spiller</span>
-            <h2>Neon Breaker</h2>
-
-            <p>Knus neonblokke, udløs din puls og besejr vogterne på 14 baner.</p>
-          </span>
-          <span class="play">Spil Neon Breaker<span aria-hidden="true">↗</span></span>
-        </a>
-
-        <a class="game-card tetris" href="tetris.html" data-game-mode="solo" data-game-search="tetris blokke brikker puzzle en spiller">
-          <span class="game-art" aria-hidden="true"><img class="game-preview" src="assets/game-previews/tetris.jpg" width="1180" height="1033" alt="" loading="lazy" decoding="async" /></span>
-          <span class="card-content">
-            <span class="game-number">Puzzle · En spiller</span>
-            <h2>Tetris</h2>
-
-            <p>Find plads til næste brik og ryd rækker, mens tempoet stiger.</p>
-          </span>
-          <span class="play">Spil Tetris<span aria-hidden="true">↗</span></span>
-        </a>
-
-        <a class="game-card geometry" href="geometry-dash.html" data-game-mode="solo" data-game-search="geometry dash rytme hop neon en spiller">
-          <span class="game-art" aria-hidden="true"><img class="game-preview" src="assets/game-previews/geometry-dash.jpg" width="1238" height="698" alt="" loading="lazy" decoding="async" /></span>
-          <span class="card-content">
-            <span class="game-number">Rytme · En spiller</span>
-            <h2>Geometry Dash</h2>
-
-            <p>Find rytmen, hop over piggene og jagt den perfekte runde.</p>
-          </span>
-          <span class="play">Find rytmen<span aria-hidden="true">↗</span></span>
-        </a>
-
-        <a class="game-card pokemon" href="pokemon-battle.html" data-game-mode="solo" data-game-search="monster battle arena pokemon kamp en spiller">
-          <span class="game-art" aria-hidden="true"><img class="game-preview" src="assets/game-previews/monster-battle.jpg" width="1248" height="690" alt="" loading="lazy" decoding="async" /></span>
-          <span class="card-content">
-            <span class="game-number">Strategi · En spiller</span>
-            <h2>Monster Battle Arena</h2>
-
-            <p>Vælg blandt 151 Pokémon og læg din strategi mod computeren.</p>
-          </span>
-          <span class="play">Start en kamp<span aria-hidden="true">↗</span></span>
-        </a>
-
-        <a class="game-card skybound" href="pips-skybound.html" data-game-mode="solo" data-game-search="super mario world bros platform eventyr en spiller">
-          <span class="game-art" aria-hidden="true"><img class="game-preview" src="assets/game-previews/super-mario.jpg" width="864" height="649" alt="" loading="lazy" decoding="async" /></span>
-          <span class="card-content">
-            <span class="game-number">Platform · En spiller</span>
-            <h2>Super Mario World</h2>
-
-            <p>32 udvidede baner med hemmelige udgange, bevægelige broer og bosser i to faser.</p>
-          </span>
-          <span class="play">Start eventyret<span aria-hidden="true">↗</span></span>
-        </a>
-
-        <a class="game-card" href="aaret-der-gik.html" data-game-mode="quiz solo together" data-game-search="året der gik 2026 nytår quiz hold alene sammen">
-          <span class="game-art" aria-hidden="true"><img class="game-preview" src="assets/game-previews/aaret.jpg" alt="" loading="lazy" /></span>
-          <span class="card-content"><span class="game-number">Nytårsquiz · Alene eller på hold</span><h2>Året der gik 2026</h2><p>Hvor godt husker du året? Få 12 af 150 spørgsmål i hver runde.</p></span>
-          <span class="play">Start quizzen<span aria-hidden="true">↗</span></span>
-        </a>
-        <a class="game-card sangquiz" href="sangquiz.html" data-game-mode="quiz together" data-game-search="sangquiz musik quiz hold årstal sammen">
-          <span class="game-art" aria-hidden="true"><img class="game-preview" src="assets/game-previews/sangquiz.jpg" width="764" height="594" alt="" loading="lazy" decoding="async" /></span>
-          <span class="card-content">
-            <span class="game-number">Musikquiz · Spil sammen</span>
-            <h2>Sangquiz</h2>
-
-            <p>Saml holdene, gæt årstallet og byg jeres musiktidslinje.</p>
-          </span>
-          <span class="play">Start quizzen<span aria-hidden="true">↗</span></span>
-        </a>
-      </section>
-      <div class="no-games" id="no-games" hidden><h2>Ingen spil matchede</h2><p>Prøv et andet søgeord eller vis alle spil igen.</p><button id="reset-games" type="button">Vis alle spil</button></div>
-      <section class="local-records" aria-labelledby="local-records-title">
-        <div class="records-heading"><h2 id="local-records-title">Dine lokale rekorder</h2><span>Dit næste mål</span></div>
-        <p class="local-records-copy">Rekorder gemmes i denne browser og sendes ikke til Wutborg.dk.</p>
-        <div class="local-record-grid" id="local-record-grid"></div>
-        <p class="local-records-empty" id="local-records-empty">Din første rekord venter. Spil en runde, og se den her.</p>
-      </section>
-    </main>
-    <footer class="footer"><span><strong>Wutborg.</strong> Familie, hygge og high scores</span><a href="index.html">Tilbage til forsiden ↗</a></footer>
-  </div>
-  <script src="js/highscores.js"></script>
-  <script>
-    const gameCards = [...document.querySelectorAll(".game-card")];
-    const gameSearch = document.querySelector("#game-search");
-    const gameFilters = [...document.querySelectorAll("[data-game-filter]")];
-    const catalogStatus = document.querySelector("#catalog-status");
-    const noGames = document.querySelector("#no-games");
-    let activeGameFilter = "all";
-
-    const normalizeGameSearch = (value) => value
-      .toLocaleLowerCase("da-DK")
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "");
-
-    const updateGameCatalog = () => {
-      const query = normalizeGameSearch(gameSearch.value.trim());
-      let visibleGames = 0;
-
-      gameCards.forEach((card) => {
-        const modes = card.dataset.gameMode.split(" ");
-        const matchesFilter = activeGameFilter === "all" || modes.includes(activeGameFilter);
-        const matchesSearch = !query || normalizeGameSearch(card.dataset.gameSearch).includes(query);
-        card.hidden = !(matchesFilter && matchesSearch);
-        if (!card.hidden) visibleGames += 1;
-      });
-
-      const filterLabel = gameFilters.find((button) => button.dataset.gameFilter === activeGameFilter)?.textContent;
-      catalogStatus.textContent = query
-        ? `${visibleGames} spil matcher “${gameSearch.value.trim()}”`
-        : activeGameFilter === "all"
-          ? `Viser alle ${visibleGames} spil`
-          : `${visibleGames} spil · ${filterLabel}`;
-      noGames.hidden = visibleGames !== 0;
-    };
-
-    gameFilters.forEach((button) => {
-      button.addEventListener("click", () => {
-        activeGameFilter = button.dataset.gameFilter;
-        gameFilters.forEach((filter) => filter.setAttribute("aria-pressed", String(filter === button)));
-        updateGameCatalog();
-      });
-    });
-    gameSearch.addEventListener("input", updateGameCatalog);
-    document.querySelector("#reset-games").addEventListener("click", () => {
-      gameSearch.value = "";
-      activeGameFilter = "all";
-      gameFilters.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.gameFilter === "all")));
-      updateGameCatalog();
-      gameSearch.focus();
-    });
-    updateGameCatalog();
-
-    const localRecordGames = [
-      ["fire-paa-stribe", "Fire på stribe", "fire-paa-stribe.html"],
-      ["snake", "Snake", "snake.html"],
-      ["neon-breaker", "Neon Breaker", "brick-breaker.html"],
-      ["tetris", "Tetris", "tetris.html"],
-      ["geometry-dash", "Geometry Dash", "geometry-dash.html"],
-      ["monster-battle-arena", "Monster Battle Arena", "pokemon-battle.html"],
-      ["pips-skybound", "Super Mario World", "pips-skybound.html"],
-      ["wutborg-kart", "Wutborg Kart", "kart-racer.html"],
-      ["borgstorm", "Borgstorm", "battle-gates.html"],
-      ["sangquiz", "Sangquiz", "sangquiz.html"]
-    ];
-    const localRecordGrid = document.querySelector("#local-record-grid");
-    const localRecords = localRecordGames
-      .map(([key, title, href]) => ({
-        title,
-        href,
-        entry: window.WutborgHighscores?.best(key)
-      }))
-      .filter((record) => record.entry);
-
-    localRecords.forEach((record) => {
-      const link = document.createElement("a");
-      const title = document.createElement("span");
-      const score = document.createElement("strong");
-      const label = document.createElement("small");
-      link.className = "local-record-card";
-      link.href = record.href;
-      title.textContent = record.title;
-      score.textContent = `${Number(record.entry.score).toLocaleString("da-DK")} point`;
-      label.textContent = "Lokal rekord · spil igen";
-      link.append(title, score, label);
-      localRecordGrid.append(link);
-    });
-
-    document.querySelector("#local-records-empty").hidden = localRecords.length > 0;
-
-  </script>
+        <div class="slide" data-feature="geometry-dash" hidden>
+          <img class="scene" src="assets/game-previews/neon-steps.webp" alt="" loading="lazy">
+          <div class="hero-copy">
+            <h2><img src="assets/game-previews/dash-logo.svg" alt="Geometry Dash" loading="lazy"></h2>
+            <p>Hop i takt gennem tre neonverdener.</p>
+            <div class="actions">
+              <a class="primary" href="geometry-dash.html" aria-label="Spil Geometry Dash nu"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>Spil nu</a>
+              <button type="button" class="heart" aria-pressed="false" aria-label="Gem som favorit" hidden><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></button>
+            </div>
+          </div>
+        </div>
+        <div class="slide" data-feature="brick-breaker" hidden>
+          <img class="scene" src="assets/game-previews/breaker-play.webp" alt="" loading="lazy">
+          <div class="hero-copy">
+            <h2><img src="assets/game-previews/neon-logo.webp" alt="Neon Breaker" loading="lazy"></h2>
+            <p>Knus neonblokkene, og slå de sidste vogtere.</p>
+            <div class="actions">
+              <a class="primary" href="brick-breaker.html" aria-label="Spil Neon Breaker nu"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>Spil nu</a>
+              <button type="button" class="heart" aria-pressed="false" aria-label="Gem som favorit" hidden><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></button>
+            </div>
+          </div>
+        </div>
+      <div class="controls" hidden>
+        <button type="button" aria-label="Forrige spil" data-step="-1"><svg class="icon" aria-hidden="true"><use href="#i-prev"/></svg></button>
+        <div class="dots">
+          <button type="button" aria-label="Vis Borgstorm" aria-current="true"></button>
+          <button type="button" aria-label="Vis Wutborg Kart" aria-current="false"></button>
+          <button type="button" aria-label="Vis Geometry Dash" aria-current="false"></button>
+          <button type="button" aria-label="Vis Neon Breaker" aria-current="false"></button>
+        </div>
+        <button type="button" aria-label="Næste spil" data-step="1"><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+      </div>
+      <span class="sr" id="hero-status" role="status"></span>
+    </section>
+    <section id="spil" aria-label="Spiloversigt">
+      <h2 class="sr">Vælg et spil</h2>
+      <div class="tools" hidden>
+        <div class="filters" role="group" aria-label="Filtrér spil">
+          <button type="button" data-game-filter="all" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-all"/></svg><span>Alle spil</span><small>11</small></button>
+          <button type="button" data-game-filter="solo" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-solo"/></svg><span>Én spiller</span></button>
+          <button type="button" data-game-filter="together" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-together"/></svg><span>Spil sammen</span></button>
+          <button type="button" data-game-filter="quiz" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-quiz"/></svg><span>Quiz</span></button>
+          <button type="button" data-game-filter="heart" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg><span>Favoritter</span></button>
+        </div>
+        <button type="button" id="shuffle" class="shuffle" aria-label="Overrask mig" title="Overrask mig"><svg class="icon" aria-hidden="true"><use href="#i-dice"/></svg><span>Overrask mig</span></button>
+      </div>
+      <p class="sr" id="catalog-status" role="status"></p>
+      <div id="game-grid">
+        <article class="tile" data-game-mode="solo together" data-game-search="to spillere delt skærm wutborg kart 3d grand prix tidskørsel drift racer bil race en spiller nyhed racer" data-score="wutborg-kart">
+          <a class="game-card" href="kart-racer.html" aria-label="Spil Wutborg Kart">
+            <div class="art"><img src="assets/game-previews/kart-race.webp" alt="" decoding="async"></div>
+            <div class="caption">
+              <div><h3>Wutborg Kart</h3>
+                <span class="meta">Racer<i></i><svg class="icon" aria-hidden="true"><use href="#i-together"/></svg>1–2 spillere</span>
+              </div>
+              <span class="go"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span>
+            </div>
+            <p class="sr">Tag et skarpt sving på én af ni baner. Kør alene eller del skærmen med en ven.</p>
+          </a>
+          <button type="button" class="heart" aria-pressed="false" aria-label="Gem som favorit" hidden><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></button>
+        </article>
+        <article class="tile" data-game-mode="solo" data-game-search="geometry dash rytme hop neon en spiller rytme" data-score="geometry-dash">
+          <a class="game-card" href="geometry-dash.html" aria-label="Spil Geometry Dash">
+            <div class="art"><img src="assets/game-previews/neon-steps.webp" alt="" decoding="async"></div>
+            <div class="caption">
+              <div><h3>Geometry Dash</h3>
+                <span class="meta">Rytme<i></i><svg class="icon" aria-hidden="true"><use href="#i-solo"/></svg>1 spiller</span>
+              </div>
+              <span class="go"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span>
+            </div>
+            <p class="sr">Hop i takt over piggene, og saml krystaller i tre neonverdener.</p>
+          </a>
+          <button type="button" class="heart" aria-pressed="false" aria-label="Gem som favorit" hidden><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></button>
+        </article>
+        <article class="tile" data-game-mode="solo" data-game-search="super mario world bros platform eventyr en spiller platform" data-score="pips-skybound">
+          <a class="game-card" href="pips-skybound.html" aria-label="Spil Super Mario World">
+            <div class="art"><img src="assets/game-previews/super-mario.jpg" alt="" decoding="async"></div>
+            <div class="caption">
+              <div><h3>Super Mario World</h3>
+                <span class="meta">Platform<i></i><svg class="icon" aria-hidden="true"><use href="#i-solo"/></svg>1 spiller</span>
+              </div>
+              <span class="go"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span>
+            </div>
+            <p class="sr">Find skjulte udgange, saml mønter og hop gennem 32 baner.</p>
+          </a>
+          <button type="button" class="heart" aria-pressed="false" aria-label="Gem som favorit" hidden><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></button>
+        </article>
+        <article class="tile" data-game-mode="solo" data-game-search="snake slange jungle realistisk arkade arcade highscore en spiller arkade" data-score="snake">
+          <a class="game-card" href="snake.html" aria-label="Spil Snake">
+            <div class="art"><img src="assets/game-previews/snake.jpg" alt="" decoding="async"></div>
+            <div class="caption">
+              <div><h3>Snake</h3>
+                <span class="meta">Arkade<i></i><svg class="icon" aria-hidden="true"><use href="#i-solo"/></svg>1 spiller</span>
+              </div>
+              <span class="go"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span>
+            </div>
+            <p class="sr">Jagt mus og frøer i junglen, og pas på din egen hale.</p>
+          </a>
+          <button type="button" class="heart" aria-pressed="false" aria-label="Gem som favorit" hidden><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></button>
+        </article>
+        <article class="tile" data-game-mode="solo" data-game-search="borgstorm battle gates hær soldater tårne strategi porte boss kampagne en spiller nyhed strategi" data-score="borgstorm">
+          <a class="game-card" href="battle-gates.html" aria-label="Spil Borgstorm">
+            <div class="art"><img src="assets/game-previews/borg-bridge.webp" alt="" loading="lazy" decoding="async"></div>
+            <div class="caption">
+              <div><h3>Borgstorm</h3>
+                <span class="meta">Strategi<i></i><svg class="icon" aria-hidden="true"><use href="#i-solo"/></svg>1 spiller</span>
+              </div>
+              <span class="go"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span>
+            </div>
+            <p class="sr">Vælg den rigtige port, byg din hær, og storm borgen.</p>
+          </a>
+          <button type="button" class="heart" aria-pressed="false" aria-label="Gem som favorit" hidden><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></button>
+        </article>
+        <article class="tile" data-game-mode="solo" data-game-search="neon breaker brick arkade power-ups en spiller arkade" data-score="neon-breaker">
+          <a class="game-card" href="brick-breaker.html" aria-label="Spil Neon Breaker">
+            <div class="art"><img src="assets/game-previews/breaker-play.webp" alt="" loading="lazy" decoding="async"></div>
+            <div class="caption">
+              <div><h3>Neon Breaker</h3>
+                <span class="meta">Arkade<i></i><svg class="icon" aria-hidden="true"><use href="#i-solo"/></svg>1 spiller</span>
+              </div>
+              <span class="go"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span>
+            </div>
+            <p class="sr">Knus blokke med bolden, og slå vogterne på 14 baner.</p>
+          </a>
+          <button type="button" class="heart" aria-pressed="false" aria-label="Gem som favorit" hidden><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></button>
+        </article>
+        <article class="tile" data-game-mode="solo" data-game-search="tetris blokke brikker puzzle en spiller puslespil" data-score="tetris">
+          <a class="game-card" href="tetris.html" aria-label="Spil Tetris">
+            <div class="art"><img src="assets/game-previews/tetris-play.webp" alt="" loading="lazy" decoding="async"></div>
+            <div class="caption">
+              <div><h3>Tetris</h3>
+                <span class="meta">Puslespil<i></i><svg class="icon" aria-hidden="true"><use href="#i-solo"/></svg>1 spiller</span>
+              </div>
+              <span class="go"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span>
+            </div>
+            <p class="sr">Drej brikkerne, og ryd hele rækker, før tårnet når toppen.</p>
+          </a>
+          <button type="button" class="heart" aria-pressed="false" aria-label="Gem som favorit" hidden><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></button>
+        </article>
+        <article class="tile" data-game-mode="together" data-game-search="fire på stribe fire paa stribe brætspil to spillere sammen brætspil" data-score="fire-paa-stribe">
+          <a class="game-card" href="fire-paa-stribe.html" aria-label="Spil Fire på stribe">
+            <div class="art"><img src="assets/game-previews/fire-paa-stribe.jpg" alt="" loading="lazy" decoding="async"></div>
+            <div class="caption">
+              <div><h3>Fire på stribe</h3>
+                <span class="meta">Brætspil<i></i><svg class="icon" aria-hidden="true"><use href="#i-together"/></svg>2 spillere</span>
+              </div>
+              <span class="go"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span>
+            </div>
+            <p class="sr">Skift til at lægge en brik. Hvem får først fire på række?</p>
+          </a>
+          <button type="button" class="heart" aria-pressed="false" aria-label="Gem som favorit" hidden><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></button>
+        </article>
+        <article class="tile" data-game-mode="solo" data-game-search="monster battle arena pokemon kamp en spiller strategi" data-score="monster-battle-arena">
+          <a class="game-card" href="pokemon-battle.html" aria-label="Spil Monster Battle Arena">
+            <div class="art"><img src="assets/game-previews/monster-battle.jpg" alt="" loading="lazy" decoding="async"></div>
+            <div class="caption">
+              <div><h3>Monster Battle Arena</h3>
+                <span class="meta">Strategi<i></i><svg class="icon" aria-hidden="true"><use href="#i-solo"/></svg>1 spiller</span>
+              </div>
+              <span class="go"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span>
+            </div>
+            <p class="sr">Vælg dit hold blandt 151 Pokémon, og dyst mod computeren.</p>
+          </a>
+          <button type="button" class="heart" aria-pressed="false" aria-label="Gem som favorit" hidden><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></button>
+        </article>
+        <article class="tile" data-game-mode="quiz together" data-game-search="sangquiz musik quiz hold årstal sammen musikquiz" data-score="sangquiz">
+          <a class="game-card" href="sangquiz.html" aria-label="Spil Sangquiz">
+            <div class="art"><img src="assets/game-previews/sangquiz.jpg" alt="" loading="lazy" decoding="async"></div>
+            <div class="caption">
+              <div><h3>Sangquiz</h3>
+                <span class="meta">Musikquiz<i></i><svg class="icon" aria-hidden="true"><use href="#i-together"/></svg>2–6 hold</span>
+              </div>
+              <span class="go"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span>
+            </div>
+            <p class="sr">Gæt sangens årstal, og få styr på jeres musikalske tidslinje.</p>
+          </a>
+          <button type="button" class="heart" aria-pressed="false" aria-label="Gem som favorit" hidden><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></button>
+        </article>
+        <article class="tile" data-game-mode="quiz solo together" data-game-search="året der gik 2026 nytår quiz hold alene sammen nytårsquiz" data-score="">
+          <a class="game-card" href="aaret-der-gik.html" aria-label="Spil Året der gik 2026">
+            <div class="art"><img src="assets/game-previews/aaret.jpg" alt="" loading="lazy" decoding="async"></div>
+            <div class="caption">
+              <div><h3>Året der gik 2026</h3>
+                <span class="meta">Nytårsquiz<i></i><svg class="icon" aria-hidden="true"><use href="#i-together"/></svg>Alene eller på hold</span>
+              </div>
+              <span class="go"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span>
+            </div>
+            <p class="sr">Hvor godt husker du 2026? Svar på 12 spørgsmål alene eller på to hold.</p>
+          </a>
+          <button type="button" class="heart" aria-pressed="false" aria-label="Gem som favorit" hidden><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></button>
+        </article>
+      </div>
+      <div class="empty" id="no-games" hidden>
+        <h3></h3><p></p><button class="secondary" type="button" id="reset-games">Vis alle spil</button>
+      </div>
+    </section>
+    <section class="records" aria-labelledby="local-records-title">
+      <h2 id="local-records-title" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-trophy"/></svg>Dine rekorder</h2>
+      <p id="records-info">Rekorder gemmes i denne browser.</p>
+      <div id="local-record-grid"></div>
+    </section>
+  </main>
+  <footer class="wrap"><a href="index.html"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>Til forsiden</a><a href="#spil">Til spiloversigten ↑</a></footer>
+  <dialog aria-labelledby="pick-title">
+    <button id="close" type="button" aria-label="Luk"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    <img alt="">
+    <div class="pick-copy">
+      <h2 id="pick-title"></h2>
+      <p></p>
+      <div class="actions">
+        <a class="primary"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>Spil nu</a>
+        <button class="secondary" id="again" type="button"><svg class="icon" aria-hidden="true"><use href="#i-dice"/></svg>Prøv igen</button>
+      </div>
+    </div>
+  </dialog>
+  <span id="notice" role="status"></span>
 </body>
 </html>

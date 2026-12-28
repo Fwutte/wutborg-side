@@ -1,0 +1,55 @@
+<svg role="img" aria-label="Geometry Dash" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 478 164">
+  <defs>
+    <linearGradient id="ice" x2="0" y2="1">
+      <stop stop-color="#fff"/><stop offset=".14" stop-color="#eaffff"/><stop offset=".48" stop-color="#88faff"/>
+      <stop offset=".49" stop-color="#2ce6ff"/><stop offset="1" stop-color="#00b8ff"/>
+    </linearGradient>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#fffebb"/><stop offset=".16" stop-color="#fff666"/><stop offset=".49" stop-color="#ffcc15"/>
+      <stop offset=".5" stop-color="#ffac0b"/><stop offset=".98" stop-color="#ff6a17"/>
+    </linearGradient>
+    <linearGradient id="flare" x2="0" y2="1">
+      <stop stop-color="#ffbc47"/><stop offset=".5" stop-color="#ff5864"/><stop offset="1" stop-color="#ff208a"/>
+    </linearGradient>
+    <path id="geo" fill-rule="evenodd" d="
+      M8 0H41L49 8V19H32V14H17V42H32V35H24V24H49V48L41 56H8L0 48V8Z
+      M54 0H98V14H71V22H94V34H71V42H98V56H54Z
+      M111 0H145L153 8V48L145 56H111L103 48V8Z M121 14V42H135V14Z
+      M158 0H178L188 23L198 0H218V56H202V25L193 44H183L174 25V56H158Z
+      M223 0H267V14H240V22H263V34H240V42H267V56H223Z
+      M271 0H318V15H303V56H286V15H271Z
+      M322 0H363L371 8V29L364 36L374 56H354L346 38H339V56H322Z M339 14V25H354V14Z
+      M374 0H393L402 20L411 0H430L411 36V56H393V36Z"/>
+    <path id="dash" fill-rule="evenodd" d="
+      M0 0H47L59 12V56L47 68H0Z M21 17V51H38V17Z
+      M65 68V12L77 0H113L125 12V68H104V49H86V68Z M86 17V33H104V17Z
+      M141 0H188V17H151V25H180L190 35V58L180 68H131V51H169V42H141L131 32V10Z
+      M196 0H217V25H235V0H256V68H235V43H217V68H196Z"/>
+    <path id="wing" d="M0 0H84V11H14Z M15 20H84V31H30Z M37 40H84V51H52Z"/>
+    <g id="wings">
+      <use href="#wing" x="-4" y="77"/>
+      <use href="#wing" transform="translate(434 77) scale(-1 1)"/>
+    </g>
+    <path id="star" d="M0 -12L2.6 -3L11 0L2.6 2.5L0 12L-2.6 2.5L-11 0L-2.6 -3Z" fill="#fff"/>
+  </defs>
+  <g transform="translate(37 11) skewX(-10)" stroke="#100637" stroke-linejoin="round" stroke-width="8">
+    <g transform="translate(0 5)">
+      <use href="#wings" fill="#a61681"/>
+      <use href="#wings" y="-4" fill="url(#flare)" paint-order="stroke"/>
+    </g>
+    <use href="#geo" y="8" fill="#2433ae" stroke-width="10"/>
+    <use href="#geo" y="4" fill="#006dcf" stroke-width="5.5" paint-order="stroke"/>
+    <use href="#geo" stroke-width="5.5" fill="#fff" paint-order="stroke"/>
+    <use href="#geo" y="2.5" fill="url(#ice)" stroke="none"/>
+    <g transform="translate(87 63)">
+      <use href="#dash" y="9" stroke-width="11" fill="#bc145c"/>
+      <use href="#dash" y="5" stroke-width="6.5" fill="#f33833" paint-order="stroke"/>
+      <use href="#dash" stroke-width="6.5" fill="#ffffdf" paint-order="stroke"/>
+      <use href="#dash" y="3" fill="url(#sun)" stroke="none"/>
+    </g>
+  </g>
+  <use href="#star" x="85" y="12"/>
+  <use href="#star" x="408" y="66"/>
+  <use href="#star" x="313" y="76"/>
+  <use href="#star" x="96" y="134"/>
+</svg>

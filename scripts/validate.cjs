@@ -118,7 +118,7 @@ checkHtmlScript("fire-paa-stribe.html", "fire paa stribe client");
 checkHtmlScript("geometry-dash.html", "geometry dash client");
 checkHtmlScript("kalender.html", "kalender client");
 checkHtmlScript("madplan/index.html", "madplan client");
-checkHtmlScript("minispil.html", "minispil client");
+checkModule("js/minispil.js", "minispil client");
 checkModule("js/snake-engine.js", "snake simulation");
 checkModule("js/snake-view.js", "snake renderer");
 checkModule("js/snake.js", "snake client");

@@ -1,20 +1,15 @@
-# Game preview images
 
-Captured from the actual local games on 2026-09-10, based on commit `7759f23`.
-These are JPEG screenshots of the game surface, not illustrations or generated artwork.
-Use the games' existing renderers and assets when refreshing them; preserve the full image aspect ratio in the catalogue.
+## Current selector (2026-12-28)
 
-| Image | Source page | Captured surface |
-| --- | --- | --- |
-| borgstorm.jpg | battle-gates.html | `.battle-shell`, first level with loaded 3D characters |
-| wutborg-kart.jpg | kart-racer.html | `#kart-canvas`, Kløversløjfen after the countdown |
-| fire-paa-stribe.jpg | fire-paa-stribe.html | `.board`, ten alternating moves |
-| snake.jpg | snake.html | `#game`, default realistic theme with a staged snake and food |
-| neon-breaker.jpg | brick-breaker.html | `canvas`, first level after launching the ball |
-| tetris.jpg | tetris.html | `.game-layout`, after ten hard drops |
-| geometry-dash.jpg | geometry-dash.html | `#game`, first level in progress |
-| monster-battle.jpg | pokemon-battle.html | `#battle-arena`, default Pikachu/Charmander matchup |
-| super-mario.jpg | pips-skybound.html | `#game-canvas`, Yoshiøen 1-1 |
-| sangquiz.jpg | sangquiz.html | `.current-card`, first round after the starting dice |
+The new catalogue uses these captures from site revision `69421709760944860377349cb5cbfd2cc0240cb4`. WebP files are encoded from game frames. The selection page crops the frames to fit each viewport without stretching them.
 
-Captures use an isolated browser session without personal saves or accounts. Where needed, animation is frozen for the capture without displaying pause dialogs. Asset licenses and attribution remain with the source games and their existing asset directories.
+| File | Capture |
+| --- | --- |
+| borg-bridge.webp | Borgstorm, first mission, live bridge canvas before the first gate, without overlay controls |
+| kart-race.webp | Wutborg Kart v15, Kløversløjfen, 3D browser renderer, 111 racing steps with the accelerator held, without the HUD |
+| neon-steps.webp | Geometry Dash, first timed jump in Neon Steps, tick 223, rendered by the game's Scene and Run code |
+| breaker-play.webp | Neon Breaker, first level in play after launch, with the in-game background |
+| tetris-play.webp | Tetris board during play after a series of hard drops |
+| borg-logo.webp, neon-logo.webp, dash-logo.svg | Logos from the corresponding game menus, sized for the selector |
+
+The other six catalogue entries reuse the original screenshots, including the Året der gik 2026 title screen. Retain the old JPEGs for previous references.
