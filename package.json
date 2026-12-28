@@ -1,7 +1,7 @@
 {
   "private": true,
   "scripts": {
-    "deploy:setup": "npm ci --prefix scripts/private-preview --ignore-scripts && npm ci --prefix scripts/private-preview/editor --ignore-scripts && node scripts/private-preview/setup-source.mjs",
+    "deploy:setup": "npm ci --prefix scripts/private-preview --ignore-scripts",
     "deploy": "node scripts/private-preview/publish.mjs --publish",
     "deploy:check": "node scripts/private-preview/publish.mjs",
     "test:boligenergi": "node scripts/boligenergi.test.mjs && node scripts/nyboligenergi.test.mjs && node scripts/nyboligenergi-quotes.test.mjs",

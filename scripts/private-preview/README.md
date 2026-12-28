@@ -1,5 +1,7 @@
 # Protected presentation preview
 
+> **Archived instructions for restoring the combined site.** Ønskelandet and both Boligenergi demos are paused. Current releases use [the active site workflow](../../README.md). Keep all archived sources and Cloudflare data in place. The former combined publisher and tests are in [the last combined version](https://github.com/Fwutte/wutborg-side/tree/68754af3af64a7686789fd4ebed4f5e5f6d855a0/scripts/private-preview). Do not run setup, migrations or initialization from this historical guide against production.
+
 ## Codex Cloud publishing
 
 Use a trusted checkout of `wutborg-side` and a separate, access-restricted

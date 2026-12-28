@@ -30,10 +30,37 @@ for (const host of [deployment, 'https://wutborg-side.pages.dev']) {
     checks++;
   }
 }
+// Check the production URL, default alias and this specific release. Access
+// still challenges /oenskelandet on the custom domain before reaching Pages.
+const inactivePaths = [
+  '/boligenergi','/boligenergi/','/boligenergi/index.html','/boligenergi/site.css',
+  '/boligenergi/videos/film-00.bin','/boligenergi/videos/Boligenergi.dk_.mp4',
+  '/boligenergi.dk','/boligenergi.dk/','/boligenergi.dk/prisberegner/','/boligenergi.dk/kontakt/',
+  '/nyboligenergi','/nyboligenergi/','/nyboligenergi/site.js','/nyboligenergi/forespoergsel/',
+  '/nyboligenergi.dk','/nyboligenergi.dk/','/nyboligenergi.dk/prisberegner/',
+  '/nyboligenergi.dk/forespoergsel/','/nyboligenergi.dk/prisforespoergsel'
+];
+for (const host of ['https://wutborg.dk',deployment,'https://wutborg-side.pages.dev']) {
+  const routes = [...inactivePaths];
+  if (host !== 'https://wutborg.dk') routes.push('/oenskelandet','/oenskelandet/admin','/oenskelandet/api/admin/upload');
+  for (let i=0;i<routes.length;i+=6) {
+    await Promise.all(routes.slice(i,i+6).map(async pathname=>{
+      const response=await fetch(host+pathname,{redirect:'manual',signal:AbortSignal.timeout(15000)});
+      try {
+        assert.equal(response.status,404,host+pathname);
+        assert.equal(response.headers.get('referrer-policy'),'no-referrer',pathname);
+        assert.ok(response.headers.get('cache-control')?.includes('no-store'),pathname);
+        assert.ok(response.headers.get('x-robots-tag')?.includes('noindex'),pathname);
+        assert.ok(await response.text()==='Not found',pathname);
+        checks++;
+      } finally { if (!response.bodyUsed) await response.body?.cancel(); }
+    }));
+  }
+}
 const home = await fetch('https://wutborg.dk/', { redirect: 'manual', signal: AbortSignal.timeout(15000) });
 assert.equal(home.status, 200);
 const html = await home.text();
-assert.equal(/oenskeland|ønskeland/i.test(html), false);
+assert.equal(/oenskeland|ønskeland|boligenergi/i.test(html), false);
 const hash = value => createHash('sha256').update(value).digest('hex');
 // Cloudflare rewrites existing mailto links and inserts its email decoder in transit.
 const email = encoded => {
@@ -47,4 +74,4 @@ const normalize = text => text
 const expected = await fs.readFile(new URL('../../index.html', import.meta.url), 'utf8');
 assert.equal(hash(normalize(html)), hash(expected));
 checks++;
-console.log(JSON.stringify({ liveChecksPassed: checks, emailLoginRequired: true, alternateHostsBlocked: true, noReferenceOnHomepage: true }));
+console.log(JSON.stringify({ liveChecksPassed: checks, emailLoginRequired: true, projectsInactive: true, alternateHostsBlocked: true, noReferenceOnHomepage: true }));
