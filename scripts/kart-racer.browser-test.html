@@ -146,7 +146,7 @@ async function ready(){
    pad.buttons[1].pressed=false;g.handleCommands();g.showMenu();pad.buttons[9].pressed=true;g.handleCommands();check(g.race.state==='countdown','gamepad Start launches selected race');
    pad.buttons[9].pressed=false;g.handleCommands();Object.defineProperty(w.navigator,'getGamepads',{configurable:true,value:originalPads});
    g.mode='time';g.save.ghosts={};g.startRace();g.audio.enabled=false;g.race.state='racing';
-   let ticks=0;while(g.race.state==='racing'&&ticks++<60*180)g.race.update(1/60,g.race.ai.inputFor(g.race.player,g.track,g.race));
+   let ticks=0;while(g.race.state==='racing'&&ticks++<60*(g.track.length*3/180+40))g.race.update(1/60,g.race.ai.inputFor(g.race.player,g.track,g.race));
    check(g.race.state==='finished'&&g.race.player.recoveries===0,'clean time trial finishes with real physics');g.showResult();
    const saved=g.save.ghosts[g.ghostKey()];check(w.WutborgKart.testHooks.RaceGhost.valid(saved)&&saved.frames.length>200,'best clean run creates bounded ghost recording');
    Object.defineProperty(w.navigator,'getGamepads',{configurable:true,value:()=>[pad]});g.handleCommands();pad.buttons[9].pressed=true;g.handleCommands();

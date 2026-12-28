@@ -1,4 +1,46 @@
-# Wutborg Kart, version 7
+# Wutborg Kart
+
+## Revision 17 · Longer circuits and faster karts
+
+The live source is `kart-racer.html` with the scripts in `js/`. Revision 17
+keeps the archived Kart 16 preview separate. All nine circuits use new control
+points and scales, with 2,048 samples per circuit, three laps and twelve gates
+per lap. A lap is 49–61% longer than the corresponding revision 15 lap, measured
+along the centre line before rounding. Each main route has eight item rows, ten
+runs of coins and ten turbo pads. Forks keep their own rewards.
+
+| Circuit | Lap distance | Sport lap before | Sport lap now |
+| --- | ---: | ---: | ---: |
+| Kløversløjfen | 4.90 km | 46.8 s | 58.4 s |
+| Solskinsbugten | 5.43 km | 54.3 s | 62.8 s |
+| Midnatskronen | 5.91 km | 56.8 s | 68.8 s |
+| Vulkanpasset | 4.64 km | 43.8 s | 57.3 s |
+| Frosttinderne | 4.99 km | 47.3 s | 61.3 s |
+| Junglestien | 4.69 km | 45.6 s | 55.5 s |
+| Ravrevet | 5.20 km | 49.6 s | 61.4 s |
+| Skysejlet | 5.33 km | 54.3 s | 67.2 s |
+| Polskiftet | 5.76 km | 53.2 s | 67.0 s |
+
+Each time is the three-lap Sport benchmark for Max in `npm run test:kart-ai`
+divided by three. Distances use the same conversion as the speedometer,
+0.52 km/h per simulation unit per second. The earlier menu used the 3D model
+scale of 0.032 instead. Compare physical course lengths using the samples.
+
+Base top speed rises by about 25% to 278–311 km/h. Acceleration, grip, braking,
+turbo, projectile speed and rival anticipation were tuned together. Record and
+ghost keys use revision 17. Existing preferences still apply.
+
+The renderer shares pickup geometry across each scene, keeps the environment
+map across races, and positions the sky and filters obstructing item boxes per
+camera. The launch camera respects reduced motion. The mobile and desktop
+menus retain a visible start button when the settings panel needs scrolling.
+
+Use `npm run test:kart` for geometry, pace, controls and 27 eight-driver races.
+Use `npm run test:kart-racing` and `npm run test:kart-arcade` for the vehicle,
+ghost and item systems. Browser checks are under `scripts/kart-racer.browser-test.html`.
+
+## Earlier versions
+
 
 The game at kart-racer.html uses local Three.js and procedural scenery. No new packages or remote assets are required.
 

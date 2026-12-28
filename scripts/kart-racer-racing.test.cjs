@@ -46,10 +46,10 @@ test("proximity uses physical positions and excludes elevated or finished oppone
   r.karts[1].elevation=0;r.karts[1].finished=true;assert.equal(r.proximity().length,0);
 });
 test("automatic gears shift up, avoid hunting, and select reverse and neutral",()=>{
-  const k=new Kart(DRIVERS[0]);k.reset(straight);k.speed=125;
+  const k=new Kart(DRIVERS[0]);k.reset(straight);k.speed=k.driver.maxSpeed*.28;
   for(let i=0;i<60;i++)k.updateDrivetrain(1/60,1);
   assert.equal(k.gear,2);const rpm=k.rpm;
-  for(let i=0;i<60;i++){k.speed=i%2?106:112;k.updateDrivetrain(1/60,1);}assert.equal(k.gear,2);
+  for(let i=0;i<60;i++){k.speed=k.driver.maxSpeed*(i%2?.235:.25);k.updateDrivetrain(1/60,1);}assert.equal(k.gear,2);
   k.speed=50;for(let i=0;i<30;i++)k.updateDrivetrain(1/60,0);assert.equal(k.gear,1);
   k.speed=-40;k.updateDrivetrain(1/60,0);assert.equal(k.gear,-1);
   k.speed=0;for(let i=0;i<60;i++)k.updateDrivetrain(1/60,0);assert.equal(k.gear,0);assert.ok(k.rpm<1201);assert.ok(rpm>1200);

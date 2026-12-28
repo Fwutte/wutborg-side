@@ -6,9 +6,11 @@
   const STEP=1/60,STORAGE_KEY="wutborg.kart.v2";
   const EMPTY={steer:0,accelerate:false,brake:false,drift:false,itemPressed:false,lookBack:false,defend:false,launch:false};
   const roadWidth=(track,s)=>track.widthAt?.(s)??track.halfWidth;
-  const TURBO_SPEED=150;
-  const boostPower=k=>k.quayTimer>0?260:TURBO_SPEED;
-  const kmh=speed=>Math.round(Math.abs(speed)*.52);
+  const TURBO_SPEED=185,TRACTION=910;
+  const boostPower=k=>k.quayTimer>0?310:TURBO_SPEED;
+  // Race distances and the speedometer use the same conversion. The 3D model has its own scale.
+  const KMH_PER_UNIT=.52;
+  const kmh=speed=>Math.round(Math.abs(speed)*KMH_PER_UNIT);
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   const formatTime=seconds=>{
     const cs=Math.round(Math.max(0,Number(seconds)||0)*100);
@@ -182,11 +184,11 @@
         // its travel direction. Projecting on the nose every tick loses speed.
         if(slide){forward=this.speed;lateral=0;}
         const surfaceGrip=this.offroad?.55:this.surface==="ice"?.55:this.surface==="dirt"?.79:1;
-        const traction=760*(zone==="magnet"?1.24:zone==="water"?.83:1)*surfaceGrip*(.92+this.driver.handling*.032);
+        const traction=TRACTION*(zone==="magnet"?1.24:zone==="water"?.83:1)*surfaceGrip*(.92+this.driver.handling*.032);
         let drive=0;
         if(grounded){
           if(brake){
-            if(forward>4){drive=-590*brake;this.reverseHold=0;}
+            if(forward>4){drive=-715*brake;this.reverseHold=0;}
             else{
               if(forward>0)forward=0;
               this.reverseHold+=dt;
@@ -194,7 +196,7 @@
             }
           }else{
             this.reverseHold=0;
-            if(throttle||boosting)drive=forward<-4?470*(throttle||1):(this.driver.acceleration+(boosting?310:0)+tow*30)*(boosting?1:throttle)*Math.max(.25,1-.59*(Math.max(0,forward)/top)**2);
+            if(throttle||boosting)drive=forward<-4?470*(throttle||1):(this.driver.acceleration+(boosting?385:0)+tow*30)*(boosting?1:throttle)*Math.max(.25,1-.59*(Math.max(0,forward)/top)**2);
           }
           const resistance=8+Math.abs(forward)*((throttle||boosting)?.08:.28)+forward*forward*.00015;
           if(forward>=top&&drive>0)drive=Math.min(drive,resistance);
@@ -425,9 +427,9 @@
       const cruise=(kart.driver.maxSpeed+kart.coins*2.5)*kart.speedFactor+(kart.boostTimer>0||kart.starTimer>0?boostPower(kart):0)+kart.slipstream*22;
       let targetSpeed=cruise,cornerSpeed=Infinity;
       // Brake for the tightest upcoming corner, including reduced grip on future ice.
-      for(let ahead=0;ahead<=560;ahead+=80){
+      for(let ahead=0;ahead<=720;ahead+=80){
         const s=kart.road.s+ahead,grip=track.surfaceAt(mod(s,track.length))==="ice"?.245:1;
-        const limit=Math.sqrt(760*profile.cornerGrip*grip/Math.max(.0001,Math.abs(this.curvature(track,s))));
+        const limit=Math.sqrt(TRACTION*profile.cornerGrip*grip/Math.max(.0001,Math.abs(this.curvature(track,s))));
         cornerSpeed=Math.min(cornerSpeed,limit);
         targetSpeed=Math.min(targetSpeed,Math.sqrt(limit*limit+2*300*Math.max(0,ahead-65)));
       }
@@ -436,9 +438,9 @@
       let launchAhead=false;
       for(const ramp of track.ramps){
         const gap=mod(ramp.s-kart.road.s+track.length/2,track.length)-track.length/2;
-        if(gap<0||gap>420)continue;
-        let landingBend=0;for(let ahead=0;ahead<=400;ahead+=80)landingBend=Math.max(landingBend,Math.abs(this.curvature(track,ramp.s+ahead)));
-        const launchSpeed=clamp(Math.sqrt(roadWidth(track,ramp.s)*.85/Math.max(.0001,landingBend*.66)),220,340);
+        if(gap<0||gap>540)continue;
+        let landingBend=0;for(let ahead=0;ahead<=560;ahead+=80)landingBend=Math.max(landingBend,Math.abs(this.curvature(track,ramp.s+ahead)));
+        const launchSpeed=clamp(Math.sqrt(roadWidth(track,ramp.s)*.85/Math.max(.0001,landingBend*.66)),240,410);
         targetSpeed=Math.min(targetSpeed,Math.sqrt(launchSpeed*launchSpeed+600*Math.max(0,gap-65)));
         if(gap<180)launchAhead=true;
       }
@@ -465,7 +467,7 @@
         const ahead=Math.min(here+lookahead*.88,route.finish);
         // Line up progressively before the split, including from the far grid lane.
         target=ahead<route.start?track.at(ahead,route.offset(route.start)*clamp((ahead-route.start+550)/550,0,1)):route.at(ahead);
-        const limit=route.bonus?cruise:route.gap?350:route.surface==="ice"?310:365;
+        const limit=route.bonus?cruise:route.gap?400:route.surface==="ice"?375:455;
         targetSpeed=Math.min(targetSpeed,limit);
         launchAhead=true;
       }
@@ -687,7 +689,7 @@
       if(item==="shell"||item==="redShell"){
         const target=this.lastRankings.filter(v=>v!==k&&!v.finished&&v.progress>k.progress).sort((a,b)=>a.progress-b.progress)[0]||null;
         const heading=k.heading+(backwards?Math.PI:0);
-        this.shells.push({x:k.x+Math.cos(heading)*42,y:k.y+Math.sin(heading)*42,heading,speed:710,owner:k,life:7,homing:item==="redShell"&&!backwards,target:backwards?null:target,bounces:0,roadIndex:k.road?.index,elevation:k.elevation});
+        this.shells.push({x:k.x+Math.cos(heading)*42,y:k.y+Math.sin(heading)*42,heading,speed:885,owner:k,life:7,homing:item==="redShell"&&!backwards,target:backwards?null:target,bounces:0,roadIndex:k.road?.index,elevation:k.elevation});
       }
       return true;
     }
@@ -1004,7 +1006,7 @@
       return `<svg viewBox="0 0 100 92" aria-hidden="true">${routes}<path d="${path}" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/><circle cx="${x(track.start.x)}" cy="${y(track.start.y)}" r="4" fill="#eff8df"/></svg>`;
     }
     populateMenu(){
-      this.$("track-select").innerHTML=TRACKS.map(t=>`<button type="button" class="track-choice" data-track="${t.id}" aria-pressed="false"><span class="track-number">${t.number}</span>${this.trackSVG(t)}<strong>${t.short}</strong><small>${t.difficulty} · ${(t.length*.032/1000).toFixed(2).replace(".",",")} km</small></button>`).join("");
+      this.$("track-select").innerHTML=TRACKS.map(t=>`<button type="button" class="track-choice" data-track="${t.id}" title="${t.name} · ${t.difficulty}" aria-pressed="false">${this.trackSVG(t)}<strong>${t.short}</strong><small>${(t.length*KMH_PER_UNIT/3600).toFixed(2).replace(".",",")} km</small></button>`).join("");
       this.$("driver-select").innerHTML=DRIVERS.map(d=>`<button type="button" class="driver-choice" data-driver="${d.id}" aria-label="${d.name} · ${d.className}" aria-pressed="false" style="--driver:${d.color};--accent:${d.accent}"><span class="driver-helmet"><i></i></span><strong>${d.name}</strong></button>`).join("");
       this.syncMenu();
     }
@@ -1015,12 +1017,14 @@
       const d=DRIVERS.find(d=>d.id===this.selectedDriver);
       this.$("driver-name").textContent=d.name;this.$("driver-class").textContent=d.className;
       this.$("kart-top-speed").textContent=kmh(d.maxSpeed)+" km/t";
-      this.$("stat-speed").style.width=`${clamp((d.maxSpeed-360)*.8,0,100)}%`;
-      this.$("stat-acceleration").style.width=`${clamp((d.acceleration-196)/1.82,0,100)}%`;
+      this.$("stat-speed").style.width=`${clamp((d.maxSpeed-450)*.64,0,100)}%`;
+      this.$("stat-acceleration").style.width=`${clamp((d.acceleration-260)/2.4,0,100)}%`;
       this.$("stat-handling").style.width=`${(d.handling-1.7)/1.2*100}%`;
       this.$("track-name").textContent=this.track.name;this.$("track-subtitle").textContent=this.track.subtitle;
-      this.$("kart-start").innerHTML=this.mode==="cup"?'Start Grand Prix <span>↗</span>':'Ud på banen <span>↗</span>';
-      this.$("mode-description").textContent=this.mode==="cup"?"Ni baner. To items. Kæmp om point og pokalen.":this.mode==="time"?"Tre omgange og tre turboer. Find genvejene, og slå din egen ghost.":"Tre omgange. Syv rivaler. To items kan vende alt.";
+      this.$("hero-course").textContent=this.track.name;
+      this.$("course-level").textContent=this.track.difficulty;
+      this.$("kart-start").textContent=this.mode==="cup"?"Start Grand Prix":this.mode==="time"?"Start tidskørsel":"Start løb";
+      this.$("mode-description").textContent=this.mode==="cup"?"Ni løb om pokalen. Første stop er Kløversløjfen.":this.mode==="time"?"Tre omgange og tre turboer. Slå din egen ghost.":"Tre omgange · Syv rivaler · To pladser til items";
       const split=this.mode==="split",seat=this.$("kart-second");
       this.$("split-setup").hidden=!split;
       const previous=seat.value;
@@ -1129,7 +1133,7 @@
       this.$("race-label").textContent=this.cup?`GRAND PRIX · ${this.cup.round+1}/${TRACKS.length} · ${this.track.name}`:this.track.name;
       this.$("kart-pause-button").textContent="Pause";this.$("kart-pause-button").disabled=false;
       this.$("kart-touch-gas").hidden=this.autoGas;
-      this.canvas.focus({preventScroll:true});this.updateUI(performance.now());this.showToast(this.autoGas?"Autogas · Hold drift ved 2 for startturbo":"Hold gas, når 2 vises · Startturbo!");
+      this.canvas.focus({preventScroll:true});this.updateUI(performance.now());this.$("kart-toast").classList.remove("visible");
     }
     showMenu(){
       this.lobby?.leave();this.input.split=false;document.body.classList.remove("kart-split");
@@ -1303,7 +1307,7 @@
       const scale=Math.min(196/t.width,176/t.height),x=v=>110+(v-t.cx)*scale,y=v=>100+(v-t.cy)*scale;
       ctx.clearRect(0,0,220,200);ctx.lineCap="round";ctx.lineJoin="round";ctx.beginPath();
       t.samples.forEach((p,i)=>i?ctx.lineTo(x(p.x),y(p.y)):ctx.moveTo(x(p.x),y(p.y)));ctx.closePath();
-      ctx.strokeStyle="rgba(255,255,255,.2)";ctx.lineWidth=13;ctx.stroke();ctx.strokeStyle="#a9bec1";ctx.lineWidth=2;ctx.stroke();
+      ctx.strokeStyle="#0d1d42dd";ctx.lineWidth=13;ctx.stroke();ctx.strokeStyle="#ffffffeb";ctx.lineWidth=7;ctx.stroke();
       for(const r of t.routes){
         if(r.hidden&&!this.race.player?.foundPath)continue;
         ctx.beginPath();r.path.forEach((p,i)=>i?ctx.lineTo(x(p.x),y(p.y)):ctx.moveTo(x(p.x),y(p.y)));

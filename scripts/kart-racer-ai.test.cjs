@@ -20,7 +20,7 @@ function position(kart,track,s,lateral=0,speed=300){
 
 test("rival profiles raise Sport and Expert pace without changing the player's car",()=>{
   const races=Object.keys(DIFFICULTIES).map(level=>raceFor(TRACKS[0],level));
-  for(const race of races){assert.equal(race.player.speedFactor,1);assert.equal(race.player.driver.maxSpeed,450);}
+  for(const race of races){assert.equal(race.player.speedFactor,1);assert.equal(race.player.driver.maxSpeed,562);}
   assert.ok(races[1].karts[1].speedFactor>1);assert.ok(races[2].karts[1].speedFactor>races[1].karts[1].speedFactor);
   assert.ok(races[0].karts[1].speedFactor<1);
 });

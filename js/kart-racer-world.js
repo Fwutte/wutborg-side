@@ -285,7 +285,7 @@ export function createLandscape(r,track){
       shader.vertexShader="uniform float waterTime; varying vec2 vWaterUv;\n"+shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\n vWaterUv=position.xy; transformed.z += sin(position.x*.8+waterTime)*cos(position.y*.5+waterTime*.6)*.045;");
       shader.fragmentShader="uniform float waterTime; varying vec2 vWaterUv;\n"+shader.fragmentShader.replace("#include <color_fragment>","#include <color_fragment>\n float wave=sin(vWaterUv.x*1.8+waterTime)*cos(vWaterUv.y*1.1+waterTime*.7); float glint=pow(max(0.,wave),9.); diffuseColor.rgb *= .97+wave*.075; diffuseColor.rgb += vec3(.32,.54,.61)*glint;");
     };
-    const water=r.mesh(new THREE.PlaneGeometry(480,480,80,80),waterMat,scene,0,-.22,0);
+    const water=r.mesh(new THREE.PlaneGeometry(740,740,112,112),waterMat,scene,0,-.22,0);
     water.rotation.x=-Math.PI/2;water.castShadow=false;
     const foam=[];
     for(let i=0;i<160;i++){
@@ -295,15 +295,33 @@ export function createLandscape(r,track){
     }
     const f=r.instance(new THREE.BoxGeometry(1,.01,.035),new THREE.MeshBasicMaterial({color:"#b5f2e3",transparent:true,opacity:.5}),foam);f.castShadow=false;
   }
+  // The sky follows each camera, including both seats in split screen.
+  const zenith=volcano?"#523764":frost?"#4189db":jungle?"#168899":night?"#070d2b":coast?"#0075ef":"#1384ed";
   const sky=new THREE.ShaderMaterial({
-    side:THREE.BackSide,depthWrite:false,
-    uniforms:{top:{value:new THREE.Color(volcano?"#392f49":frost?"#619ebf":jungle?"#367d78":night?"#070e28":coast?"#0085ff":"#47a8d5")},bottom:{value:new THREE.Color(track.palette.sky)}},
-    vertexShader:"varying vec3 vWorld; void main(){vWorld=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-    fragmentShader:"uniform vec3 top;uniform vec3 bottom;varying vec3 vWorld;void main(){float h=clamp(normalize(vWorld).y*1.8,0.,1.);gl_FragColor=vec4(mix(bottom,top,pow(h,.65)),1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}"
+    side:THREE.BackSide,depthWrite:false,toneMapped:false,
+    uniforms:{top:{value:new THREE.Color(zenith)},bottom:{value:new THREE.Color(track.palette.sky)},
+      sun:{value:new THREE.Color(night?"#a7c7ff":"#fff7c2")}},
+    vertexShader:`
+      varying vec3 ray;
+      void main(){
+        ray=position;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`
+      varying vec3 ray;
+      uniform vec3 top,bottom,sun;
+      void main(){
+        vec3 dir=normalize(ray);
+        float h=clamp(dir.y*2.35,0.,1.);
+        float light=max(0.,dot(dir,normalize(vec3(-.62,.31,.76))));
+        vec3 sky=mix(bottom,top,sqrt(h));
+        sky+=sun*(.23*pow(light,14.)+.42*pow(light,180.));
+        gl_FragColor=vec4(mix(sky,sun,smoothstep(.9991,.9993,light)),1.);
+        #include <colorspace_fragment>
+      }`
   });
-  if(coast)sky.toneMapped=false;
-  const dome=r.mesh(new THREE.SphereGeometry(258,32,20),sky,scene);dome.castShadow=dome.receiveShadow=false;
-  const sun=r.mesh(new THREE.SphereGeometry(night?4:7,24,16),new THREE.MeshBasicMaterial({color:night?"#fff6cb":"#fff1cb"}),scene,-125,65,155);sun.castShadow=false;
+  const dome=r.sky=r.mesh(new THREE.SphereGeometry(350,32,20),sky,scene);
+  dome.castShadow=dome.receiveShadow=false;
   const trunks=[],crowns=[],rocks=[],flowers=[],stems=[],clouds=[],mountains=[],fences=[],posts=[];
   for(let i=0;i<570;i++){
     const p=track.at(random()*track.length,(i%2?1:-1)*(track.halfWidth+125+random()*510));
@@ -354,8 +372,8 @@ export function createLandscape(r,track){
   }
   r.instance(new THREE.IcosahedronGeometry(1,1),material("#ffffff",{flatShading:true}),mountains);
   for(let i=0;i<45;i++){
-    const a=i/45*TAU,rad=105+random()*95,x=Math.cos(a)*rad,z=Math.sin(a)*rad,y=25+random()*15;
-    for(let n=0;n<4;n++)clouds.push({x:x+(n-1.5)*2,y:y+Math.sin(n)*.8,z,sx:2.8+n*.3,sy:1.35+random(),sz:2.2});
+    const a=i/45*TAU,rad=perimeter*.55+random()*125,x=Math.cos(a)*rad,z=Math.sin(a)*rad,y=17+random()*16;
+    for(let n=0;n<4;n++)clouds.push({x:x+(n-1.5)*4,y:y+Math.sin(n)*2,z,sx:4+n*.7,sy:2+random()*2,sz:4.6});
   }
   const cm=r.instance(new THREE.SphereGeometry(1,10,7),material(night?"#344767":"#fff6e5",{roughness:1}),clouds);cm.castShadow=false;
   if(night){
@@ -394,7 +412,7 @@ export function createLandscape(r,track){
   for(let s=450;s<track.length-240;s+=245){
     const bend=window.WutborgKartData.angleDelta(track.at(s-160).heading,track.at(s+265).heading);
     const side=Math.sign(bend);
-    if(Math.abs(bend)<.21||nearTunnel(track,s,75)||bridgeAt(s)||track.inFork(s,-side,230))continue;
+    if(Math.abs(bend)<.155||nearTunnel(track,s,75)||bridgeAt(s)||track.inFork(s,-side,230))continue;
     const p=track.at(s,-side*(track.widthAt(s)+87)),g=new THREE.Group();
     for(const x of [-1.25,1.25])r.box(g,steel,x,1.1,0,.13,2.4,.15);
     r.box(g,trim,0,2.35,0,4.08,1.64,.18);
@@ -687,12 +705,28 @@ function createLandmarks(r,track,groundHeight,random){
   }
   r.scene.add(r.bake(parts));
   // Balloons mark upcoming districts, visible over the trees from the road.
-  for(let i=0;i<5;i++){
-    const p=track.at((.08+i*.195)*track.length,track.halfWidth+330),g=new THREE.Group();
-    const balloon=r.mesh(new THREE.SphereGeometry(1.8,20,14),material(["#ff8e72","#f4cf75","#a5a0f1"][i%3]),g,0,2,0);balloon.scale.y=1.25;
-    r.mesh(new THREE.CylinderGeometry(.42,.34,.45,8),wood,g,0,-.65,0);
-    for(const x of [-.3,.3])r.mesh(new THREE.CylinderGeometry(.013,.013,.9,4),stone,g,x,-.05,0);
-    g.position.copy(world(p,12+i%2*5));r.scene.add(g);r.balloons.push({group:g,y:g.position.y});
+  const ropes=material("#50383f"),basket=material("#dd8141");
+  for(let i=0;i<8;i++){
+    const p=track.at([.063,.104,.262,.376,.487,.646,.773,.945][i]*track.length,(i%2?1:-1)*(track.halfWidth+260));
+    const g=new THREE.Group(),envelope=new THREE.SphereGeometry(3.1,32,18);
+    const colors=[];
+    const paint=new THREE.Color(["#ff423b","#f6a018","#7560ff","#05c5ad"][i%4]),stripe=new THREE.Color("#fff6d8");
+    // Taper the lower half and add a scalloped silhouette along the seams.
+    const panels=envelope.toNonIndexed(),v=panels.attributes.position;
+    for(let j=0;j<v.count;j++){
+      const x=v.getX(j),y=v.getY(j),z=v.getZ(j);
+      const radius=(1-.48*Math.max(0,-y/3.1)**1.4)*(.975-.025*Math.cos(Math.atan2(z,x)*16));
+      v.setXYZ(j,x*radius,y*1.19,z*radius);
+      const uv=panels.attributes.uv,base=j-j%3;
+      const col=Math.floor((uv.getX(base)+uv.getX(base+1)+uv.getX(base+2))*16/3)%2?stripe:paint;
+      colors.push(col.r,col.g,col.b);
+    }
+    panels.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
+    r.mesh(panels,material("#ffffff",{vertexColors:true}),g,0,4.52,0);
+    r.mesh(new THREE.CylinderGeometry(.56,.44,.67,8),basket,g);
+    for(const x of [-.4,.4])for(const z of [-.31,.31])r.mesh(new THREE.CylinderGeometry(.027,.027,1.25,4),ropes,g,x,.83,z);
+    const balloon=r.bake(g);
+    balloon.position.copy(world(p,9+i%3*3));r.scene.add(balloon);r.balloons.push({group:balloon,y:balloon.position.y});
   }
 }
 
