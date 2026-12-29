@@ -1,5 +1,5 @@
 import * as THREE from "./vendor/three/three.module.js";
-import {world} from "./kart-racer-world.js?v=flight23";
+import {world} from "./kart-racer-world.js?v=depth24";
 
 // One conforming deck mesh and one batch of light trails for the entire course.
 // UV coordinates run from -1 to +1 across the collision area. Positive Y

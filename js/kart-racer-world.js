@@ -1,4 +1,4 @@
-import { createScenery } from "./kart-racer-scenery.js?v=kart19";
+import { createScenery } from "./kart-racer-scenery.js?v=depth24";
 import * as THREE from "./vendor/three/three.module.js";
 
 import { surfaceTexture } from "./game-art-3d.js?v=20260911-art";
@@ -255,13 +255,22 @@ export function createLandscape(r,track){
   const bridgeAt=s=>{const t=s/track.length;return t>track.bridge[0]&&t<track.bridge[1];};
   const terrainHeight=(p,road=track.nearest(p.x,p.y))=>{
     const falloff=1-smooth((road.distance-track.widthAt(road.s)-70)/390);
+    const f=road.s/track.length;
+    if(track.zone==="water"&&f>.15&&f<.32){
+      const shelf=smooth((road.distance-track.widthAt(road.s)-35)/470);
+      return road.elevation*SCALE-.43-shelf*4;
+    }
+    if(track.zone==="glide"&&f>.16&&f<.31){
+      const drop=smooth(Math.min(f-.16,.31-f)/.018);
+      return road.elevation*SCALE-.46-20*drop;
+    }
     if(nearFork(track,road)&&road.distance>track.widthAt(road.s)+70){
       if(coast)return -1.3;
       if(volcano)return road.elevation*SCALE-3;
     }
     if(bridgeAt(road.s))return coast?-1.3:0;
     const bankClearance=Math.abs(track.gradeAt(road.s))*.63;
-    return (coast?-1.3:0)+(road.elevation*SCALE+(coast?1.3:0)-bankClearance)*falloff-.12;
+    return (coast?-1.3:0)+(road.elevation*SCALE+(coast?1.3:0)-bankClearance)*falloff-(coast?.12:.38);
   };
   r.groundHeight=p=>terrainHeight(p);
   const width=track.width*SCALE+80,depth=track.height*SCALE+80;
@@ -345,7 +354,7 @@ function dressCourse(r,track,groundHeight,random){
   for(let i=0;i<count;i++){
     const p=track.at(random()*track.length,(i%2?1:-1)*(track.halfWidth+82+random()*245));
     const road=track.nearest(p.x,p.y);if(nearFork(track,road)||road.distance<track.halfWidth+77||road.distance>track.halfWidth+410)continue;
-    const f=road.s/track.length;if(f>track.bridge[0]&&f<track.bridge[1])continue;
+    const f=road.s/track.length;if(f>track.bridge[0]&&f<track.bridge[1]||track.zoneAt(road.s))continue;
     const v=world(p),base=groundHeight(p);if(coast&&(base<-.1||cityStreet(road.s/track.length)))continue;
     const h=.12+random()*.34;
     if(frost){
@@ -430,7 +439,8 @@ function createSuspension(r,track){
   const lamp=new THREE.MeshBasicMaterial({color:theme==="night"?"#69faff":theme==="volcano"?"#ff8b38":"#fff2ad"});
   const s=i=>length*(from+(to-from)*i/32),span=i=>track.widthAt(s(i))+79;
   const point=(i,side,h)=>world(track.at(s(i),side*span(i)),h);
-  const towerHeight=theme==="jungle"?8:10;
+  const clearance=theme==="jungle"||theme==="volcano"?5:0;
+  const towerHeight=10+clearance;
   for(const side of [-1,1]){
     let prev;
     for(let i=0;i<=32;i++){
@@ -454,12 +464,12 @@ function createSuspension(r,track){
       if(theme==="garden"||theme==="frost"){
         r.mesh(new THREE.ConeGeometry(1.05,2.4,6),pillar,g,x,towerHeight+2.35,0);
       }
-      beam(r,g,pillar,new THREE.Vector3(x,4.7,0),new THREE.Vector3(x*.57,7,0),.46,.65);
+      beam(r,g,pillar,new THREE.Vector3(x,4.7+clearance,0),new THREE.Vector3(x*.57,7+clearance,0),.46,.65);
     }
-    r.box(g,pillar,0,7,0,w*2,.68,.86);
-    r.box(g,lamp,0,6.6,0,w*2,.11,.5);
-    for(let n=-3;n<=3;n++)r.box(g,trim,n*1.35,7.99,0,.18,2.16,.33).rotation.z=n%2?.63:-.63;
-    r.box(g,pillar,0,8.9,0,w*2,.35,.64);
+    r.box(g,pillar,0,7+clearance,0,w*2,.68,.86);
+    r.box(g,lamp,0,6.6+clearance,0,w*2,.11,.5);
+    for(let n=-3;n<=3;n++)r.box(g,trim,n*1.35,7.99+clearance,0,.18,2.16,.33).rotation.z=n%2?.63:-.63;
+    r.box(g,pillar,0,8.9+clearance,0,w*2,.35,.64);
   }
   r.scene.add(r.bake(parts));
 }

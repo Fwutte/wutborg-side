@@ -1,5 +1,25 @@
 # Wutborg Kart
 
+## Course profiles and aquarium
+
+Revision 24 separates times and ghosts from the previous profiles. The
+nine circuits have new climbs, descents and banking. Eight alternate
+routes gain height only after the lanes separate and return to deck level
+before merging. Solskinsbugten keeps its two harbour routes and adds a
+turbo pad with brief protection on the approach to the water jump.
+
+Ravrevet descends into a glass aquarium. The water shaders, fish, rays
+and bubble streams share the scenery clock. Fog, sunlight and distance
+culling follow each split-screen camera separately. Skysejlet crosses
+cloud banks and Polskiftet passes through induction coils. Each of these
+three courses has three gates. Pass through them in the forward direction
+for 1.15 seconds of boost, once per gate per lap. Wind rings require active
+gliding. Holding the brake descends out of the rings.
+
+Run `node scripts/kart-racer-depth.test.mjs` to check the profiles, road
+queries, gate rewards and scene geometry. Use the flight and scenery tests
+for landings and split-screen coverage.
+
 ## Flight and landing
 
 There are 20 main ramps across the nine circuits. The simulation and the

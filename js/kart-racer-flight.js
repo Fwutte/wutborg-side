@@ -1,5 +1,5 @@
 import * as THREE from "./vendor/three/three.module.js";
-import { SCALE, world, material } from "./kart-racer-world.js?v=flight23";
+import { SCALE, world, material } from "./kart-racer-world.js?v=depth24";
 
 // UV.y follows the slope from the road to the lip. The arrows stay fixed
 // while a band of light travels up the individual illuminated inlays.

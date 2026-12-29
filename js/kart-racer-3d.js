@@ -2,12 +2,14 @@ import * as THREE from "./vendor/three/three.module.js";
 import { mergeGeometries } from "./vendor/three/addons/utils/BufferGeometryUtils.js";
 import { GLTFLoader } from "./vendor/three/addons/loaders/GLTFLoader.js";
 
-import { createPulseEffects, syncAmmo, placePulse, syncImpacts } from "./kart-racer-pulse.js?v=flight23";
-import { buildJumps, makeWake } from "./kart-racer-flight.js?v=flight23";
-import { buildTurboPads } from "./kart-racer-boost.js?v=flight23";
+import { createPulseEffects, syncAmmo, placePulse, syncImpacts } from "./kart-racer-pulse.js?v=depth24";
+import { buildAquarium } from "./kart-racer-aquarium.js?v=depth24";
+import { buildDistricts } from "./kart-racer-districts.js?v=depth24";
+import { buildJumps, makeWake } from "./kart-racer-flight.js?v=depth24";
+import { buildTurboPads } from "./kart-racer-boost.js?v=depth24";
 import { makeRocket, placeRocket, rocketFootprint } from "./kart-racer-rocket.js?v=rocket1";
 export { loadRocketModel } from "./kart-racer-rocket.js?v=rocket1";
-import { SCALE, world, material, createLandscape, createBoulevard } from "./kart-racer-world.js?v=flight23";
+import { SCALE, world, material, createLandscape, createBoulevard } from "./kart-racer-world.js?v=depth24";
 import { reflectionEnvironment, glowTexture, softSprite, energyShieldMaterial } from "./game-art-3d.js?v=20260911-art";
 const TAU=Math.PI*2;
 const yaw=h=>Math.PI/2-h;
@@ -231,49 +233,9 @@ export class KartRacer3DRenderer {
     sun.shadow.camera.near=.1;sun.shadow.camera.far=150;sun.shadow.bias=-.0003;sun.shadow.radius=2;sun.shadow.normalBias=.04;this.scene.add(sun);this.scene.add(sun.target);this.sun=sun;
     if(track.theme==="coast")createBoulevard(this,track);
     else this.createRoad(track,night);
-    if(track.zone){
-      const features=new THREE.Group(),paint=material(track.palette.accent,{emissive:track.palette.accent,emissiveIntensity:.42});
-      // Join adjacent rings into one continuous pane. Each ring follows
-      // the local road width, slope and heading even on the outside of a bend.
-      const rings=64,sides=32,vertices=[],indices=[];
-      for(let j=0;j<=rings;j++){
-        const s=(.17+.13*j/rings)*track.length;
-        if(track.zone==="water"){
-          const radius=track.widthAt(s)*SCALE+2;
-          for(let n=0;n<=sides;n++){
-            const angle=Math.PI*n/sides;
-            const v=world(track.at(s,Math.cos(angle)*radius/SCALE),Math.sin(angle)*radius);
-            vertices.push(v.x,v.y,v.z);
-            if(j&&n){
-              const d=j*(sides+1)+n,a=d-sides-2;
-              indices.push(a,d-1,d,a,d,a+1);
-            }
-          }
-        }
-        if(j%4===0)for(const side of [-1,1]){
-          const marker=track.at(s,(track.widthAt(s)+32)*side);
-          const light=this.mesh(new THREE.OctahedronGeometry(.66),paint,features);
-          light.position.copy(world(marker,2));light.scale.y=2.3;
-        }
-      }
-      if(track.zone==="water"){
-        const pane=new THREE.BufferGeometry();
-        pane.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
-        pane.setIndex(indices);pane.computeVertexNormals();
-        const glass=new THREE.MeshStandardMaterial({color:"#21d7e6",transparent:true,opacity:.32,side:THREE.DoubleSide,depthWrite:false});
-        this.mesh(pane,glass,features).castShadow=false;
-        const bubbles=[],random=rng(331);
-        for(let i=0;i<450;i++){
-          const s=(.17+.13*random())*track.length;
-          const pos=world(track.at(s,(i%2?-1:1)*track.widthAt(s)*(.63+random()*.38)),.5+random()*9);
-          const size=.04+.17*random();
-          bubbles.push({...pos,sx:size,sy:size,sz:size});
-        }
-        this.instance(new THREE.SphereGeometry(1,8,6),material("#a7fffb",{roughness:.1,transparent:true,opacity:.48}),bubbles).castShadow=false;
-      }
-      this.scene.add(features);
-    }
     this.createStart(track);this.createScenery(track);this.createCourseFeatures(track);
+    this.aquariumMotion=track.zone==="water"?buildAquarium(this,track):null;
+    this.districtMotion=buildDistricts(this,track);
     this.turboMotion=buildTurboPads(this.scene,track);
     const preview=race.karts.length?race.karts:[{driver:driver||window.WutborgKartData.DRIVERS[0],speed:0}];
     preview.forEach(k=>{const visual=this.createKart(k.driver);const hologram=new THREE.Group(),holo=new THREE.MeshBasicMaterial({color:"#94dfff",transparent:true,opacity:.43,wireframe:true});
@@ -737,6 +699,9 @@ export class KartRacer3DRenderer {
     });
     if(this.weather){this.weather.position.copy(world(race.player||race.track.start));const pos=this.weather.geometry.attributes.position;for(let i=0;i<pos.count;i++)pos.setY(i,2+(i*13+t*(race.track.theme==="volcano"?1.4:-1.2)+2000)%18);pos.needsUpdate=true;}
     this.runwayClock.value=this.reducedMotion.matches?0:t;
+    const sceneryTime=this.reducedMotion.matches?0:t;
+    this.aquariumMotion?.(sceneryTime);
+    this.districtMotion?.(sceneryTime);
     this.turboMotion(t,dt,race.karts,this.reducedMotion.matches);
     this.waterTime.value=t;this.routeMotion?.(this.reducedMotion.matches?0:t);
     this.balloons.forEach((b,i)=>{b.group.position.y=b.y+Math.sin(t*.55+i)*.45;b.group.rotation.z=Math.sin(t*.3+i)*.03;});
@@ -922,7 +887,8 @@ export class KartRacer3DRenderer {
       if(!reduced)desired.addScaledVector(forward,.4*jolt);
       const behind=race.track.at(p.road.s-view.distance/SCALE*direction);
       const lateral=p.road.lateral;
-      const roadY=s=>race.track.heightAt(s,lateral)*SCALE;
+      const branch=race.track.routeAt(p.road);
+      const roadY=s=>(race.track.heightAt(s,lateral)+(branch?.lift(s)||0))*SCALE;
       desired.y=Math.max(desired.y,roadY(behind.s)+2.25);
       if(p.road.bank){
         desired.addScaledVector(new THREE.Vector3(-forward.z,0,forward.x),direction*Math.sin(p.road.bank)*view.height*.72);
@@ -1002,8 +968,13 @@ export class KartRacer3DRenderer {
   }
   renderView(race,dt,options){
     const wet=race.player?.zone==="water";
-    this.scene.fog.color.set(wet?"#258cab":race.track.palette.fog);
-    this.scene.fog.far=wet?67:230;this.scene.fog.near=wet?4:race.track.theme==="coast"?32:85;
+    const s=race.player?.road?.s??race.player?.s??0,L=race.track.length;
+    const depth=wet?THREE.MathUtils.smoothstep(Math.min(s-.17*L,.30*L-s),0,575):0;
+    this.scene.fog.color.set(race.track.palette.fog);
+    if(wet)this.scene.fog.color.lerp(new THREE.Color("#096f99"),depth);
+    this.scene.fog.far=230-139*depth;
+    this.scene.fog.near=race.track.theme==="coast"?32:85-81*depth;
+    if(this.deepSky)this.sun.color.setRGB(1-.42*depth,.87+.08*depth,.67+.33*depth);
     this.updateCamera(race,options.paused?0:dt,options.alpha,Boolean(options.lookBack));
     // Hide boxes between the camera and its kart. Evaluate separately
     // for the two seats and for rear view without changing pickup state.

@@ -22,7 +22,9 @@ function horizon(r,kind,random){
   const canvas=document.createElement("canvas"),w=4096,h=768,base=620;
   const scale=r.compact?.5:1;
   canvas.width=w*scale;canvas.height=h*scale;
-  const ctx=canvas.getContext("2d");ctx.scale(scale,scale);
+  // This canvas is uploaded once. Build the thousands of clipped snow
+  // strokes on the CPU to keep the WebGL queue free on mobile GPUs.
+  const ctx=canvas.getContext("2d",{willReadFrequently:true});ctx.scale(scale,scale);
   const gradient=(y,end,...colors)=>{
     const g=ctx.createLinearGradient(0,y,0,end);
     colors.forEach((c,i)=>g.addColorStop(i/(colors.length-1),c));
@@ -157,7 +159,7 @@ function horizon(r,kind,random){
 
 // Build a coloured, indexed prototype for each prop. Repeated props share
 // geometry and material, including details like window frames and roof trim.
-function makeProp(){
+export function makeProp(){
   const vertices=[],normals=[],colors=[],indices=[];
   const transform=new THREE.Matrix4(),rotation=new THREE.Quaternion(),normal=new THREE.Matrix3();
   const v=new THREE.Vector3(),tint=new THREE.Color();
@@ -386,6 +388,7 @@ export function createScenery(r,track,{random,world,scale,cityStreet}){
   const occupied=[],batches=new Map(),moving=[];
   const onBridge=f=>f>track.bridge[0]&&f<track.bridge[1];
   function spot(f,side,distance,radius,reserve=true){
+    if(kind==="water"&&f>.16&&f<.31)return;
     const s=f*track.length;
     const p=track.at(s,side*(track.widthAt(s)+distance/scale)),road=track.nearest(p.x,p.y);
     // Test against all roads, even the returning side of a tight switchback.
@@ -508,6 +511,10 @@ export function createScenery(r,track,{random,world,scale,cityStreet}){
     }
   }
   const cellsInView=[];
+  r.registerSceneryCell=mesh=>{
+    mesh.computeBoundingSphere();
+    cellsInView.push(mesh);
+  };
   for(const [name,{shape,entries,glow}] of batches){
     // Partition the heavier batches so the two split-screen views can cull independently.
     const cells=new Map();
@@ -519,10 +526,7 @@ export function createScenery(r,track,{random,world,scale,cityStreet}){
     for(const cell of cells.values()){
       const mesh=r.instance(shape,glow?lit:shaded,cell);
       mesh.name=name;mesh.castShadow=!glow&&name!=="flowers";
-      if(entries.length>45){
-        mesh.computeBoundingSphere();
-        cellsInView.push(mesh);
-      }
+      if(entries.length>45)r.registerSceneryCell(mesh);
     }
   }
   // Beyond opaque fog the projection still extends to the sky. Skip those
@@ -659,37 +663,6 @@ function specialDistricts({kind,spot,put,animate,track,world,random}){
     for(let i=0;i<20;i++){
       const p=spot(.036+i*.05,i%2?1:-1,15+random()*15,11,false);
       if(p)put("islands",island.finish,{...p,y:15+random()*14},.59+random()*.68);
-    }
-  }
-  if(kind==="water"){
-    const kelp=makeProp();
-    for(let i=-3;i<=3;i++){
-      const h=3+Math.cos(i*3.2)*1.13;
-      kelp.add(foliage,i%2?"#07be8e":"#4ee897",i*.56,h-.59,Math.sin(i),.42,h,.24,0,i*.7,-i*.17);
-      kelp.add(bud,i%2?"#9460fa":"#ff8b44",i*.88,.86,.27,.54,1.3,.47,0,0,i*.16);
-    }
-    for(let i=0;i<30;i++){
-      const p=spot(.16+i*.005,i%2?-1:1,7.77,4.76,false);
-      if(p)put("kelp",kelp.finish,p,1.12);
-    }
-    const shoal=makeProp();
-    for(let n=0;n<11;n++){
-      const x=random()*5-2.5,y=random()*3,z=random()*9;
-      const c=n%3?"#ff9933":"#ffdf31";
-      shoal.ball(c,x,y,z,.34,.64,1.18);
-      shoal.ball("#fff0bc",x,y,z,.36,.67,.26);
-      shoal.add(bud,c,x,y,z-1.12,.17,.59,.51);
-      for(const side of [-1,1])shoal.ball("#13244c",x+side*.25,y+.11,z+.59,.12,.13,.14);
-    }
-    const fish=shoal.finish();
-    for(let i=0;i<8;i++){
-      const s=(.175+i*.016)*track.length,side=i%2?-1:1;
-      const p=track.at(s,side*track.widthAt(s)*.66),v=world(p,6);
-      animate(fish,{x:v.x,y:v.y,z:v.z,ry:Math.PI/2-p.heading},1,(obj,t)=>{
-        const travel=3*Math.sin(t*.48+i);
-        obj.position.set(v.x+travel*Math.cos(p.heading),v.y+.81*Math.sin(t+i),v.z+travel*Math.sin(p.heading));
-        obj.rotation.y=Math.PI/2-p.heading+side*.61+.21*Math.sin(t*1.9+i);
-      });
     }
   }
 }

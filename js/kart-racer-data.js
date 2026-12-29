@@ -57,7 +57,9 @@
     const side=Math.sign(reach),entry=track.widthAt(start)*.53;
     const offset=s=>{
       const t=clamp((s-start)/span,0,1);
-      return side*lerp(entry,Math.abs(reach),Math.sin(t*Math.PI)**2);
+      // Elevated branches need a separated stretch before either deck starts climbing.
+      const u=rise?Math.min(1,t/.32,(1-t)/.32):2*t;
+      return side*lerp(entry,Math.abs(reach),Math.sin(u*Math.PI/2)**2);
     };
     // Only rise after the lanes separate. All road queries use the same height.
     const lift=s=>{
@@ -128,7 +130,7 @@
     });
     const xs=samples.map(p=>p.x),ys=samples.map(p=>p.y),padding=Math.max(config.halfWidth+160,...config.forks.map(r=>Math.abs(r.reach)+r.width+35));
     const bounds={minX:Math.min(...xs)-padding,maxX:Math.max(...xs)+padding,minY:Math.min(...ys)-padding,maxY:Math.max(...ys)+padding};
-    const track = { revision:20, ...config, length, samples, bounds, step:length/segments,
+    const track = { revision:24, ...config, length, samples, bounds, step:length/segments,
       cx:(bounds.minX+bounds.maxX)/2,cy:(bounds.minY+bounds.maxY)/2,width:bounds.maxX-bounds.minX,height:bounds.maxY-bounds.minY };
     // Cosine hills join the start/finish seamlessly and keep every gradient driveable.
     track.elevationAt = function(s) {
@@ -141,10 +143,22 @@
     // Lateral coordinates stay in the road map. Height and the local frame
     // are shared by the tyre contacts, the deck, the camera and pickups.
     track.zoneAt=s=>config.zone&&mod(s,length)/length>=.17&&mod(s,length)/length<.30?config.zone:null;
+    // Tilt the outside edge of selected curves, easing back to level before junctions.
+    const cambers={
+      garden:[.546,.072], coast:[.372,.051], night:[.38,.069],
+      volcano:[.34,.073], frost:[.621,.058], jungle:[.676,.073],
+      water:[.396,.065],glide:[.81,.083]
+    };
+    const [curve,span]=cambers[config.zone||config.theme]||[.235,.155];
+    const bend=Math.sign(angleDelta(samples[Math.floor((curve-span*.42)*segments)].heading,
+      samples[Math.floor((curve+span*.42)*segments)].heading));
     track.gradeAt=config.zone==="magnet"?s=>{
       const phase=(mod(s,length)/length-.235)/.155;
       return Math.abs(phase)<1?1.12*(1+Math.cos(Math.PI*phase))*.5:0;
-    }:()=>0;
+    }:s=>{
+      const phase=(mod(s,length)/length-curve)/span;
+      return Math.abs(phase)<1?bend*.20*(1+Math.cos(Math.PI*phase))*.5:0;
+    };
     track.heightAt=(s,lateral=0)=>track.elevationAt(s)-track.gradeAt(s)*lateral;
     track.slopeAt=(s,lateral=0)=>(track.heightAt(s+8,lateral)-track.heightAt(s-8,lateral))/16;
     track.frameAt=(s,lateral=0)=>{
@@ -290,6 +304,16 @@
       return {...track.at(t*length),fraction:t,big,run:big?282:230,rise:big?46:34,
         halfWidth:big?160:134,launch:big?380:296};
     });
+    // A gate has one crossing plane. Its opening and reward use the same local coordinates.
+    const gates={
+      water:[[.192,-.25,0],[.225,.25,0],[.285,-.32,0]],
+      glide:[[.197,0,158],[.24,.23,182],[.283,-.2,186]],
+      magnet:[[.19,-.32,0],[.232,.24,0],[.281,-.36,0]]
+    };
+    track.gates=(gates[config.zone]||[]).map(([fraction,lane,height])=>{
+      const s=fraction*length,offset=lane*track.widthAt(s);
+      return {...track.at(s,offset),offset,height,radius:height?145:112};
+    });
     track.obstacles = config.obstacles.map((t,i) => ({s:t*length,phase:i*2,radius:23,kind:config.hazard}));
     // Clock-based crossings keep every time trial reproducible.
     const crossings={
@@ -320,7 +344,9 @@
         for(const lane of [-128,0,128])track.itemBoxes.push({...route.at(route.mid-150,lane),id:"quay-"+lane,double:true});
         // Four linked pads make the longer line useful even without item boxes.
         for(const delta of [-1230,-480,300,1080])track.boostPads.push({...route.at(route.mid+delta),quay:true});
-      }else if(!route.gap){
+      }else if(route.gap){
+        track.boostPads.push({...route.at(route.gap.ramp.s-440),takeoff:true});
+      }else{
         track.boostPads.push(route.at(route.mid+85));
       }
       for(let i=0;i<5;i++)track.coins.push({...route.at(route.mid-(route.gap?470:365)+i*56),id:route.name+i});
@@ -352,55 +378,55 @@
     horn:{ name:"Trykbølge", icon:"◎", color:"#f5a0db", help:"Slå biler og raketter væk tæt på dig" },
   };
   const TRACKS = [
-    makeTrack({ id:"clover-circuit", name:"Kløversløjfen", short:"Kløver", number:"01", theme:"garden",forks:[{name:"Havegangen",begin:.867,end:.986,reach:660,width:193}],
+    makeTrack({ id:"clover-circuit", name:"Kløversløjfen", short:"Kløver", number:"01", theme:"garden",forks:[{name:"Havegangen",begin:.867,end:.986,reach:762,width:193,rise:94}],
       difficulty:"Let", subtitle:"Blomstertunnel · slotsbro · kæmpebold", halfWidth:510,bendWidth:370,scale:3.05,rounding:0.17,
-      hills:[[.23,.16,150],[.57,.13,105],[.81,.12,190]],bridge:[.78,.84],landmark:.79,
+      hills:[[.098,.066,170],[.225,.115,365],[.395,.065,178],[.54,.103,430],[.66,.046,103],[.81,.122,600]],bridge:[.78,.84],landmark:.79,
       tunnel:[.205,.287],shortcut:[.335,.414],ramps:[.115,.64],bigJump:.115,obstacles:[.515],hazard:"ball",
       palette:{ sky:"#b5e2e9", grass:"#77b98b", grassDark:"#458768", road:"#586879", edge:"#f9edcb", accent:"#ff725a", fog:"#b5dcd8" },
       points:[[1300,400],[2100,400],[3000,460],[3700,780],[4060,1390],[3880,1960],[3070,1940],[2790,2470],[3610,2720],[3770,3300],[3150,3570],[2340,3550],[1940,2990],[1240,3140],[640,2780],[400,2200],[800,1590],[470,1010],[740,440]] }),
     makeTrack({ id:"sunset-bay", name:"Solskinsbugten", short:"Bugten", number:"02", theme:"coast",forks:[{name:"Bugthoppet",begin:.699,end:.834,reach:740,width:211,jump:true},
         {name:"Havnekajen",begin:.699,end:.834,reach:-730,width:226,bonus:true}],
       difficulty:"Mellem", subtitle:"Havnekajen · hovedvej · Bugthoppet", halfWidth:530,bendWidth:385,scale:2.21,rounding:0.13,
-      hills:[[.21,.14,100],[.49,.16,220],[.77,.12,145]],bridge:[.44,.54],landmark:.51,
+      hills:[[.099,.068,213],[.227,.114,345],[.38,.076,217],[.49,.128,725],[.639,.054,168],[.76,.10,185],[.91,.057,158]],bridge:[.44,.54],landmark:.51,
       tunnel:[.185,.263],shortcut:[.31,.397],ramps:[.114,.64],bigJump:.114,obstacles:[.727,.88],hazard:"ball",
       palette:{ sky:"#c1eeff", grass:"#e9c789", grassDark:"#be986c", road:"#59697e", edge:"#fff2d5", accent:"#0080be", fog:"#b9e6ff" },
       points:[[1300,400],[2200,400],[3100,450],[3800,990],[4450,710],[4510,1430],[3650,1930],[3050,1630],[2710,2050],[3100,2700],[3830,3010],[3650,3600],[2850,3850],[2000,3620],[1600,2950],[1050,3350],[430,2900],[400,2200],[950,1750],[550,1150],[600,600]].map(([x,y])=>[2200+(x-2200)*1.32,2100+(y-2100)*1.32]) }),
-    makeTrack({ id:"midnight-crown", name:"Midnatskronen", short:"Midnat", number:"03", theme:"night",forks:[{name:"Neonpasset",begin:.775,end:.873,reach:-605,width:167}],
+    makeTrack({ id:"midnight-crown", name:"Midnatskronen", short:"Midnat", number:"03", theme:"night",forks:[{name:"Neonpasset",begin:.775,end:.873,reach:-703,width:167,rise:116}],
       difficulty:"Svær", subtitle:"Droner · stjernetunnel · himmelbro", halfWidth:475,bendWidth:335,scale:2.74,rounding:0.155,
-      hills:[[.21,.14,210],[.51,.18,320],[.83,.12,180]],bridge:[.46,.55],landmark:.28,tunnel:[.68,.765],
+      hills:[[.108,.074,305],[.229,.09,538],[.36,.063,258],[.509,.135,888],[.635,.051,154],[.727,.076,385],[.856,.085,259]],bridge:[.46,.55],landmark:.28,tunnel:[.68,.765],
       shortcut:[.27,.35],ramps:[.11,.64],bigJump:.11,obstacles:[.47,.815],hazard:"drone",
       palette:{ sky:"#141e39", grass:"#2f4260", grassDark:"#223149", road:"#46516d", edge:"#9cefff", accent:"#c98cff", fog:"#233752" },
       points:[[1500,450],[2450,400],[3400,650],[4250,1000],[4100,1740],[3400,1580],[2640,1250],[2040,1920],[2800,2540],[4070,2690],[4200,3370],[3500,4100],[2920,3900],[2730,3140],[2110,2990],[1880,3820],[1000,3770],[400,3250],[480,2570],[1100,2260],[1270,1700],[650,1460],[450,900],[750,450]] }),
   ];
   TRACKS.push(
-    makeTrack({id:"volcano-run",name:"Vulkanpasset",short:"Vulkan",number:"04",theme:"volcano",forks:[{name:"Kraterkanten",begin:.654,end:.775,reach:666,width:184,rise:26}],
+    makeTrack({id:"volcano-run",name:"Vulkanpasset",short:"Vulkan",number:"04",theme:"volcano",forks:[{name:"Kraterkanten",begin:.654,end:.775,reach:729,width:184,rise:114}],
       difficulty:"Svær",subtitle:"Lavagrotte · klippeskred · kraterhop",halfWidth:485,bendWidth:350,scale:2.65,rounding:0.115,
-      hills:[[.2,.17,220],[.52,.18,260],[.82,.14,195]],bridge:[.48,.56],landmark:.51,
+      hills:[[.113,.069,288],[.213,.093,487],[.347,.072,310],[.455,.066,224],[.529,.111,634],[.647,.052,238],[.79,.098,478],[.91,.054,154]],bridge:[.48,.56],landmark:.51,
       tunnel:[.172,.237],shortcut:[.325,.402],ramps:[.12,.45,.78],bigJump:.78,obstacles:[.26,.64],hazard:"boulder",
       palette:{sky:"#d88965",grass:"#534147",grassDark:"#342e3c",road:"#494355",edge:"#ffbc69",accent:"#ff7542",fog:"#c08176"},
       points:[[1400,400],[2350,400],[3370,600],[4050,1200],[4180,1820],[3350,2020],[2700,1680],[2580,2480],[3510,2610],[3770,3320],[3010,3740],[2150,3600],[1600,3000],[850,3150],[400,2480],[650,1600],[430,970],[750,450]]}),
-    makeTrack({id:"frost-peaks",name:"Frosttinderne",short:"Frost",number:"05",theme:"frost",forks:[{name:"Issprækken",begin:.858,end:.986,reach:620,width:168,surface:"ice"}],
+    makeTrack({id:"frost-peaks",name:"Frosttinderne",short:"Frost",number:"05",theme:"frost",forks:[{name:"Issprækken",begin:.858,end:.986,reach:726,width:168,rise:108,surface:"ice"}],
       difficulty:"Mellem",subtitle:"Isgrotte · snebolde · krystalbro",halfWidth:500,bendWidth:362,scale:2.98,rounding:0.11,
-      hills:[[.24,.18,240],[.52,.16,210],[.82,.16,200]],bridge:[.46,.55],landmark:.5,
+      hills:[[.097,.064,265],[.231,.13,730],[.357,.052,185],[.503,.139,845],[.665,.068,283],[.77,.073,240],[.866,.084,330]],bridge:[.46,.55],landmark:.5,
       tunnel:[.19,.28],shortcut:[.34,.414],ramps:[.1,.76],bigJump:.1,obstacles:[.32,.65],hazard:"snowball",
       palette:{sky:"#b9d9ec",grass:"#e0edf4",grassDark:"#9cb9d4",road:"#8ebbd1",edge:"#f7ffff",accent:"#648ddd",fog:"#b7d6e8"},
       points:[[1300,450],[2400,400],[3420,650],[4070,1280],[3810,2060],[3200,2270],[3400,3130],[2670,3700],[1770,3500],[1420,2650],[1610,2020],[820,2000],[530,2920],[30,2540],[220,1730],[840,1440],[500,850],[850,420]]}),
-    makeTrack({id:"jungle-trail",name:"Junglestien",short:"Jungle",number:"06",theme:"jungle",forks:[{name:"Lianstien",begin:.325,end:.45,reach:-655,width:175,hidden:true,surface:"dirt"}],
+    makeTrack({id:"jungle-trail",name:"Junglestien",short:"Jungle",number:"06",theme:"jungle",forks:[{name:"Lianstien",begin:.325,end:.45,reach:-713,width:175,rise:75,hidden:true,surface:"dirt"}],
       difficulty:"Svær",subtitle:"Tempeltunnel · rebbro · rullende stammer",halfWidth:480,bendWidth:340,scale:2.69,rounding:0.105,
-      hills:[[.24,.16,200],[.53,.19,240],[.83,.13,185]],bridge:[.49,.58],landmark:.53,
+      hills:[[.088,.055,187],[.263,.132,600],[.394,.058,166],[.52,.118,638],[.689,.072,351],[.806,.065,268],[.912,.054,206]],bridge:[.49,.58],landmark:.53,
       tunnel:[.235,.307],shortcut:[.615,.704],ramps:[.1,.47,.8],bigJump:.1,obstacles:[.208,.68],hazard:"log",
       palette:{sky:"#b8d4bc",grass:"#528f65",grassDark:"#294c49",road:"#897b58",edge:"#e1cf92",accent:"#f6c75c",fog:"#9ec4a7"},
       points:[[1300,400],[2300,400],[3330,570],[4090,1110],[4170,1900],[3650,2160],[3040,1500],[2400,1970],[2630,2550],[3460,3370],[2750,3850],[1860,3570],[1460,2930],[750,3040],[390,2300],[860,1700],[460,1020],[710,490]]})
   );
   // Three new layouts. Each special section stays clear of the alternate lane.
   const expeditions=[
-    ["reef","Ravrevet","Revet","Dyk under revet · opdrift","water","garden","Perlepasset",
+    ["reef","Ravrevet","Revet","Akvarietunnel · Perlepasset","water","garden","Perlepasset",
       ["#83dced","#77d6b3","#369698","#50809a","#defff9","#ff946a","#94e6ec"],
       [[1300,420],[2100,420],[3140,450],[3950,1030],[4200,1900],[3680,2600],[3040,2660],[2680,1780],[2050,2180],[2450,3120],[1960,3770],[1120,3820],[400,3150],[630,2440],[1350,1880],[520,1210],[510,600]]],
-    ["updraft","Skysejlet","Skyen","Flyv over dalen · brems for at lande","glide","garden","Solbuen",
+    ["updraft","Skysejlet","Skyen","Vindringe · brems for at lande","glide","garden","Solbuen",
       ["#d9b5fa","#9ac790","#73a0ad","#695981","#fff7d5","#ee91ce","#f3cdfc"],
       [[1350,410],[2200,410],[3200,440],[4100,950],[4140,1730],[3200,2330],[3710,3010],[3280,3790],[2330,3810],[1950,3120],[1420,2650],[1090,3510],[590,3800],[330,2900],[1050,2150],[1570,1610],[560,1310],[540,610]]],
-    ["polarity","Polskiftet","Polskift","Magnetvæg · hold linjen","magnet","night","Sydpolen",
+    ["polarity","Polskiftet","Polskift","Magnetvæg · strømporte","magnet","night","Sydpolen",
       ["#211a50","#30436c","#262846","#393959","#adfcff","#ff6199","#322b60"],
       [[1400,380],[2400,380],[3350,470],[4110,1000],[3900,1860],[2900,1750],[2510,2330],[3240,2750],[4120,2470],[4260,3320],[3590,3960],[2630,3510],[1510,3840],[560,3360],[420,2500],[980,1980],[550,1370],[600,550]]]
   ];
@@ -409,10 +435,14 @@
     TRACKS.push(makeTrack({id,name,short,subtitle,zone,theme,points,number:"0"+(7+i),
       palette:{sky,grass,grassDark,road,edge,accent,fog},difficulty:i?"Svær":"Mellem",
       scale:[3.08,3.06,3.07][i],rounding:.15,halfWidth:495,bendWidth:348,
-      hills:[i===2?[.235,.155,564]:[.225,.17,115],[.51,.155,238],[.79,.15,175]],bridge:[.48,.555],landmark:.52,
+      hills:[
+        [[.112,.074,268],[.235,.096,-465],[.376,.067,275],[.514,.115,705],[.674,.071,264],[.794,.087,358],[.907,.05,129]],
+        [[.128,.104,651],[.317,.086,362],[.522,.13,812],[.677,.056,219],[.792,.074,488],[.908,.064,245]],
+        [[.235,.155,754],[.39,.062,290],[.514,.117,821],[.683,.067,320],[.816,.091,495],[.921,.051,113]]
+      ][i],bridge:[.48,.555],landmark:.52,
       tunnel:[.65,.71],shortcut:[[.766,.819],[.771,.818],[.304,.358]][i],ramps:[.115,.735],bigJump:.115,
       obstacles:[.465],hazard:["ball","ball","drone"][i],
-      forks:[{name:pass,begin:i===1?.37:.83,end:i===1?.50:.96,reach:696,width:170}]}));
+      forks:[{name:pass,begin:i===1?.37:.83,end:i===1?.50:.96,reach:724,width:170,rise:[118,102,134][i]}]}));
   });
   const DIFFICULTIES = {
     relaxed:{name:"Hyggelig",speed:.88,cornerGrip:.70,driftCharge:.65,itemDelay:2.2,startBoost:0},

@@ -65,7 +65,7 @@
   class Kart {
     constructor(driver,index=0,isAI=false){this.driver=driver;this.index=index;this.isAI=isAI;this.radius=19;}
     reset(track,slot=this.index){
-      this.zone=null;this.gliding=false;this.magnetTimer=this.decoyTimer=this.gustTimer=this.repairTimer=0;
+      this.zone=null;this.gatePasses=[];this.gliding=false;this.magnetTimer=this.decoyTimer=this.gustTimer=this.repairTimer=0;
       this.exitDrift=this.heldTurn=this.kerbTimer=this.impactTimer=this.passTimer=0;
       const {s,offset}=data.gridSlot(track,slot),p=track.at(s,offset);
       Object.assign(this,{x:p.x,y:p.y,elevation:p.elevation,slope:p.slope,heading:p.heading,velocityHeading:p.heading,speed:0,steer:0,visualSteer:0,
@@ -490,6 +490,12 @@
       const entering=planned&&here>=planned.start-550&&here<planned.mid;
       const route=actual||(entering&&Math.abs(planned.offset(here))-planned.width<roadWidth(track,here)+26?planned:null);
       let target=track.at(here+lookahead,kart.aiTargetLane);
+      if(kart.gliding){
+        // Plan further ahead while flying. Brake to descend only for the exit.
+        const ring=track.gates.find(g=>g.s>here&&g.s-here<900);
+        target=track.at(here+lookahead*1.35,ring?.offset||0);
+        if(here<track.length*.284)targetSpeed=cruise;
+      }
       if(route){
         const ahead=Math.min(here+lookahead*.88,route.finish);
         // Line up progressively before the split, including from the far grid lane.
@@ -599,6 +605,18 @@
       // Reject teleports and skipped sectors. Backwards travel subtracts distance.
       if(movement<45&&Math.abs(ds)<60){
         k.raceDistance+=ds;
+        if(ds>0&&k.zone&&!k.spinTimer)this.track.gates.forEach((gate,i)=>{
+          if(k.lastS>=gate.s||road.s<gate.s||k.gatePasses[i]===k.lap)return;
+          const across=(road.lateral-gate.offset)/Math.cos(gate.bank);
+          const inside=gate.height?k.gliding&&Math.hypot(across,k.airHeight-gate.height)<=gate.radius:
+            Math.abs(across)<=gate.radius&&k.airHeight<65;
+          if(!inside)return;
+          k.gatePasses[i]=k.lap;
+          k.boostKind=k.gliding?"VINDRING":k.zone==="water"?"HAVSTRØM":"MAGNETTURBO";
+          k.boostTimer=Math.max(k.boostTimer,1.15);k.boosts++;
+          // The wheels are not driving the kart while gliding.
+          if(k.gliding)k.speed+=clamp(k.driver.maxSpeed*1.16-k.speed,0,84);
+        });
         const fork=this.track.routes[0];
         if(k===this.player&&ds>0&&k.lastS<fork.start-760&&road.s>=fork.start-760&&k.routeHintLap!==k.lap){
           k.routeHintLap=k.lap;
@@ -782,6 +800,8 @@
         if(index!==-1&&index!==k.padIndex){
           const quay=pads[index].quay,duration=quay?3.4:1.3;
           if(quay)k.quayTimer=duration;
+          // The marked run-up protects a clean line during the last stretch over water.
+          if(pads[index].takeoff&&!k.spinTimer)k.invincibleTimer=Math.max(k.invincibleTimer,duration);
           if(k.boostTimer<duration||quay)k.boostKind=quay?"KAJTURBO":"TURBOFELT";
           k.boostTimer=Math.max(k.boostTimer,duration);
         }
@@ -970,13 +990,14 @@
       const audible=active&&this.enabled,load=player?.throttle||0;
       this.gain.gain.setTargetAtTime(audible ? this.mix.engine*(.035+load*.035)*(player?.shiftTimer>0?.7:1) : 0,t,.06);
       this.engine.frequency.setTargetAtTime((28+(player?.rpm||1200)/42)*(1.36-(player?.driver.weight||1)*.36),t,.035);
-      this.filter.frequency.setTargetAtTime(350+load*850+speed*.8,t,.08);
+      const submerged=player?.zone==="water";
+      this.filter.frequency.setTargetAtTime((350+load*850+speed*.8)*(submerged?.38:1),t,.18);
       const sliding=player&&player.airHeight===0&&speed>80?clamp((Math.abs(player.slipAngle)-.08)*2+Math.abs(player.lateralAcceleration)/1800,0,1):0;
       this.tyreGain.gain.setTargetAtTime(audible?this.mix.effects*(sliding*.085+(player?.kerbTimer?.05:player?.offroad?Math.min(speed/300,1)*.045:0)):0,t,.06);
       this.tyreFilter.frequency.setTargetAtTime(player?.offroad?550:player?.surface==="ice"?1900:1100+sliding*750,t,.1);
       const {wind,rush,tow}=data.speedCues(player);
       const flight=clamp((player?.airHeight||0)/130,0,1);
-      this.windFilter.frequency.setTargetAtTime(190+wind*730+rush*560+flight*740,t,rush?.045:.14);
+      this.windFilter.frequency.setTargetAtTime(submerged?225+wind*118+35*Math.sin(t*5):190+wind*730+rush*560+flight*740,t,rush?.045:.14);
       this.windGain.gain.setTargetAtTime(audible?this.mix.effects*(wind*.20+rush*.18+tow*.06+flight*.16):0,t,audible&&!rush?.16:.045);
       // Original short race theme. The simulation clock freezes its rhythm on pause.
       if(race&&active&&this.enabled){
@@ -1039,6 +1060,13 @@
       }
       ctx.beginPath();t.shortcutPath.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));
       ctx.strokeStyle="#24c6a2";ctx.lineWidth=52;ctx.stroke();
+      for(const gate of t.gates){
+        ctx.save();ctx.translate(gate.x,gate.y);ctx.rotate(gate.heading);
+        const w=gate.radius*Math.cos(gate.bank);
+        ctx.strokeStyle=t.zone==="magnet"?"#ff51c8":t.zone==="water"?"#45ffff":"#ffb426";
+        ctx.lineWidth=16;ctx.beginPath();ctx.ellipse(0,0,38,w,0,0,TAU);ctx.stroke();
+        ctx.lineWidth=5;ctx.strokeStyle="white";ctx.stroke();ctx.restore();
+      }
       for(const pad of t.boostPads){
         const {along,across}=data.padExtent(pad),cut=data.padShape.cut;
         ctx.save();ctx.translate(pad.x,pad.y);ctx.rotate(pad.heading);ctx.scale(along,across);
