@@ -1,5 +1,23 @@
 # Wutborg Kart
 
+## Flight and landing
+
+There are 20 main ramps across the nine circuits. The simulation and the
+Three.js runway share a curved profile, with the station at the takeoff lip.
+A centre-line run at approximately 700 units/s gives about 2.8 seconds
+airborne on the large jumps and 2.2 seconds on regular ones. Approach speed
+changes launch velocity. Steering can move the kart across the road in flight.
+With neutral steering the flight path follows the bend and retains the lane.
+
+Bugthoppet uses a shorter trajectory to fit the far side of the water gap.
+Skysejlet has a stronger updraft and braking still brings the glider down.
+The trick input window, roll, scoring and landing bonuses are unchanged.
+Reduced motion keeps the lens fixed and disables animated deck lighting,
+slipstream filaments and touchdown particles.
+
+Run `node scripts/kart-racer-flight.test.mjs` to check all decks, slow,
+fast and boosted landings, air steering, tricks and glide braking.
+
 ## Mobile steering
 
 Hold the lower-left thumbstick and drag horizontally. Each touch starts at

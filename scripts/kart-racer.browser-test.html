@@ -111,7 +111,7 @@ async function ready(){
    g.input.setControl('drift',true,11);g.update(1/60);g.input.reset();g.updateUI(w.performance.now());
    check(driver.trickReady&&doc.getElementById('race-moment').textContent==='TRICK!','timed airborne press triggers trick feedback');
    g.update(1/60);g.renderer.draw(jump,.08,{paused:false,alpha:1});check(Math.abs(g.renderer.karts[0].body.rotation.z)>.01,'airborne trick animates the kart');
-   for(let i=0;i<100&&driver.airHeight>0;i++)g.update(1/60);
+   for(let i=0;i<190&&driver.airHeight>0;i++)g.update(1/60);
    check(driver.tricks===1&&driver.boostTimer>0&&driver.boostKind==='TRICK-TURBO','completed trick delivers its landing boost');
    g.mode='single';g.selectedTrackId=D.TRACKS[0].id;g.startRace();g.race.state='racing';g.togglePause(true);
    g.renderer.draw(g.race,.016,{paused:true,alpha:1});

@@ -232,9 +232,6 @@ function createForks(r,track){
       arrow(group,0,.79,accent);
     }
     if(gap){
-      const board=mount(gap.ramp,.31);board.rotation.x-=.16;
-      r.box(board,accent,0,0,0,gap.halfWidth*2*SCALE,.17,1.62);
-      for(const z of [-.48,0,.48]){const group=new THREE.Group();group.position.y=.095;board.add(group);arrow(group,z,.74,white);}
       for(const edge of [-1,1]){
         const mast=mount(route.at(gap.to+15,edge*width));
         r.box(mast,steel,0,1.8,0,.16,3.6,.16);

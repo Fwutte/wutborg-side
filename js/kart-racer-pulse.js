@@ -1,5 +1,5 @@
 import * as THREE from "./vendor/three/three.module.js";
-import { SCALE, world } from "./kart-racer-world.js?v=kart19";
+import { SCALE, world } from "./kart-racer-world.js?v=flight23";
 
 // The floating ammunition and the fired projectiles share these three
 // geometries and materials for the lifetime of a scene.

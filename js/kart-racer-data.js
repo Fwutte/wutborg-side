@@ -22,6 +22,9 @@
     const tow=pace*clamp(kart?.slipstream||0,0,1);
     return {pace,rush,tow,wind:pace*pace*(.78+.22*clamp((speed-420)/160,0,1))};
   }
+  function rampHeight(ramp,t){
+    return ramp.rise*t*t;
+  }
   function chaseView(kart,portrait,reduced){
     const {pace,rush,tow}=speedCues(kart);
     // A lower, wider lens at speed makes the road rush past the kart.
@@ -73,7 +76,7 @@
     const path=Array.from({length:129},(_,i)=>at(start+span*i/128));
     return {name,start,finish,mid,width,side,bonus,hidden,surface,lift,offset,at,path,
       color:bonus?"#59deff":"#ffba43",
-      gap:jump?{from:mid-108,to:mid+166,ramp:at(mid-176),minSpeed:285,halfWidth:34,maxAngle:.32}:null};
+      gap:jump?{from:mid-108,to:mid+166,ramp:{...at(mid-176),run:116,rise:14,halfWidth:34,launch:176},minSpeed:285,halfWidth:34,maxAngle:.32}:null};
   }
   // Three times the original 2.35 by 1.8 deck. Project the surface onto
   // the map so the visual rim and contact patch agree on slopes and banks.
@@ -281,7 +284,12 @@
       const s=lerp(from,to,i/64);
       return track.at(s,track.shortcutOffset(s));
     });
-    track.ramps = config.ramps.map(t => ({...track.at(t*length),fraction:t,launch:t===config.bigJump?210:160}));
+    // s is the take-off lip. The renderer and simulation share the curved deck.
+    track.ramps = config.ramps.map(t => {
+      const big=t===config.bigJump;
+      return {...track.at(t*length),fraction:t,big,run:big?282:230,rise:big?46:34,
+        halfWidth:big?160:134,launch:big?380:296};
+    });
     track.obstacles = config.obstacles.map((t,i) => ({s:t*length,phase:i*2,radius:23,kind:config.hazard}));
     // Clock-based crossings keep every time trial reproducible.
     const crossings={
@@ -412,5 +420,5 @@
     expert:{name:"Ekspert",speed:1.17,cornerGrip:.94,driftCharge:1.05,itemDelay:.7,startBoost:1.25}
   };
   const CUP_POINTS = [15,12,10,8,6,4,2,1];
-  window.WutborgKartData = { padShape, padExtent, onBoostPad, SPEED_SCALE, DRIVERS, ITEM_TYPES, TRACKS, DIFFICULTIES, CUP_POINTS, TAU, clamp, mod, lerp, normalizeAngle, angleDelta, gridSlot, speedCues, chaseView, driftStages, driftLevel };
+  window.WutborgKartData = { rampHeight, padShape, padExtent, onBoostPad, SPEED_SCALE, DRIVERS, ITEM_TYPES, TRACKS, DIFFICULTIES, CUP_POINTS, TAU, clamp, mod, lerp, normalizeAngle, angleDelta, gridSlot, speedCues, chaseView, driftStages, driftLevel };
 })(typeof window==="undefined"?globalThis:window);

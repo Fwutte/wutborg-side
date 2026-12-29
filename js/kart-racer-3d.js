@@ -2,11 +2,12 @@ import * as THREE from "./vendor/three/three.module.js";
 import { mergeGeometries } from "./vendor/three/addons/utils/BufferGeometryUtils.js";
 import { GLTFLoader } from "./vendor/three/addons/loaders/GLTFLoader.js";
 
-import { createPulseEffects, syncAmmo, placePulse, syncImpacts } from "./kart-racer-pulse.js?v=pulse21";
-import { buildTurboPads } from "./kart-racer-boost.js?v=turbo20";
+import { createPulseEffects, syncAmmo, placePulse, syncImpacts } from "./kart-racer-pulse.js?v=flight23";
+import { buildJumps, makeWake } from "./kart-racer-flight.js?v=flight23";
+import { buildTurboPads } from "./kart-racer-boost.js?v=flight23";
 import { makeRocket, placeRocket, rocketFootprint } from "./kart-racer-rocket.js?v=rocket1";
 export { loadRocketModel } from "./kart-racer-rocket.js?v=rocket1";
-import { SCALE, world, material, createLandscape, createBoulevard } from "./kart-racer-world.js?v=kart19";
+import { SCALE, world, material, createLandscape, createBoulevard } from "./kart-racer-world.js?v=flight23";
 import { reflectionEnvironment, glowTexture, softSprite, energyShieldMaterial } from "./game-art-3d.js?v=20260911-art";
 const TAU=Math.PI*2;
 const yaw=h=>Math.PI/2-h;
@@ -390,30 +391,7 @@ export class KartRacer3DRenderer {
     this.box(marker,frame,0,.98,0,.13,1.96,.13);
     const sign=this.sign("GENVEJ","#10564e","#92ffd2",2.5,.74);
     sign.position.y=2.3;sign.rotation.y=Math.PI;marker.add(sign);
-    for(const ramp of track.ramps){
-      const big=ramp.launch>160;
-      const board=place(ramp,.27);
-      board.rotation.x-=.21;
-      this.box(board,frame,0,-.04,0,3.55,.18,3.26);
-      this.box(board,big?orange:material("#d68a36"),0,.066,0,3.34,.055,3.23);
-      for(const side of [-1,1])this.box(board,yellow,side*1.59,.103,0,.09,.04,3.17);
-      for(const z of [-.96,0,.96]){
-        const row=new THREE.Group();row.position.set(0,.122,z);board.add(row);arrows(row,yellow,1.19);
-      }
-      if(!big)continue;
-      // Twin masts mark the long jump. The high arch frames the landing zone.
-      const gate=place(track.at(ramp.s+190));
-      const width=(track.widthAt(ramp.s+190)+80)*SCALE;
-      for(const side of [-1,1]){
-        const mast=place(track.at(ramp.s,side*(track.widthAt(ramp.s)+69)));
-        this.box(mast,frame,0,2.55,0,.47,5.1,.56);
-        for(let i=0;i<5;i++)this.box(mast,i%2?orange:yellow,0,2+i*.62,0,.55,.42,.65);
-        this.box(gate,frame,side*width,2,0,.48,5,.65);
-      }
-      for(const [radius,thickness,mat] of [[width,.34,frame],[width-.22,.15,orange],[width+.24,.15,yellow]]){
-        this.mesh(new THREE.TorusGeometry(radius,thickness,6,32,Math.PI),mat,gate,0,4,0).scale.y=.91;
-      }
-    }
+    this.runwayClock=buildJumps(this,track,parts,frame,orange,yellow);
     for(const obstacle of track.obstacles){
       const g=new THREE.Group(),moving=new THREE.Group(),kind=obstacle.kind;
       if(kind==="van"){
@@ -657,7 +635,7 @@ export class KartRacer3DRenderer {
       const flare=softSprite(this.artGlow,0x63dfff,1.4,.7);flare.position.set(side*.43,.42,-1.45);body.add(flare);flare.visible=false;flames.push(flare);
     }
     const shield=this.mesh(new THREE.SphereGeometry(1.45,24,16),energyShieldMaterial("#ffe88f",.22),group,0,.8,0);shield.visible=false;shield.castShadow=false;
-    const shadow=this.mesh(new THREE.PlaneGeometry(3.1,3.1),new THREE.MeshBasicMaterial({map:this.artGlow,color:"#071824",transparent:true,opacity:.5,depthWrite:false}),group,0,.018,0);
+    const shadow=this.mesh(new THREE.PlaneGeometry(3.1,3.1),new THREE.MeshBasicMaterial({map:this.artGlow,color:"#071824",transparent:true,opacity:.5,depthWrite:false}),this.scene);
     shadow.rotation.x=-Math.PI/2;shadow.scale.y=1.35;shadow.castShadow=false;
     const guard=new THREE.Group();guard.position.set(0,.62,-52*SCALE);guard.visible=false;group.add(guard);
     const held=this.mesh(new THREE.DodecahedronGeometry(.30,1),material("#89efbb",{metalness:.3,emissive:"#335847",emissiveIntensity:.5}),guard);held.castShadow=false;
@@ -672,7 +650,7 @@ export class KartRacer3DRenderer {
       glow.position.set(side*.91,.22,-1.03);glow.visible=false;group.add(glow);return glow;
     });
     group.add(sparks);
-    return {group,body,wheels,flames,shield,guard,held,halo,wave,sparks,hubs};
+    return {group,body,wheels,flames,shield,guard,held,halo,wave,sparks,hubs,shadow,wake:makeWake(group)};
   }
   syncProjectiles(race,t){
     this.rocketClock.value=this.reducedMotion.matches?0:t;
@@ -758,6 +736,7 @@ export class KartRacer3DRenderer {
       mesh.rotation.z=obstacle.kind==="van"?0:drone?Math.sin(race.elapsed*2)*.18:race.track.obstacleOffset(obstacle,race.elapsed)*SCALE/radius;
     });
     if(this.weather){this.weather.position.copy(world(race.player||race.track.start));const pos=this.weather.geometry.attributes.position;for(let i=0;i<pos.count;i++)pos.setY(i,2+(i*13+t*(race.track.theme==="volcano"?1.4:-1.2)+2000)%18);pos.needsUpdate=true;}
+    this.runwayClock.value=this.reducedMotion.matches?0:t;
     this.turboMotion(t,dt,race.karts,this.reducedMotion.matches);
     this.waterTime.value=t;this.routeMotion?.(this.reducedMotion.matches?0:t);
     this.balloons.forEach((b,i)=>{b.group.position.y=b.y+Math.sin(t*.55+i)*.45;b.group.rotation.z=Math.sin(t*.3+i)*.03;});
@@ -777,6 +756,32 @@ export class KartRacer3DRenderer {
         front.projectOnPlane(up).normalize();
         e.group.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(up,front),up,front));
       }else e.group.rotation.set(-Math.atan(k.slope||0),yaw(pose.heading),0,"YXZ");
+      const lift=pose.airHeight||0,flying=Math.min(1,lift/85);
+      // Leave the contact shadow on the road, including its banking, as the kart pitches up.
+      const gap=lift?race.track.routeAt(k.road)?.gap:null;
+      e.shadow.visible=!(gap&&k.road.s>gap.from&&k.road.s<gap.to);
+      e.shadow.material.opacity=.5-.26*flying;
+      e.shadow.position.copy(e.group.position);
+      e.shadow.position.y+=.018-lift*SCALE;
+      e.shadow.quaternion.copy(e.group.quaternion);
+      e.shadow.rotateX(-Math.PI/2);
+      if(flying){
+        const pitch=THREE.MathUtils.clamp((k.airVelocity||0)/1300,-.22,.29);
+        e.group.rotateX(-pitch*flying);
+      }
+      e.wake.visible=lift>12&&!this.reducedMotion.matches;
+      if(e.wake.visible){
+        const u=e.wake.material.uniforms;
+        u.clock.value=t;u.strength.value=Math.min(1,(lift-12)/80);
+        u.climb.value=THREE.MathUtils.clamp((k.airVelocity||0)/440,-1,1);
+      }
+      if(k.landingTimer>0&&!e.landed&&!this.reducedMotion.matches&&!options.paused){
+        for(let j=0;j<20;j++){
+          const a=j*TAU/20;
+          this.emitParticle(e.group.position,j%3?"#d5faff":"#ffdc80",Math.cos(a)*7,Math.sin(a)*7);
+        }
+      }
+      e.landed=k.landingTimer>0;
       e.body.rotation.y=k.spinTimer>0?Math.sin(k.spinTimer*16)*Math.PI:0;
       e.body.rotation.x=damp(e.body.rotation.x,THREE.MathUtils.clamp((k.longitudinalAcceleration||0)/440,-1,1)*.065,8,dt);
       e.body.userData.roll=damp(e.body.userData.roll||0,-THREE.MathUtils.clamp((k.lateralAcceleration||0)/760,-1,1)*.12,8,dt);
@@ -895,6 +900,13 @@ export class KartRacer3DRenderer {
         view.fov+=portrait?5:11;
       }
       const air=(pose.airHeight||0)*SCALE;
+      position.y+=air;
+      const flight=reduced?0:THREE.MathUtils.smoothstep(air,0,8.5);
+      const dive=flight*THREE.MathUtils.clamp(-(p.airVelocity||0)/300,0,1);
+      view.distance+=flight*1.65;
+      view.height+=flight*3.85+dive*.84;
+      view.fov+=flight*4;
+      view.streaks=Math.min(1,view.streaks+flight*.29+dive*.18);
       // Follow the moving kart immediately. Ease the offset, so speed alone
       // cannot pull the kart away from the player or hide it behind a crest.
       if(this.cameraReady){
@@ -906,7 +918,7 @@ export class KartRacer3DRenderer {
       desired=position.clone().addScaledVector(forward,-view.distance);
       const landing=Math.sin(Math.PI*(p.landingTimer||0)/.32);
       const jolt=Math.sin(Math.PI*(p.impactTimer||0)/.25);
-      desired.y+=view.height+air*.66-(reduced?0:landing*(portrait?.15:.26)+.13*jolt);
+      desired.y+=view.height-(reduced?0:landing*(portrait?.15:.26)+.13*jolt);
       if(!reduced)desired.addScaledVector(forward,.4*jolt);
       const behind=race.track.at(p.road.s-view.distance/SCALE*direction);
       const lateral=p.road.lateral;
@@ -916,7 +928,7 @@ export class KartRacer3DRenderer {
         desired.addScaledVector(new THREE.Vector3(-forward.z,0,forward.x),direction*Math.sin(p.road.bank)*view.height*.72);
       }
       look=position.clone().addScaledVector(forward,view.aim);
-      look.y=roadY(p.road.s+200*direction)-Math.abs(p.road.bank||0)*2.1+(portrait?.75:-.55)+air*.48;
+      look.y=roadY(p.road.s+200*direction)-Math.abs(p.road.bank||0)*2.1+(portrait?.75:-.55)+air-flight*3.4-dive*1.15;
       const turn=THREE.MathUtils.clamp(p.yawRate||0,-1.5,1.5);
       look.addScaledVector(new THREE.Vector3(-forward.z,0,forward.x),turn*(reduced?.35:portrait?.58:.8));
       fov=view.fov;
