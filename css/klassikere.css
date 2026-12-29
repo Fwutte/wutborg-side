@@ -1,0 +1,20 @@
+button{background:#374675;border:0;border-radius:9px;cursor:pointer;padding:9px 14px;font-weight:700}
+button:disabled{opacity:.55}
+output{display:block;margin:12px auto;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(9,1fr);margin:0 auto 12px;max-width:480px;background:#282c52;gap:1px}
+.grid button{aspect-ratio:1;padding:0;background:#fff;color:#161934;border-radius:0;font-size:clamp(18px,5vw,28px)}
+.grid button:nth-child(3n):not(:nth-child(9n)){border-right:3px solid #282c52}
+.grid button:nth-child(n+19):nth-child(-n+27),.grid button:nth-child(n+46):nth-child(-n+54){border-bottom:3px solid #282c52}
+.grid .editable{color:#245acb}
+.grid .peer{background:#dbe6ff}
+.grid .selected{background:#ffdf75}
+.grid .error{color:#bc153c;background:#ffd3de}
+.digit{width:10%;padding:10px 0;margin:0 .4% 8px;font-size:20px}
+[data-game=kabale] #play{display:grid;grid-template-columns:repeat(7,1fr);gap:14px 4px;background:#08614f;padding:12px 5px;border-radius:14px;min-height:55vh;align-content:start}
+#play>div:not(.grid){container-type:inline-size}
+[data-game=kabale] #play button{width:100%;aspect-ratio: .71;display:flex;padding:5% 3%;background:white;color:#13162a;border-radius:8%;font: bold min(36cqw,26px) system-ui;box-shadow:0 1px 4px #001c}
+[data-game=kabale] #play button+button{margin-top:-94%}
+[data-game=kabale] #play .back{background:repeating-linear-gradient(45deg,#263989 0 4px,#3954b8 4px 8px);border:2px solid white;color:white;opacity:1}
+[data-game=kabale] #play .red{color:#c01740}
+[data-game=kabale] #play .empty{color:#fffa;background:#002a2433;border:1px dashed #fffa;justify-content:center;align-items:center}
+[data-game=kabale] #play .selected{background:#ffe17a}

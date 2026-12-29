@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0e1020">
   <title>Minispil · Wutborg</title>
-  <meta name="description" content="Se alle 15 minispil med billeder fra spillene. Find en favorit, udfordr hinanden i Wutborg Kart, eller saml holdene til en quiz.">
+  <meta name="description" content="Se alle 17 minispil med billeder fra spillene. Find en favorit, udfordr hinanden i Wutborg Kart, eller saml holdene til en quiz.">
   <link rel="preload" href="assets/home/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/minispil.css?v=20261228-arcade">
   <script defer src="js/highscores.js"></script>
@@ -110,7 +110,7 @@
       <h2 class="sr">Vælg et spil</h2>
       <div class="tools" hidden>
         <div class="filters" role="group" aria-label="Filtrér spil">
-          <button type="button" data-game-filter="all" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-all"/></svg><span>Alle spil</span><small>15</small></button>
+          <button type="button" data-game-filter="all" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-all"/></svg><span>Alle spil</span><small>17</small></button>
           <button type="button" data-game-filter="solo" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-solo"/></svg><span class="long">Én spiller</span><span class="short">Solo</span></button>
           <button type="button" data-game-filter="together" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-together"/></svg><span class="long">Spil sammen</span><span class="short">Sammen</span></button>
           <button type="button" data-game-filter="quiz" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-quiz"/></svg><span>Quiz</span></button>
@@ -260,6 +260,32 @@
               <span class="go"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span>
             </div>
             <p class="sr">Brug tallene til at finde alle sikre felter.</p>
+          </a>
+          <button type="button" class="heart" aria-pressed="false" aria-label="Gem som favorit" hidden><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></button>
+        </article>
+        <article class="tile" data-game-mode="solo" data-game-search="sudoku tal puslespil logik">
+          <a class="game-card" href="sudoku.html" aria-label="Spil Sudoku">
+            <div class="art"><img src="assets/game-previews/sudoku.png" alt="" loading="lazy" decoding="async"></div>
+            <div class="caption">
+              <div><h3>Sudoku</h3>
+                <span class="meta">Logik<i></i><svg class="icon" aria-hidden="true"><use href="#i-solo"/></svg>1 spiller</span>
+              </div>
+              <span class="go"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span>
+            </div>
+            <p class="sr">Brug tallene 1–9 én gang i hver række, kolonne og boks på 3 × 3 felter.</p>
+          </a>
+          <button type="button" class="heart" aria-pressed="false" aria-label="Gem som favorit" hidden><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></button>
+        </article>
+        <article class="tile" data-game-mode="solo" data-game-search="kabale solitaire syvkabale kortspil">
+          <a class="game-card" href="kabale.html" aria-label="Spil Kabale">
+            <div class="art"><img src="assets/game-previews/kabale.png" alt="" loading="lazy" decoding="async"></div>
+            <div class="caption">
+              <div><h3>Kabale</h3>
+                <span class="meta">Kortspil<i></i><svg class="icon" aria-hidden="true"><use href="#i-solo"/></svg>1 spiller</span>
+              </div>
+              <span class="go"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span>
+            </div>
+            <p class="sr">Byg op fra es til konge i hver kulør. Læg skiftevis rødt og sort i faldende orden på bordet.</p>
           </a>
           <button type="button" class="heart" aria-pressed="false" aria-label="Gem som favorit" hidden><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></button>
         </article>
