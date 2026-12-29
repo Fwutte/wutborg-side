@@ -1,5 +1,22 @@
 # Wutborg Kart
 
+## Puls · Three shots
+
+Puls occupies one item slot. A pickup supplies three shots and each button
+press or successful rear block consumes one. The reserve moves forward only
+after the last orb is spent. The same rules apply to both local players and
+AI drivers. A reserve Puls stays in the inventory until it becomes active.
+
+The camera follows three floating orbs, then a pair and finally one centred orb.
+Holding defence moves the next orb behind the kart. Projectiles leave their
+visible seats and approach the original straight, bouncing path. The launch arc,
+ribbon and contact waves are visual effects. Collision timing stays in the
+fixed-step simulation. Reduced motion keeps the orbs still and omits the trails
+and flashes. The existing time-trial layout and ghost keys are unchanged.
+
+Run `node scripts/kart-racer-pulse.test.mjs` to check the inventory, flight,
+interception, shared 3D assets, reordering and placement on all nine tracks.
+
 ## Revision 20 · Turbo pads
 
 All 120 pads use a 7.05 × 5.4 deck in 3D world units. The game projects

@@ -336,7 +336,7 @@
     repair:{name:"Reparation",icon:"✚",color:"#a8ed75",help:"Ret bilen op, også mens du snurrer, og få kort beskyttelse"},
     mushroom:{ name:"Turbo", icon:"»", color:"#ffbe54", help:"Et ekstra skud fart" },
     banana:{ name:"Oliespor", icon:"●", color:"#b69cff", help:"Læg en fælde bag dig" },
-    shell:{ name:"Puls", icon:"◆", color:"#73e4b0", help:"Skyd lige frem" },
+    shell:{ name:"Puls", icon:"◉", color:"#38ffcf", help:"Tre kugler. Skyd én ad gangen, eller brug én til at blokere" },
     redShell:{ name:"Raket", icon:"➤", color:"#ff786b", help:"Følger en rival foran dig" },
     star:{ name:"Stjerneskjold", icon:"★", color:"#ffe27a", help:"Fart og beskyttelse i 5 sekunder" },
     lightning:{ name:"Lyn", icon:"ϟ", color:"#8bdfff", help:"Sæt rivalerne ud af spil" },

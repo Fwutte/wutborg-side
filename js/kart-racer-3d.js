@@ -2,6 +2,7 @@ import * as THREE from "./vendor/three/three.module.js";
 import { mergeGeometries } from "./vendor/three/addons/utils/BufferGeometryUtils.js";
 import { GLTFLoader } from "./vendor/three/addons/loaders/GLTFLoader.js";
 
+import { createPulseEffects, syncAmmo, placePulse, syncImpacts } from "./kart-racer-pulse.js?v=pulse21";
 import { buildTurboPads } from "./kart-racer-boost.js?v=turbo20";
 import { makeRocket, placeRocket, rocketFootprint } from "./kart-racer-rocket.js?v=rocket1";
 export { loadRocketModel } from "./kart-racer-rocket.js?v=rocket1";
@@ -214,6 +215,7 @@ export class KartRacer3DRenderer {
     this.scene.fog=new THREE.Fog(race.track.palette.fog,race.track.theme==="coast"?32:85,230);
     this.environmentTarget??=reflectionEnvironment(this.renderer);this.scene.environment=this.environmentTarget.texture;this.scene.environmentIntensity=.65;
     this.artGlow=glowTexture();
+    this.pulseFx=createPulseEffects();
     this.rocketClock={value:0};
     this.rocketPrototype=null;
     this.trails=speedTrails();this.scene.add(this.trails);
@@ -674,13 +676,18 @@ export class KartRacer3DRenderer {
   }
   syncProjectiles(race,t){
     this.rocketClock.value=this.reducedMotion.matches?0:t;
+    this.pulseFx??=createPulseEffects();
+    this.pulseFx.clock.value=this.rocketClock.value;
+    syncImpacts(this.scene,this.pulseFx,race,this.reducedMotion.matches);
     while(this.shellMeshes.length<race.shells.length)this.shellMeshes.push({});
     // Projectiles are removed and reordered by the simulation. Never infer
     // the item type from the previous occupant of a render slot.
     this.shellMeshes.forEach((slot,i)=>{
       const s=race.shells[i],isRocket=s&&(s.rocket||s.homing);
       const flying=Boolean(isRocket&&this.rocketModel);
-      if(slot.pulse)slot.pulse.visible=Boolean(s)&&!flying;
+      if(slot.pulse)slot.pulse.visible=Boolean(s)&&!isRocket;
+      if(slot.trail)slot.trail.visible=false;
+      if(slot.fallback)slot.fallback.visible=Boolean(isRocket&&!flying);
       if(slot.rocket)slot.footprint.visible=slot.rocket.visible=flying;
       if(!s)return;
       const road=race.track.nearest(s.x,s.y,s.roadIndex);
@@ -693,11 +700,12 @@ export class KartRacer3DRenderer {
           this.scene.add(slot.rocket,slot.footprint);
         }
         placeRocket(slot.rocket,slot.footprint,race.track,s,road,anchor,this.rocketClock.value);
-      }else{
-        const m=slot.pulse??=this.mesh(new THREE.IcosahedronGeometry(.38,1),
-          material("#82ffb5",{emissive:"#37b985",emissiveIntensity:.8}),this.scene);
+      }else if(isRocket){
+        const m=slot.fallback??=this.mesh(new THREE.IcosahedronGeometry(.38,1),
+          material("#ff8175",{emissive:"#ba382b",emissiveIntensity:.8}),this.scene);
         m.position.copy(anchor);m.position.y+=.45;m.rotation.set(t*5,t*7,0);
-        m.material.color.set(isRocket?"#ff8175":"#88efbd");
+      }else{
+        placePulse(this.scene,this.pulseFx,slot,s,race.track,road,anchor,this.karts?.[s.owner?.index],this.reducedMotion.matches);
       }
     });
   }
@@ -755,6 +763,7 @@ export class KartRacer3DRenderer {
     this.balloons.forEach((b,i)=>{b.group.position.y=b.y+Math.sin(t*.55+i)*.45;b.group.rotation.z=Math.sin(t*.3+i)*.03;});
     this.sceneryMotion?.(this.reducedMotion.matches?0:t);
     this.pierWheel?.(t*.16);
+    this.pulseFx.clock.value=this.reducedMotion.matches?0:t;
     const list=preview?[{driver:options.driver,...race.track.at(64,24),speed:0,visualSteer:0}]:race.karts;
     list.forEach((k,i)=>{
       const e=this.karts[i];if(!e)return;
@@ -784,8 +793,9 @@ export class KartRacer3DRenderer {
       }
       if(k.kerbTimer&&!this.reducedMotion.matches)e.body.position.y+=Math.sin(t*56)*.023;
       e.hologram.visible=k.decoyTimer>0;
-      e.guard.visible=Boolean(k.defending);
-      if(k.defending){
+      syncAmmo(e,k,this.pulseFx,dt,this.reducedMotion.matches);
+      e.guard.visible=Boolean(k.defending&&k.item!=="shell");
+      if(e.guard.visible){
         const armed=k.item==="redShell"&&Boolean(this.rocketModel);
         if(armed&&!e.heldRocket){
           // A slight outward cant reveals the profile in the chase camera.

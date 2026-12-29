@@ -494,7 +494,7 @@
   class Race {
     constructor(track,drivers=DRIVERS,options={}){
       this.track=track;this.drivers=drivers;this.options=options;this.ai=new RaceAI();this.lapTarget=3;
-      this.state="ready";this.elapsed=0;this.countdown=3;this.karts=[];this.lastRankings=[];this.traps=[];this.shells=[];
+      this.state="ready";this.elapsed=0;this.countdown=3;this.karts=[];this.lastRankings=[];this.traps=[];this.shells=[];this.pulseImpacts=[];
       this.itemBoxes=[];this.coins=[];this.player=null;this.result=null;this.events=[];this.startCharge=0;this.startTooEarly=false;this.startPressedAt=null;this.lastLightningAt=-30;this.lapFeedback=null;this.ghost=null;
     }
     start(driverId){
@@ -515,7 +515,7 @@
         k.aiItemTime=k.aiProfile.itemDelay*(1.4-styles[k.driver.id][1]*.8)+i*.13;
       });
       this.player=this.karts[0];this.state="countdown";this.elapsed=0;this.countdown=3;this.result=null;this.events=[];this.lapFeedback=null;
-      this.traps=[];this.shells=[];this.startCharge=0;this.startTooEarly=false;this.startPressedAt=null;this.lastLightningAt=-30;
+      this.traps=[];this.shells=[];this.pulseImpacts=[];this.startCharge=0;this.startTooEarly=false;this.startPressedAt=null;this.lastLightningAt=-30;
       this.itemBoxes=this.options.mode==="time"?[]:this.track.itemBoxes.map(p=>({...p,cooldown:0}));
       this.coins=this.track.coins.map(p=>({...p,cooldown:0}));this.updateRankings();
       this.ghost=this.options.mode==="time"?new RaceGhost(this.options.ghost):null;this.ghost?.capture(0,this.player);
@@ -649,7 +649,7 @@
     }
     giveItem(k,item){
       if(!ITEM_TYPES[item])return false;
-      const charges=item==="tripleTurbo"?3:1;
+      const charges=item==="tripleTurbo"||item==="shell"?3:1;
       if(!k.item){k.item=item;k.itemCharges=charges;return true;}
       if(!k.reserveItem){k.reserveItem=item;k.reserveCharges=charges;return true;}
       return false;
@@ -666,7 +666,11 @@
     }
     useItem(k,backwards=false){
       if(this.state!=="racing"||!k.item||(k.spinTimer>0&&k.item!=="repair")||k.finished)return false;
-      const item=k.item;this.consumeItem(k);
+      const item=k.item;
+      // Remember which floating orb was fired before decrementing the stack
+      // or promoting the reserve. Rendering never decides a projectile hit.
+      const launch=item==="shell"?{slot:k.itemCharges-1,guard:k.defending,air:k.airHeight,backwards}:null;
+      this.consumeItem(k);
       if(item==="magnet")k.magnetTimer=5;
       if(item==="repair"){k.spinTimer=0;k.repairTimer=1.6;k.invincibleTimer=Math.max(k.invincibleTimer,1.6);}
       if(item==="decoy")k.decoyTimer=6;
@@ -689,11 +693,17 @@
       if(item==="shell"||item==="redShell"){
         const target=this.lastRankings.filter(v=>v!==k&&!v.finished&&v.progress>k.progress).sort((a,b)=>a.progress-b.progress)[0]||null;
         const heading=k.heading+(backwards?Math.PI:0);
-        this.shells.push({x:k.x+Math.cos(heading)*42,y:k.y+Math.sin(heading)*42,heading,speed:885*SPEED_SCALE,owner:k,life:7,rocket:item==="redShell",homing:item==="redShell"&&!backwards,target:backwards?null:target,bounces:0,roadIndex:k.road?.index,elevation:k.elevation});
+        this.shells.push({x:k.x+Math.cos(heading)*42,y:k.y+Math.sin(heading)*42,heading,speed:885*SPEED_SCALE,owner:k,life:7,launch,rocket:item==="redShell",homing:item==="redShell"&&!backwards,target:backwards?null:target,bounces:0,roadIndex:k.road?.index,elevation:k.elevation});
       }
       return true;
     }
+    pulseImpact(shot,wall=false){
+      if(!shot.launch)return;
+      const {x,y,elevation}=shot;
+      this.pulseImpacts.push({x,y,elevation,wall,time:this.elapsed});
+    }
     updateObjects(dt){
+      while(this.pulseImpacts.length&&this.elapsed-this.pulseImpacts[0].time>.32)this.pulseImpacts.shift();
       for(const k of this.karts){
         if(k.finished)continue;
         if(k.zone==="water"&&k.airHeight===0&&k.speed>185&&!k.spinTimer&&k.hop>.21&&k.drifting){
@@ -772,15 +782,15 @@
           const width=route?route.width:this.track.widthAt(road.s);
           s.heading=2*(route?route.at(road.s).heading:road.heading)-s.heading;
           const p=this.track.at(road.s,lane+Math.sign(road.lateral-lane)*(width-3));s.x=p.x;s.y=p.y;
-          if(++s.bounces>4)s.life=0;
+          this.pulseImpact(s,true);if(++s.bounces>4)s.life=0;
         }
       }
       this.shells=this.shells.filter(s=>{
         if(s.life<=0)return false;
         const defender=this.karts.find(k=>k!==s.owner&&!k.finished&&k.defending&&["banana","shell","redShell"].includes(k.item)&&k.airHeight<22&&Math.abs(k.elevation-s.elevation)<24&&distance(this.guardPosition(k),s)<35);
-        if(defender){this.consumeItem(defender);defender.guardFlash=.45;defender.blocks++;if(defender===this.player)this.events.push("BLOKERET! Dit item tog raketten");return false;}
+        if(defender){this.pulseImpact(s);this.consumeItem(defender);defender.guardFlash=.45;defender.blocks++;if(defender===this.player)this.events.push(s.launch?"BLOKERET! Du stoppede en puls":"BLOKERET! Dit item tog raketten");return false;}
         const hit=this.karts.find(k=>k!==s.owner&&!k.finished&&k.airHeight<28&&Math.abs(k.elevation-s.elevation)<24&&distance(k,s)<k.radius+15);
-        if(hit)hit.applySpin(.9);return s.life>0&&!hit;
+        if(hit){this.pulseImpact(s);hit.applySpin(.9);}return s.life>0&&!hit;
       });
     }
     finish(){
@@ -924,6 +934,7 @@
   class FallbackRenderer {
     constructor(canvas){
       this.canvas=canvas;this.ctx=canvas.getContext("2d");
+      this.pulseIcon=new Image();this.pulseIcon.src="assets/kart/pulse.png?v=pulse21";
       this.rocketIcon=new Image();this.rocketIcon.src="assets/kart/blender/wutborg-rocket.png?v=rocket1";
     }
     draw(race,dt,options={}){
@@ -980,7 +991,9 @@
       for(const trap of race.traps){ctx.beginPath();ctx.arc(trap.x,trap.y,20,0,TAU);ctx.fillStyle="#302443";ctx.fill();}
       for(const shell of race.shells){
         const rocket=shell.rocket||shell.homing;
-        if(rocket&&this.rocketIcon.naturalWidth){
+        if(!rocket&&this.pulseIcon.naturalWidth){
+          ctx.drawImage(this.pulseIcon,shell.x-23,shell.y-23,46,46);
+        }else if(rocket&&this.rocketIcon.naturalWidth){
           ctx.save();ctx.translate(shell.x,shell.y);ctx.rotate(shell.heading+.76);
           ctx.drawImage(this.rocketIcon,-31,-31,62,62);ctx.restore();
         }else{
@@ -992,6 +1005,15 @@
       for(const k of [...race.karts].reverse()){
         ctx.save();ctx.translate(k.x,k.y);ctx.rotate(k.heading);ctx.scale(1+(k.airHeight||0)/190,1+(k.airHeight||0)/190);ctx.fillStyle="#192131";ctx.fillRect(-26,-24,16,48);ctx.fillRect(15,-24,14,48);
         ctx.fillStyle=k.driver.color;ctx.fillRect(-30,-17,65,34);ctx.fillStyle=k.driver.accent;ctx.fillRect(-5,-12,20,24);
+        if(k.item==="shell"&&this.pulseIcon.naturalWidth){
+          for(let n=0;n<k.itemCharges;n++){
+            const defending=k.defending&&n===k.itemCharges-1;
+            const side=n===2||k.itemCharges===1?0:n===0?-1:1;
+            const x=defending?-52:side?-20:-39;
+            const y=defending?0:side*39+3*Math.sin(race.elapsed*3+2*n);
+            ctx.drawImage(this.pulseIcon,x-17,y-17,34,34);
+          }
+        }
         if(k===p){ctx.strokeStyle="white";ctx.lineWidth=3;ctx.strokeRect(-33,-27,71,54);}ctx.restore();
       }
       ctx.restore();
@@ -1252,7 +1274,7 @@
       if(this.input.split)this.race.humans.forEach((k,i)=>{
         const danger=k.gustTimer?"Brems!":this.race.incoming(k)?"Raket!":k.wrongWay>.7?"Vend om!":"";
         this.$("split-"+i).textContent=[k.driver.name,k.rank+"/8",k.finished?formatTime(k.finishTime):"Omgang "+(k.lap+1)+"/3",
-          ITEM_TYPES[k.item]?.name,k.drifting?driftStages[driftLevel(k.driftTimer)].name:null,danger].filter(Boolean).join("  ·  ");
+          k.item==="shell"?`Puls ×${k.itemCharges}`:ITEM_TYPES[k.item]?.name,k.drifting?driftStages[driftLevel(k.driftTimer)].name:null,danger].filter(Boolean).join("  ·  ");
       });
       this.$("kart-position").textContent=this.mode==="time"?"TT":p.rank;this.$("position-total").textContent=this.mode==="time"?"TIDSKØRSEL":`/ ${this.race.karts.length}`;
       this.$("position-total").parentElement.classList.toggle("time-trial",this.mode==="time");
@@ -1286,15 +1308,19 @@
       this.drawRadar();
       const roulette=p.itemRoulette>0,rouletteFront=roulette&&!p.item,types=Object.values(ITEM_TYPES),item=rouletteFront?types[Math.floor(now/85)%types.length]:ITEM_TYPES[p.item];
       this.$("kart-item").title=item?.help||"";this.$("kart-item").hidden=false;document.querySelector('[data-kart-control="item"]').hidden=false;
-      this.$("item-icon").classList.toggle("rocket-icon",item===ITEM_TYPES.redShell);
-      this.$("touch-item-icon").classList.toggle("rocket-icon",item===ITEM_TYPES.redShell);
+      for(const id of ["item-icon","touch-item-icon"]){
+        this.$(id).classList.toggle("rocket-icon",item===ITEM_TYPES.redShell);
+        this.$(id).classList.toggle("pulse-icon",item===ITEM_TYPES.shell);
+      }
+      const ammo=p.item==="shell"?p.itemCharges+" skud tilbage":"";
       this.$("item-icon").textContent=item?.icon||"?";this.$("item-name").textContent=rouletteFront?"Finder item…":item?.name||(this.mode==="time"?"Turboerne er brugt":"Saml en itemboks");
       this.$("kart-item").style.setProperty("--item",item?.color||"#a3b4bf");this.$("kart-item").classList.toggle("has-item",Boolean(p.item));
-      this.$("item-hint").textContent=p.defending?"BESKYTTER BAG DIG":p.item?(p.itemCharges>1?`${p.itemCharges} TILBAGE · SPACE` : "SPACE / TRYK"):roulette?"…":"PÅ BANEN";
-      this.$("item-charges").hidden=!p.item||p.itemCharges<2;this.$("item-charges").textContent=String(p.itemCharges);
+      this.$("item-hint").textContent=p.defending?"BESKYTTER BAG DIG":ammo?ammo.toUpperCase():p.item?(p.itemCharges>1?`${p.itemCharges} TILBAGE · SPACE` : "SPACE / TRYK"):roulette?"…":"PÅ BANEN";
+      this.$("item-charges").hidden=!p.item||(!ammo&&p.itemCharges<2);this.$("item-charges").textContent=String(p.itemCharges);
       const reserve=ITEM_TYPES[p.reserveItem],reserveRoulette=roulette&&Boolean(p.item||p.pendingReserve);
       const reserveView=reserveRoulette?types[Math.floor(now/85)%types.length]:reserve;
       this.$("reserve-icon").classList.toggle("rocket-icon",reserveView===ITEM_TYPES.redShell);
+      this.$("reserve-icon").classList.toggle("pulse-icon",reserveView===ITEM_TYPES.shell);
       this.$("reserve-icon").textContent=reserveView?.icon||"+";
       this.$("reserve-name").textContent=reserveRoulette?"Finder item…":reserve?.name||"RESERVE";
       this.$("item-reserve").style.setProperty("--item",reserve?.color||"#91b5b6");
@@ -1314,7 +1340,8 @@
       moment.dataset.kind=p.trickReady?"trick":p.guardFlash>0?"guard":"boost";
       this.$("launch-hint").hidden=this.race.state!=="countdown";
       this.$("launch-hint").textContent=this.race.startTooEarly?"SLIP · Vent på 2":this.race.startCharge>.18?"HOLD!":this.race.countdown<=2.15&&this.race.countdown>1?"GIV GAS NU!":this.autoGas?"Hold DRIFT ved 2":"Hold GAS ved 2";
-      this.$("kart-item").setAttribute("aria-label",item?`Brug ${item.name}: ${item.help}`:this.mode==="time"?"Alle tre turboer er brugt":"Ingen item. Saml en itemboks på banen.");
+      document.querySelector('[data-kart-control="item"]').setAttribute("aria-label",ammo?"Skyd Puls, "+ammo:"Brug item");
+      this.$("kart-item").setAttribute("aria-label",ammo?"Skyd Puls, "+ammo:item?`Brug ${item.name}: ${item.help}`:this.mode==="time"?"Alle tre turboer er brugt":"Ingen item. Saml en itemboks på banen.");
       this.$("touch-item-icon").textContent=item?.icon||"◆";
       const level=driftLevel(p.driftTimer),stage=driftStages[level],meter=this.$("drift-meter");
       this.$("drift-fill").style.width=Math.min(100,p.driftTimer/driftStages[3].time*100)+"%";

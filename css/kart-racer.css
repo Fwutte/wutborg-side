@@ -297,3 +297,11 @@ body{font-family:"DM Sans",Arial,sans-serif}
 }
 #item-icon.rocket-icon{border-color:transparent}
 #reserve-icon.rocket-icon,#touch-item-icon.rocket-icon{width:1.26em;height:1.26em}
+
+#item-icon.pulse-icon,#reserve-icon.pulse-icon,#touch-item-icon.pulse-icon{
+  color:transparent;text-shadow:none;background:url("../assets/kart/pulse.png?v=pulse21") center/contain no-repeat;
+  filter:drop-shadow(0 0 4px #00fbd659)
+}
+#item-icon.pulse-icon{border-color:transparent}
+#reserve-icon.pulse-icon,#touch-item-icon.pulse-icon{width:1.26em;height:1.26em}
+#item-icon.pulse-icon+.item-charges{background:#aaffec;color:#062e48;z-index:1}
