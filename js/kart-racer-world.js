@@ -1,3 +1,4 @@
+import { createScenery } from "./kart-racer-scenery.js?v=20261228-kart18";
 import * as THREE from "./vendor/three/three.module.js";
 
 import { surfaceTexture } from "./game-art-3d.js?v=20260911-art";
@@ -252,7 +253,7 @@ const nearFork=(track,road)=>track.inFork(road.s,Math.sign(road.lateral),120)&&r
 // All terrain, structures and decorations use the same road height as the karts.
 export function createLandscape(r,track){
   const random=rng(track.theme==="garden"?27:track.theme==="coast"?61:91);
-  const frost=track.theme==="frost",volcano=track.theme==="volcano",jungle=track.theme==="jungle";
+  const frost=track.theme==="frost",volcano=track.theme==="volcano";
   const night=track.theme==="night",coast=track.theme==="coast",scene=r.scene;
   const bridgeAt=s=>{const t=s/track.length;return t>track.bridge[0]&&t<track.bridge[1];};
   const terrainHeight=(p,road=track.nearest(p.x,p.y))=>{
@@ -262,7 +263,8 @@ export function createLandscape(r,track){
       if(volcano)return road.elevation*SCALE-3;
     }
     if(bridgeAt(road.s))return coast?-1.3:0;
-    return (coast?-1.3:0)+(road.elevation*SCALE+(coast?1.3:0))*falloff-.12;
+    const bankClearance=Math.abs(track.gradeAt(road.s))*.63;
+    return (coast?-1.3:0)+(road.elevation*SCALE+(coast?1.3:0)-bankClearance)*falloff-.12;
   };
   r.groundHeight=p=>terrainHeight(p);
   const terrain=new THREE.PlaneGeometry(track.width*SCALE+80,track.height*SCALE+80,144,144);
@@ -295,95 +297,8 @@ export function createLandscape(r,track){
     }
     const f=r.instance(new THREE.BoxGeometry(1,.01,.035),new THREE.MeshBasicMaterial({color:"#b5f2e3",transparent:true,opacity:.5}),foam);f.castShadow=false;
   }
-  // The sky follows each camera, including both seats in split screen.
-  const zenith=volcano?"#523764":frost?"#4189db":jungle?"#168899":night?"#070d2b":coast?"#0075ef":"#1384ed";
-  const sky=new THREE.ShaderMaterial({
-    side:THREE.BackSide,depthWrite:false,toneMapped:false,
-    uniforms:{top:{value:new THREE.Color(zenith)},bottom:{value:new THREE.Color(track.palette.sky)},
-      sun:{value:new THREE.Color(night?"#a7c7ff":"#fff7c2")}},
-    vertexShader:`
-      varying vec3 ray;
-      void main(){
-        ray=position;
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-      }`,
-    fragmentShader:`
-      varying vec3 ray;
-      uniform vec3 top,bottom,sun;
-      void main(){
-        vec3 dir=normalize(ray);
-        float h=clamp(dir.y*2.35,0.,1.);
-        float light=max(0.,dot(dir,normalize(vec3(-.62,.31,.76))));
-        vec3 sky=mix(bottom,top,sqrt(h));
-        sky+=sun*(.23*pow(light,14.)+.42*pow(light,180.));
-        gl_FragColor=vec4(mix(sky,sun,smoothstep(.9991,.9993,light)),1.);
-        #include <colorspace_fragment>
-      }`
-  });
-  const dome=r.sky=r.mesh(new THREE.SphereGeometry(350,32,20),sky,scene);
-  dome.castShadow=dome.receiveShadow=false;
-  const trunks=[],crowns=[],rocks=[],flowers=[],stems=[],clouds=[],mountains=[],fences=[],posts=[];
-  for(let i=0;i<570;i++){
-    const p=track.at(random()*track.length,(i%2?1:-1)*(track.halfWidth+125+random()*510));
-    const road=track.nearest(p.x,p.y);if(nearFork(track,road)||road.distance<track.halfWidth+105||bridgeAt(road.s))continue;
-    if(nearTunnel(track,road.s,110)&&road.distance<track.halfWidth+212)continue;
-    if(coast&&cityStreet(road.s/track.length))continue;
-    const v=world(p),base=terrainHeight(p,road),height=2.3+random()*2.8;if(coast&&base<-.1)continue;
-    trunks.push({x:v.x,y:base+height*.5,z:v.z,sx:coast?.14:.22,sy:height,sz:coast?.14:.22});
-    if(coast){
-      for(let leaf=0;leaf<7;leaf++){
-        const a=leaf/7*TAU+i;
-        crowns.push({x:v.x+Math.cos(a)*1.05,y:base+height+.12,z:v.z+Math.sin(a)*1.05,sx:1.85,sy:.19,sz:.52,ry:-a,rz:.12,color:i%2?"#25946e":"#56b77d"});
-      }
-    }else for(let n=0;n<3;n++){
-      crowns.push({x:v.x+(n-1)*.62,y:base+height+.5+(n===1?.7:0),z:v.z+Math.sin(n*3)*.5,
-        sx:1.25+height*.16,sy:1.4+height*.14,sz:1.3+height*.13,ry:random()*TAU,
-        color:frost?(i%2?"#daeafa":"#a9ccdf"):volcano?"#56434a":jungle?(i%2?"#28664d":"#45845c"):night?(i%2?"#436a82":"#557c98"):["#379f68","#62b667","#95c969"][i%3]});
-    }
-    if(i%4===0)rocks.push({x:v.x+1.8,y:base+.4,z:v.z-1.5,sx:1.5,sy:.9,sz:1.2,ry:random()*TAU});
-  }
-  r.scatter(new THREE.CylinderGeometry(.65,1,1,7),material(coast?"#bd9267":"#81624c"),trunks);
-  // Shade the undersides of tree crowns without an extra shadow pass.
-  const canopy=new THREE.SphereGeometry(1,r.compact?8:12,r.compact?6:8),leafColors=[];
-  for(let i=0;i<canopy.attributes.position.count;i++){
-    const light=canopy.attributes.position.getY(i)*.5+.5;
-    leafColors.push(.47+.53*light,.59+.41*light,.63+.31*light);
-  }
-  canopy.setAttribute("color",new THREE.Float32BufferAttribute(leafColors,3));
-  r.scatter(canopy,material("#ffffff",{roughness:.88,vertexColors:true}),crowns);
-  r.scatter(new THREE.DodecahedronGeometry(.7,0),material(night?"#69849d":"#b1b5a0"),rocks);
-  if(!coast&&!frost&&!volcano)for(let i=0;i<1300;i++){
-    const p=track.at(random()*track.length,(i%2?1:-1)*(track.halfWidth+85+random()*155));
-    const road=track.nearest(p.x,p.y);if(nearFork(track,road)||road.distance<track.halfWidth+78||bridgeAt(road.s))continue;
-    const v=world(p),base=terrainHeight(p,road),h=.15+random()*.23;
-    stems.push({x:v.x,y:base+h/2,z:v.z,sy:h});
-    flowers.push({x:v.x,y:base+h,z:v.z,sx:.09,sy:.07,sz:.09,color:night?"#a1c6f5":["#fff3a3","#ffadc9","#f9f5df","#c4a1f5"][i%4]});
-  }
-  r.instance(new THREE.CylinderGeometry(.012,.022,1,3),material("#368151"),stems);
-  r.instance(new THREE.IcosahedronGeometry(1,0),material("#ffffff",{emissive:night?"#7189bd":"#000000",emissiveIntensity:.35}),flowers);
-  // Keep the entire skyline beyond the new perimeter, including branch decks.
-  const extent=(p,width)=>Math.hypot(p.x-2200,p.y-2100)+width;
-  const perimeter=Math.max(...track.samples.map(p=>extent(p,p.halfWidth)),
-    ...track.routes.flatMap(route=>route.path.map(p=>extent(p,route.width))))*SCALE;
-  for(let i=0;i<34;i++){
-    const a=i/34*TAU,rad=perimeter+46+random()*31,h=coast?5+random()*9:12+random()*27;
-    mountains.push({x:Math.cos(a)*rad,y:h*.2-3,z:Math.sin(a)*rad,sx:19+random()*14,sy:h,sz:18+random()*15,ry:a,
-      color:frost?"#c5dfed":volcano?"#604455":jungle?"#4d7d70":night?"#283d62":coast?"#45ad83":i%2?"#6faf96":"#7bbc9f"});
-  }
-  r.instance(new THREE.IcosahedronGeometry(1,1),material("#ffffff",{flatShading:true}),mountains);
-  for(let i=0;i<45;i++){
-    const a=i/45*TAU,rad=perimeter*.55+random()*125,x=Math.cos(a)*rad,z=Math.sin(a)*rad,y=17+random()*16;
-    for(let n=0;n<4;n++)clouds.push({x:x+(n-1.5)*4,y:y+Math.sin(n)*2,z,sx:4+n*.7,sy:2+random()*2,sz:4.6});
-  }
-  const cm=r.instance(new THREE.SphereGeometry(1,10,7),material(night?"#344767":"#fff6e5",{roughness:1}),clouds);cm.castShadow=false;
-  if(night){
-    const stars=[];
-    for(let i=0;i<220;i++){
-      const a=random()*TAU,b=.2+random()*1.2;
-      stars.push({x:240*Math.cos(a)*Math.cos(b),y:240*Math.sin(b),z:240*Math.sin(a)*Math.cos(b),sx:.14+random()*.14,sy:.14,sz:.14});
-    }
-    const st=r.instance(new THREE.OctahedronGeometry(1),new THREE.MeshBasicMaterial({color:"#d8e6ff"}),stars);st.castShadow=false;
-  }
+  createScenery(r,track,{random:rng(70+Number(track.number)),world,scale:SCALE,cityStreet});
+  const fences=[],posts=[];
   if(!coast)for(let s=0;s<track.length;s+=42)for(const side of [-1,1]){
     if(track.inFork(s,side,21))continue;
     const p=track.at(s,side*(track.widthAt(s)+68)),v=world(p,.45);
@@ -552,8 +467,11 @@ function createSuspension(r,track){
 }
 
 function createTunnel(r,track){
-  const {theme,length,tunnel:[start,end]}=track;
+  const {length,tunnel:[start,end]}=track,theme=track.zone||track.theme;
   const [stone,rim,glow,secondary]={
+    water:["#053961","#2f87af","#a6fff1","#ff9471"],
+    glide:["#594277","#9468b1","#ffe486","#fface2"],
+    magnet:["#14143d","#313d85","#ff4c94","#66fbff"],
     garden:["#1a5148","#508554","#ffd449","#ffa6bf"],
     coast:["#20465c","#397895","#76fffa","#fef2be"],
     night:["#151337","#31265b","#66edff","#df70ff"],
@@ -619,7 +537,7 @@ function createTunnel(r,track){
 }
 function createLandmarks(r,track,groundHeight,random){
   const coast=track.theme==="coast",night=track.theme==="night",parts=new THREE.Group();
-  const stone=material(night?"#425575":"#ece3cb"),paint=material(track.palette.accent),dark=material("#30465b"),wood=material("#ac7f5c"),gold=material("#f7cf6a",{metalness:.45,roughness:.3});
+  const stone=material(night?"#425575":"#ece3cb"),paint=material(track.palette.accent),dark=material("#30465b"),wood=material("#ac7f5c");
   const place=(g,s,offset)=>{
     const p=track.at(s*track.length,offset),v=world(p);v.y=Math.max(coast?-.05:0,groundHeight(p));
     g.position.copy(v);g.rotation.y=yaw(p.heading);parts.add(g);return g;
@@ -667,26 +585,7 @@ function createLandmarks(r,track,groundHeight,random){
       const sail=r.mesh(new THREE.ConeGeometry(.95,1.9,3),stone,boat,0,1.3,0);sail.scale.z=.025;
       boat.position.copy(world({...p,elevation:0},-.04));boat.rotation.y=i*.7;parts.add(boat);
     }
-  }else if(!night){
-    r.box(landmark,stone,0,2.4,0,6,4.8,4.3);
-    r.box(landmark,dark,0,1,2.16,1.3,2,.03);
-    for(const x of [-3.2,3.2])for(const z of [-2.3,2.3]){
-      r.mesh(new THREE.CylinderGeometry(.86,1,6,16),stone,landmark,x,3,z);
-      r.mesh(new THREE.ConeGeometry(1.25,2.2,16),paint,landmark,x,7.1,z);
-      r.mesh(new THREE.SphereGeometry(.15,8,6),gold,landmark,x,8.27,z);
-    }
-    for(let x=-2.5;x<=2.5;x++)r.box(landmark,stone,x,5.1,2,.48,.6,.5);
-    place(landmark,track.landmark,track.halfWidth+310);
-    for(let i=0;i<5;i++){
-      const mill=new THREE.Group();r.mesh(new THREE.CylinderGeometry(.6,1.1,4.8,12),stone,mill,0,2.4,0);
-      r.mesh(new THREE.ConeGeometry(1.25,1.6,12),paint,mill,0,5.4,0);
-      const blades=new THREE.Group();
-      for(let j=0;j<4;j++){const blade=r.box(blades,wood,0,1.05,0,.24,2.5,.10);blade.rotation.z=j*Math.PI/2;blade.position.set(-Math.sin(j*Math.PI/2)*1.05,Math.cos(j*Math.PI/2)*1.05,0);}
-      blades.position.set(0,4,1.03);mill.add(blades);place(mill,.19+i*.014,-(track.halfWidth+250));
-      // Moving blades remain separate from the static geometry batches.
-      mill.updateMatrixWorld(true);blades.removeFromParent();blades.position.applyMatrix4(mill.matrixWorld);blades.rotation.y=mill.rotation.y;r.scene.add(blades);r.rotors.push(blades);
-    }
-  }else{
+  }else if(night&&!track.zone){
     r.mesh(new THREE.CylinderGeometry(2.5,3,5,12),stone,landmark,0,2.5,0);
     r.mesh(new THREE.SphereGeometry(2.9,24,12,0,TAU,0,Math.PI/2),material("#8c85bd",{metalness:.45,roughness:.25}),landmark,0,5,0);
     const telescope=r.mesh(new THREE.CylinderGeometry(.5,.65,4,12),dark,landmark,0,7,0);telescope.rotation.x=.8;
@@ -704,6 +603,7 @@ function createLandmarks(r,track,groundHeight,random){
     const wm=r.instance(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:"#ffffff"}),windows);wm.castShadow=false;
   }
   r.scene.add(r.bake(parts));
+  if(night||track.zone==="water")return;
   // Balloons mark upcoming districts, visible over the trees from the road.
   const ropes=material("#50383f"),basket=material("#dd8141");
   for(let i=0;i<8;i++){
@@ -726,7 +626,7 @@ function createLandmarks(r,track,groundHeight,random){
     r.mesh(new THREE.CylinderGeometry(.56,.44,.67,8),basket,g);
     for(const x of [-.4,.4])for(const z of [-.31,.31])r.mesh(new THREE.CylinderGeometry(.027,.027,1.25,4),ropes,g,x,.83,z);
     const balloon=r.bake(g);
-    balloon.position.copy(world(p,9+i%3*3));r.scene.add(balloon);r.balloons.push({group:balloon,y:balloon.position.y});
+    balloon.position.copy(world(p,18+i%3*4));r.scene.add(balloon);r.balloons.push({group:balloon,y:balloon.position.y});
   }
 }
 

@@ -1,5 +1,19 @@
 # Wutborg Kart
 
+## Course scenery
+
+The WebGL renderer builds a separate panorama and set of props for each of
+the nine courses. The three expedition courses use their zone as their visual
+theme. Each view selects its sky and culls distant scenery independently.
+The visual update keeps physics, timing, saved records and ghosts on revision 17.
+
+Run `node scripts/kart-racer-scenery.test.mjs` with Node 24 to check the
+footprints of the instanced scenery against the main roads and branch paths,
+plus reef visibility when switching between two seats. This covers both
+compact and desktop detail settings. For visual checks use
+`scripts/kart-racer.browser-test.html?scenario=preview&track=0&at=0.035`
+with a zero-based track index and the starting fraction of the lap.
+
 ## Revision 17 · Longer circuits and faster karts
 
 The live source is `kart-racer.html` with the scripts in `js/`. Revision 17
