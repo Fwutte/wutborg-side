@@ -60,8 +60,8 @@ kbd{font:8px var(--mono);white-space:nowrap}
 .result-times{display:flex;gap:25px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:17px 0;margin:23px 0 13px}.result-times small{display:block;font:8px var(--mono);color:#98b4ad;letter-spacing:1px}.result-times strong{font:22px var(--mono);display:block;margin-top:7px}
 .result-standings{list-style:none;padding:0;margin:0 0 18px}.result-standings li{display:flex;align-items:center;gap:10px;padding:8px 9px;border-radius:5px;color:#b9cbc4;font-size:11px}.result-standings li.is-player{background:#d8f3a71a;color:var(--lime)}.result-standings li>span{font:10px var(--mono);opacity:.55;width:20px}.result-standings i{height:8px;width:8px;background:var(--driver);border-radius:50%}.result-standings strong{font-weight:500}.result-standings b{margin-left:auto;font:11px var(--mono)}
 .kart-toast{position:absolute;left:50%;top:22%;transform:translate(-50%,-8px);z-index:12;opacity:0;pointer-events:none;border:1px solid #eaffc447;border-radius:30px;background:#17343ce8;color:#f0f6df;padding:11px 22px;font-size:12px;font-weight:550;transition:opacity .2s,transform .2s;text-align:center;max-width:90%}.kart-toast.visible{opacity:1;transform:translate(-50%,0)}
-.touch-controls{display:none;position:absolute;left:max(15px,env(safe-area-inset-left));right:max(15px,env(safe-area-inset-right));bottom:max(17px,env(safe-area-inset-bottom));z-index:5;justify-content:space-between;pointer-events:none;gap:20px}
-.touch-steer,.touch-actions{display:flex;align-items:flex-end;gap:8px;pointer-events:auto;position:relative}.touch-controls button{border:1px solid #ecffd377;border-radius:15px;background:#183b49dc;color:#effbde;min-width:59px;height:62px;font-size:11px;font-weight:750;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 4px 0 #142f4066;backdrop-filter:blur(8px)}.touch-controls button.pressed{background:#d2f1a8;color:#1f393f;transform:translateY(2px);box-shadow:none}.touch-steer>button:not(.touch-brake){font-size:45px;line-height:1}.touch-controls .touch-brake{position:absolute;left:0;bottom:73px;height:35px;min-width:59px;font-size:8px;border-radius:9px;background:#193945a1}.touch-controls .touch-drift{background:#d2f5a8ec;color:#243b38;width:71px}.touch-controls .touch-item{background:#c3e8f4ed;color:#213e45}.touch-controls .touch-item span{display:block;font-size:21px}.touch-controls .touch-gas{position:absolute;right:0;bottom:73px;height:40px;min-width:70px;background:#a3d2b9;color:#183a3d}
+.touch-controls{display:none;position:absolute;left:max(15px,env(safe-area-inset-left));right:max(15px,env(safe-area-inset-right));bottom:max(17px,env(safe-area-inset-bottom));z-index:5;justify-content:space-between;pointer-events:none;gap:20px;-webkit-touch-callout:none}
+.touch-steer,.touch-actions{display:flex;align-items:flex-end;gap:8px;pointer-events:auto;position:relative}.touch-controls button{border:1px solid #ecffd377;border-radius:15px;background:#183b49dc;color:#effbde;min-width:59px;height:62px;font-size:11px;font-weight:750;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 4px 0 #142f4066;backdrop-filter:blur(8px)}.touch-controls button.pressed{background:#d2f1a8;color:#1f393f;transform:translateY(2px);box-shadow:none}.touch-controls .touch-brake{position:absolute;left:0;bottom:calc(100% + 6px);height:36px;min-width:59px;font-size:8px;border-radius:9px;background:#193945a1}.touch-controls .touch-drift{background:#d2f5a8ec;color:#243b38;width:71px}.touch-controls .touch-item{background:#c3e8f4ed;color:#213e45}.touch-controls .touch-item span{display:block;font-size:21px}.touch-controls .touch-gas{position:absolute;right:0;bottom:73px;height:40px;min-width:70px;background:#a3d2b9;color:#183a3d}
 .kart-paused .touch-controls,.kart-paused .kart-toast{display:none!important}
 @media(min-width:1500px){.menu-screen{padding-left:6vw;padding-right:6vw;grid-template-columns:1fr 455px}.setup-panel{padding:30px}.track-choice{min-height:136px}.track-choice svg{height:82px}.driver-grid{gap:7px}.driver-helmet{width:32px;height:32px}.driver-helmet i{top:13px}.hero-bottom{bottom:55px}.menu-controls{left:6vw;right:6vw}}
 @media(max-height:800px) and (min-width:901px){.race-shell{min-height:630px}.menu-screen{padding-top:20px;padding-bottom:45px}.setup-panel{padding:18px 21px 14px}.setup-heading{margin-bottom:13px}.setup-heading h2{font-size:26px}.mode-description{margin-bottom:13px}.track-choice{min-height:101px}.track-choice svg{height:54px}.track-caption{margin-bottom:12px}.driver-label{padding-top:10px}.driver-stats{margin-bottom:10px}.race-settings{padding:10px 0}.hero-bottom{bottom:5px}.menu-controls{bottom:12px}}
@@ -92,7 +92,7 @@ kbd{font:8px var(--mono);white-space:nowrap}
   .hud-top{padding:13px 20px;gap:11px}.position-block>strong{font-size:50px}.lap-block{padding-left:12px;gap:3px}.lap-block>strong{font-size:18px}.coin-counter{margin-top:0;font-size:10px}.time-block>strong{font-size:21px}.time-block .eyebrow{font-size:7px}.lap-time{display:none}
   .hud-item{left:20px;right:auto;top:88px;min-width:0;padding:5px 8px;gap:7px}.item-icon{width:28px;height:28px;font-size:23px}.hud-item strong{font-size:9px}.hud-item small{font-size:6px}
   .minimap{left:auto;right:18px;top:82px;bottom:auto;width:95px;padding:4px}.minimap>span{display:none}
-  .touch-controls button{height:54px;min-width:58px}.touch-controls .touch-drift{width:66px}.touch-controls .touch-brake{bottom:63px;height:28px;min-width:56px}.touch-controls .touch-gas{bottom:63px;height:30px}
+  .touch-controls button{height:54px;min-width:58px}.touch-controls .touch-drift{width:66px}.touch-controls .touch-brake{height:34px;min-width:56px}.touch-controls .touch-gas{bottom:63px;height:30px}
   .drift-meter{bottom:24px;width:150px}.drift-meter>span{font-size:7px}.kart-toast{top:16%;font-size:10px;padding:8px 14px}.wrong-way{top:42%}
   .kart-countdown{font-size:96px}.modal-screen{padding:15px;align-items:flex-start}.modal-card{margin:auto;max-height:none}.pause-card{width:410px}.result-card{width:470px}
   .kart-racing .race-hud::after{content:"ESC · Pause";position:absolute;left:50%;top:10px;transform:translateX(-50%);font:7px var(--mono);color:#f5ffdf}
@@ -116,7 +116,7 @@ kbd{font:8px var(--mono);white-space:nowrap}
 @media(max-width:760px){.position-block.time-trial>strong{font-size:45px}.position-block.time-trial>span{font-size:6px}}
 @media(max-height:600px) and (orientation:landscape){.position-block.time-trial>strong{font-size:40px}.position-block.time-trial>span{font-size:6px}}
 .touch-controls .touch-recover{position:absolute;left:50%;bottom:40px;transform:translateX(-50%);height:30px;min-width:66px;font-size:8px;border-radius:9px;pointer-events:auto}.touch-controls .touch-recover.pressed{transform:translateX(-50%) translateY(2px)}
-@media(pointer:coarse) and (min-width:761px){.proximity-radar{bottom:125px;left:185px}.draft-meter{bottom:151px}}
+@media(pointer:coarse) and (min-width:761px){.proximity-radar{bottom:125px;left:170px}.draft-meter{bottom:151px}}
 @media(max-width:760px){.rival-gap{top:152px;left:17px;padding:7px 9px;gap:4px}.rival-gap strong{font-size:9px}.rival-gap span{font-size:8px}.proximity-radar{left:17px;bottom:180px;padding:5px}.proximity-radar canvas{width:45px;height:55px}.proximity-radar>span{font-size:6px}.draft-meter{bottom:151px;width:130px}.draft-meter>span{font-size:6px}.lap-feedback{top:228px;padding:10px 16px}.lap-feedback strong{font-size:22px}.proximity-warning{font-size:48px}.proximity-warning.left{left:7px}.proximity-warning.right{right:7px}}
 @media(max-height:600px) and (orientation:landscape){.rival-gap{top:137px;left:20px;padding:6px 8px}.rival-gap strong{font-size:9px}.rival-gap span{font-size:7px}.proximity-radar{left:165px;bottom:18px;padding:4px}.proximity-radar canvas{width:43px;height:52px}.proximity-radar>span{display:none}.drift-meter{bottom:52px}.draft-meter{bottom:91px;width:145px}.lap-feedback{top:70px;padding:9px 15px}.lap-feedback strong{font-size:20px}.lap-feedback small{font-size:8px}}
 @media(min-width:761px), (orientation:landscape){.touch-controls .touch-recover{bottom:0;left:calc(50% - 75px)}}
@@ -153,8 +153,6 @@ kbd{font:8px var(--mono);white-space:nowrap}
 }
 @media(max-height:360px) and (orientation:landscape){.minimap{top:64px;width:78px}}
 @media(prefers-reduced-motion:reduce){.incoming-warning{animation:none}}
-@media(max-width:360px) and (orientation:portrait){.touch-controls .touch-look-back{bottom:40px;left:calc(50% + 38px)}.touch-controls .touch-recover{left:calc(50% - 38px)}}
-@media(max-width:760px) and (orientation:portrait){.drift-meter{bottom:135px}.draft-meter{bottom:176px}}
 .kart-mix{margin:8px 0;font-size:12px;color:#c5dedc}
 .kart-mix summary{cursor:pointer}
 .kart-mix div{display:flex;gap:14px;padding-block:9px}
@@ -305,3 +303,80 @@ body{font-family:"DM Sans",Arial,sans-serif}
 #item-icon.pulse-icon{border-color:transparent}
 #reserve-icon.pulse-icon,#touch-item-icon.pulse-icon{width:1.26em;height:1.26em}
 #item-icon.pulse-icon+.item-charges{background:#aaffec;color:#062e48;z-index:1}
+
+/* One-axis thumbstick. The travel from centre to either stop is 31% of the dial. */
+.stick-help{display:none}
+@media(pointer:coarse),(max-width:760px),(max-height:600px) and (orientation:landscape){
+ .stick-help{display:block;color:var(--lime)}
+}
+.race-shell{--stick-size:clamp(104px,32vw,146px)}
+.kart-stick{
+ --axis:0;--rim:#c5efffc9;
+ position:relative;width:var(--stick-size);aspect-ratio:1;border-radius:50%;
+ touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;
+ background:radial-gradient(circle,#051433d9 26%,#122e50bf 57%,#071431d9 62%,#274971dc 68%,#172b4ceb 70%);
+ box-shadow:inset 0 0 0 1.5px var(--rim),inset 0 3px 4px #bdeaff5e,0 4px 10px #050c2f66;
+}
+.kart-stick::before,.kart-stick::after{
+ content:"";position:absolute;top:45%;width:8%;height:8%;transform:rotate(45deg);
+ border:solid var(--rim);border-width:0 0 3px 3px;border-radius:2px;pointer-events:none
+}
+.kart-stick::before{left:15%}
+.kart-stick::after{right:15%;transform:rotate(225deg)}
+.stick-cap{
+ position:absolute;z-index:1;inset:30%;border-radius:50%;pointer-events:none;
+ background:radial-gradient(circle at 42% 24%,#f4fcff,#acd8f2 54%,#6194c8 57%,#143268 65%,#90cdec 69%);
+ box-shadow:0 4px 6px #020e2aa6,inset 0 0 0 2px var(--rim);
+ transform:translateX(calc(var(--axis) * 77.5%));transition:transform .13s ease-out;
+}
+.stick-cap::before{
+ content:"";position:absolute;inset:25%;border-radius:50%;
+ background:repeating-linear-gradient(90deg,transparent 0 14%,#20508859 14% 21%,#fff8 21% 26%,transparent 26% 37%);
+}
+.kart-stick.held{--rim:#d5ff9b;cursor:grabbing;box-shadow:inset 0 0 0 2px var(--rim),inset 0 0 16px #75ebfd88,0 0 9px #96ffc96e}
+.kart-stick.held .stick-cap{transition:none;background:radial-gradient(circle at 42% 24%,#fffff0,#d3fc91 54%,#7dc874 57%,#206672 65%,#a7eed5 69%)}
+@media(prefers-reduced-motion:reduce){.stick-cap{transition:none}}
+@media(max-width:440px) and (orientation:portrait){
+ .touch-controls{gap:4px}
+ .touch-controls .touch-actions{width:32vw;gap:5px}
+ .touch-actions .touch-drift,.touch-actions .touch-item{flex:1;min-width:0;padding:0 2px}
+ .touch-controls .touch-defend,.touch-controls .touch-look-back,.touch-controls .touch-recover{min-width:clamp(62px,19vw,76px)}
+}
+@media(max-width:760px) and (orientation:portrait){
+ .proximity-radar{bottom:calc(var(--stick-size) + 54px + max(17px,env(safe-area-inset-bottom)))}
+ .drift-meter{bottom:calc(max(118px,var(--stick-size)) + max(17px,env(safe-area-inset-bottom)))}
+ .draft-meter{bottom:calc(max(118px,var(--stick-size)) + 41px + max(17px,env(safe-area-inset-bottom)))}
+ .kart-racing .drift-meter.active{width:min(175px,50vw)}
+}
+@media(max-height:600px) and (orientation:landscape){
+ .race-shell{--stick-size:clamp(96px,32vh,136px)}
+ .rival-gap{top:137px}
+ .proximity-radar{left:calc(var(--stick-size) + max(17px,env(safe-area-inset-left)) + 8px);bottom:max(12px,env(safe-area-inset-bottom))}
+ .drift-meter{bottom:calc(40px + max(12px,env(safe-area-inset-bottom)))}
+ .draft-meter{bottom:calc(79px + max(12px,env(safe-area-inset-bottom)))}
+}
+@media(max-height:385px) and (orientation:landscape){
+ .touch-controls .touch-brake{bottom:calc(100% - 34px);left:calc(100% + 4px)}
+}
+@media(pointer:coarse) and (min-width:761px) and (min-height:601px){
+ .minimap{bottom:calc(204px + max(17px,env(safe-area-inset-bottom)))}
+ .touch-controls .touch-defend{left:calc(50% + 80px);bottom:0}
+}
+
+@media(max-width:670px) and (orientation:landscape){
+ .proximity-radar canvas{width:32px;height:40px}
+ .kart-racing .drift-meter.active{width:148px}
+}
+
+@media(max-width:590px) and (orientation:landscape){
+ .race-shell{--stick-size:clamp(96px,32vh,104px)}
+ .touch-controls .touch-look-back,.touch-controls .touch-recover,.touch-controls .touch-defend{min-width:52px;padding:0 3px}
+ .touch-controls .touch-defend{left:calc(50% + 59px)}
+ .touch-controls .touch-recover{left:calc(50% - 59px)}
+}
+@media(max-width:544px) and (orientation:landscape){
+ .proximity-radar{bottom:calc(var(--stick-size) + 60px);left:110px}
+ .touch-controls .touch-drift,.touch-controls .touch-item{width:54px;min-width:0}
+ .touch-controls .touch-brake{height:30px}
+ .drift-meter,.kart-racing .drift-meter.active{width:108px}
+}

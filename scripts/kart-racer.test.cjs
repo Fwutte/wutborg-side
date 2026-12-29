@@ -182,10 +182,25 @@ test("finished racers stay ranked by finish time and the result freezes",()=>{
 test("time trial has one driver and no offensive pickups",()=>{
   const r=raceFor(TRACKS[0],{mode:"time"});assert.equal(r.karts.length,1);assert.equal(r.itemBoxes.length,0);assert.ok(r.coins.length>0);
 });
+test("thumbstick is relative, proportional, reversible and owned by one finger",()=>{
+  const input=new InputManager();input.startStick(7,89,43);
+  input.moveStick(7,86);assert.equal(input.read().steer,0);
+  input.moveStick(7,112);const half=input.read().steer;
+  assert.ok(half>.35&&half<.5);
+  input.startStick(8,150,43);input.moveStick(8,80);input.releaseStick(8);
+  assert.equal(input.read().steer,half);
+  input.moveStick(7,66);assert.equal(input.read().steer,-half);
+  input.moveStick(7,-100);assert.equal(input.read().steer,-1);
+  assert.ok(input.read().analogSteer);
+  assert.equal(input.readSeat(true).steer,0);
+  input.keys.add("ArrowRight");assert.equal(input.read().steer,1);
+  assert.ok(!input.read().analogSteer);
+  input.reset();input.moveStick(7,80);assert.equal(input.read().steer,0);
+});
 test("keyboard/touch state clears and simultaneous pointers remain independent",()=>{
-  const input=new InputManager();input.setControl("left",true,1);input.setControl("drift",true,2);input.setControl("item",true,3);
+  const input=new InputManager();input.startStick(1,70,43);input.moveStick(1,20);input.setControl("drift",true,2);input.setControl("item",true,3);
   let v=input.read(true);assert.equal(v.steer,-1);assert.ok(v.drift&&v.accelerate&&v.itemPressed);
-  input.setControl("left",false,1);v=input.read();assert.equal(v.steer,0);assert.ok(v.drift);assert.equal(v.itemPressed,false);
+  input.releaseStick(1);v=input.read();assert.equal(v.steer,0);assert.ok(v.drift);assert.equal(v.itemPressed,false);
   input.setControl("brake",true,4);assert.equal(input.read(true).accelerate,false);
   input.reset();assert.equal(input.read().drift,false);assert.equal(input.read().brake,false);
 });

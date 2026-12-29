@@ -1,5 +1,13 @@
 # Wutborg Kart
 
+## Mobile steering
+
+Hold the lower-left thumbstick and drag horizontally. Each touch starts at
+neutral, with a 3 px dead zone. Steering increases progressively up to full
+lock at 31% of the dial width. Slide back through neutral to countersteer.
+The stick keeps tracking outside the dial, independently of gas, drift and
+items. Lifting, losing capture, pausing or rotating the phone centres it.
+
 ## Puls · Three shots
 
 Puls occupies one item slot. A pickup supplies three shots and each button
@@ -203,7 +211,7 @@ these checks do not establish physical phone performance.
 - The new courses add launch ramps, moving obstacles and narrow turbo side routes. Holding drift when landing gives a boost. Airborne karts can clear obstacles.
 - Frosttinderne has reduced grip between 16% and 72% of the lap. Steer early; drifting also has less grip here.
 - Volcano craters, snowy crystals, jungle temples and weather distinguish the landscapes. The Canvas fallback also draws ramps, obstacles and side routes.
-- Keyboard: arrows/WASD to drive, Shift/X to drift, Space/Z for items, C to hold rear view, R to recover and Escape to pause. Touch buttons provide the same actions; gamepad Y holds rear view.
+- Keyboard: arrows/WASD to drive, Shift/X to drift, Space/Z for items, C to hold rear view, R to recover and Escape to pause. The thumbstick and touch buttons provide the same actions; gamepad Y holds rear view.
 - Gamepad mappings remain available, but this update was not tested with a physical controller.
 
 ## Follow-up review: time trial and control fixes
@@ -232,7 +240,7 @@ Version 5 replaces direct heading changes with a bicycle steering model and a se
 
 Tyres have a limited lateral grip budget shared with acceleration and braking. Ice and grass reduce grip. Drifting lowers rear grip, allows countersteering and charges turbo only during a slide. Releasing drift restores grip progressively. Steering in the air changes the body orientation slightly while retaining the launch trajectory; landing boosts remain available.
 
-Braking stops the kart before reverse engages after a 0.25-second hold. Gas brakes reverse motion before accelerating forwards. Gamepad sticks have a rescaled deadzone, triggers provide proportional throttle/brake and the D-pad can steer. Keyboard and touch retain the existing controls. Road-edge assistance acts only when the player is not actively steering or drifting.
+Braking stops the kart before reverse engages after a 0.25-second hold. Gas brakes reverse motion before accelerating forwards. Gamepad sticks have a rescaled deadzone, triggers provide proportional throttle/brake and the D-pad can steer. Road-edge assistance acts only when the player is not actively steering or drifting.
 
 Kart collisions apply mass-weighted impulses; barrier contacts remove outward velocity while preserving motion along the road. Wrong-way detection now includes backing up against the race direction. Recovery clears steering, yaw and slip state.
 

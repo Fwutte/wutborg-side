@@ -68,10 +68,16 @@ async function ready(){
   }
   g.autoGas=false;g.mode='single';g.startRace();g.audio.enabled=false;
   check(g.race.player.rank===8,'player starts eighth');
-  const control=doc.querySelector('[data-kart-control="left"]');
-  g.input.setControl('left',true,11);g.input.setControl('drift',true,12);
-  const v=g.input.read();check(v.steer===-1&&v.drift,'simultaneous mobile inputs');g.input.reset();
+  const stick=doc.getElementById('kart-stick');
+  g.input.startStick(11,70,42,stick);g.input.setControl('drift',true,12);
+  const drag=x=>stick.dispatchEvent(new w.PointerEvent('pointermove',{pointerId:11,clientX:x}));
+  drag(48);const v=g.input.read();check(v.steer<0&&v.steer>-.5&&v.drift,'proportional steering during drift');
+  drag(145);check(g.input.read().steer===1&&stick.classList.contains('held'),'countersteer without lifting');
+  stick.dispatchEvent(new w.PointerEvent('pointercancel',{pointerId:11}));
+  check(!stick.classList.contains('held')&&!g.input.read().steer&&g.input.read().drift,'cancel centres stick without dropping drift');
+  g.input.startStick(11,70,42,stick);drag(10);
   g.togglePause(true);const before=g.race.countdown;g.update(.5);check(g.race.countdown===before,'pause freezes countdown');
+  check(!stick.classList.contains('held')&&!g.input.read().steer,'pause centres thumbstick');
   check(!g.input.enabled&&doc.getElementById('kart-pause').hidden===false,'pause state and dialog');
   g.togglePause(false);check(g.input.enabled&&doc.activeElement===g.canvas,'resume restores driving focus');
   g.race.countdown=0;g.race.state='racing';

@@ -153,7 +153,7 @@
       this.shortcut=track.isShortcut(this.road);this.offroad=!track.onPavement(this.road)&&!this.shortcut;
       const ratio=clamp(Math.abs(this.speed)/this.driver.maxSpeed,0,1.5);
       // Quick countersteer and centering; gentler turn-in at high speed on digital controls.
-      const digital=!this.isAI&&Math.abs(steer)===1;
+      const digital=!this.isAI&&!input.analogSteer&&Math.abs(steer)===1;
       const reversing=this.steer*steer<0;
       this.heldTurn=digital&&!reversing?(this.heldTurn||0)+dt:0;
       const response=(1.16-this.driver.weight*.16)*(this.surface==="ice"?.8:1);
@@ -801,7 +801,7 @@
   }
   class InputManager {
     constructor(){
-      this.keys=new Set();this.pointers=new Map();this.itemPressed=false;this.enabled=false;this.previousItem=false;this.recoveryPressed=false;this.commandPad=null;this.previousCommands={pause:false,recover:false};
+      this.keys=new Set();this.pointers=new Map();this.stick=null;this.itemPressed=false;this.enabled=false;this.previousItem=false;this.recoveryPressed=false;this.commandPad=null;this.previousCommands={pause:false,recover:false};
       if(typeof document==="undefined")return;
       window.addEventListener("keydown",e=>{
         if(!this.enabled||/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target?.tagName))return;
@@ -819,6 +819,42 @@
     setControl(name,active,pointer=0){
       if(active){this.pointers.set(pointer,name);if(name==="item")this.itemPressed=true;if(name==="recover")this.recoveryPressed=true;}else this.pointers.delete(pointer);
     }
+    bindStick(base){
+      base.addEventListener("contextmenu",e=>e.preventDefault());
+      base.addEventListener("pointerdown",e=>{
+        if(!this.enabled||this.stick||e.button!==0)return;
+        e.preventDefault();
+        base.setPointerCapture(e.pointerId);
+        this.startStick(e.pointerId,e.clientX,base.getBoundingClientRect().width*.31,base);
+      });
+      base.addEventListener("pointermove",e=>this.moveStick(e.pointerId,e.clientX));
+      for(const type of ["pointerup","pointercancel","lostpointercapture"]){
+        base.addEventListener(type,e=>this.releaseStick(e.pointerId));
+      }
+    }
+    startStick(pointer,origin,travel,base){
+      if(this.stick||travel<=3)return;
+      this.stick={pointer,origin,travel,base,steer:0};
+      base?.classList.add("held");
+    }
+    moveStick(pointer,x){
+      const stick=this.stick;
+      if(!stick||stick.pointer!==pointer)return;
+      // The landing point is neutral. Ignore vertical motion and tiny thumb tremors.
+      const distance=x-stick.origin;
+      const amount=clamp((Math.abs(distance)-3)/(stick.travel-3),0,1);
+      const axis=amount?Math.sign(distance)*amount:0;
+      stick.steer=axis*(.65+.35*amount);
+      stick.base?.style.setProperty("--axis",axis);
+    }
+    releaseStick(pointer){
+      if(!this.stick||this.stick.pointer!==pointer)return;
+      const {base}=this.stick;
+      this.stick=null;
+      base?.classList.remove("held");
+      base?.style.removeProperty("--axis");
+      if(base?.hasPointerCapture(pointer))base.releasePointerCapture(pointer);
+    }
     readCommands(){
       const commands={pause:false,recover:this.recoveryPressed};this.recoveryPressed=false;
       const pad=typeof navigator!=="undefined"?Array.from(navigator.getGamepads?.()||[]).find(p=>p&&p.connected!==false):null;
@@ -835,7 +871,7 @@
         return this.keys.has(key)||(!second&&[...this.pointers.values()].includes(key));
       });
 
-      let steer=Number(held("ArrowRight","KeyD","right"))-Number(held("ArrowLeft","KeyA","left"));
+      let steer=Number(held("ArrowRight","KeyD"))-Number(held("ArrowLeft","KeyA"));
       let accelerate=autoGas||held("ArrowUp","KeyW","accelerate"),brake=held("ArrowDown","KeyS","brake"),drift=held("ShiftLeft","ShiftRight","KeyX","drift"),lookBack=held("KeyC","lookBack");
       if(second)lookBack=this.keys.has("Slash");
       let defend=second?this.keys.has("Period"):held("KeyV","defend"),launch=held("ArrowUp","KeyW","accelerate","ShiftLeft","ShiftRight","KeyX","drift");
@@ -856,10 +892,13 @@
         const item=Boolean(pad.buttons[2]?.pressed);if(item&&!this[edge])fired=true;this[edge]=item;
       }else this[edge]=false;
       const input={steer,accelerate:brake?false:accelerate,brake,drift,itemPressed:Boolean(fired),lookBack:Boolean(lookBack),defend:Boolean(defend),launch:Boolean(launch)};
+      if(!second&&!this.split&&this.stick&&Math.abs(this.stick.steer)>Math.abs(steer)){
+        input.steer=this.stick.steer;input.analogSteer=true;
+      }
       if(second)this.secondItem=false;else this.itemPressed=false;return input;
     }
     read(autoGas=false){return this.readSeat(false,autoGas);}
-    reset(){this.secondItem=this.secondRecover=this.previousSecond=false;this.keys.clear();this.pointers.clear();this.itemPressed=false;this.previousItem=false;this.recoveryPressed=false;}
+    reset(){this.releaseStick(this.stick?.pointer);this.secondItem=this.secondRecover=this.previousSecond=false;this.keys.clear();this.pointers.clear();this.itemPressed=false;this.previousItem=false;this.recoveryPressed=false;}
   }
   class AudioManager {
     constructor(){this.enabled=true;this.context=null;this.mix={music:.7,engine:.85,effects:1};}
@@ -1147,26 +1186,15 @@
       const pause=()=>{if(["countdown","racing"].includes(this.race.state))this.togglePause(true);this.clearControls();};
       window.addEventListener("blur",pause);
       document.addEventListener("visibilitychange",()=>{if(document.hidden)pause();});
-      const arrows=[...document.querySelectorAll('.touch-steer [data-kart-control="left"],.touch-steer [data-kart-control="right"]')];
-      const paintArrows=()=>{
-        const held=[...this.input.pointers.values()];
-        for(const arrow of arrows)arrow.classList.toggle("pressed",held.includes(arrow.dataset.kartControl));
-      };
+      this.input.bindStick(this.$("kart-stick"));
+      window.matchMedia("(orientation: portrait)").addEventListener("change",()=>{
+        if(this.input.stick||this.input.pointers.size)this.clearControls();
+      });
       document.querySelectorAll("[data-kart-control]").forEach(b=>{
         b.addEventListener("pointerdown",e=>{e.preventDefault();if(!this.input.enabled)return;b.setPointerCapture(e.pointerId);this.input.setControl(b.dataset.kartControl,true,e.pointerId);b.classList.add("pressed");});
-        // Let the steering thumb cross the gap without releasing gas or drift.
-        // Capture stays on the original button so cancellation always clears the pointer.
-        if(arrows.includes(b))b.addEventListener("pointermove",e=>{
-          if(!this.input.enabled||!this.input.pointers.has(e.pointerId))return;
-          const hit=document.elementFromPoint(e.clientX,e.clientY);
-          const direction=arrows.includes(hit)?hit.dataset.kartControl:null;
-          if(this.input.pointers.get(e.pointerId)===direction)return;
-          this.input.setControl(direction,true,e.pointerId);
-          paintArrows();
-        });
         const release=e=>{
           this.input.setControl(b.dataset.kartControl,false,e.pointerId);
-          if(arrows.includes(b))paintArrows();else b.classList.remove("pressed");
+          if(![...this.input.pointers.values()].includes(b.dataset.kartControl))b.classList.remove("pressed");
         };
         b.addEventListener("pointerup",release);b.addEventListener("pointercancel",release);b.addEventListener("lostpointercapture",release);
       });
