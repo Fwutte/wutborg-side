@@ -452,8 +452,8 @@ export function createScenery(r,track,{random,world,scale,cityStreet}){
     garden:["#81d735","#49b759"],frost:["#ecfaff","#badbed"],volcano:["#613544","#813e39"],
     jungle:["#219658","#107764"],water:["#2597a8","#2db4b1"],glide:["#ab71d5","#ef96ce"]
   }[kind];
-  if(colors)for(let i=0;i<96;i++){
-    const f=i/96,side=i%3? -1:1;
+  if(colors)for(let i=0;i<136;i++){
+    const f=i/136,side=i%3? -1:1;
     const w=10+random()*14,p=spot(f,side,w+11+random()*19,w,false);
     if(!p)continue;
     hills.push({...p,y:p.y-3,sx:w,sz:w,sy:5+random()*w*.73,color:colors[i%2]});
@@ -477,12 +477,12 @@ export function createScenery(r,track,{random,world,scale,cityStreet}){
       canopy.add(foliage,i%2?"#126c43":"#13883c",Math.cos(a)*4.2,4.7+i%3*2.25,Math.sin(a)*4.2,4.91,5.46,4.91);
       canopy.add(foliage,i%2?"#4dab32":"#6ec333",Math.cos(a)*4.2,8.35+i%3*2.25,Math.sin(a)*4.2,4.41,3.47,4.41);
     }
-    for(let i=0;i<155;i++){
-      const p=spot(i/155,i%2?1:-1,19+random()*11,11,false);
+    for(let i=0;i<225;i++){
+      const p=spot(i/225,i%2?1:-1,19+random()*11,11,false);
       if(p)put("jungle",canopy.finish,p,.78+random()*.42);
     }
   }
-  const count=r.compact?244:320;
+  const count=r.compact?335:480;
   for(let i=0;i<count;i++){
     const f=random(),side=i%2?1:-1;
     if(onBridge(f)||kind==="coast"&&cityStreet(f)||f<.022)continue;
@@ -498,8 +498,8 @@ export function createScenery(r,track,{random,world,scale,cityStreet}){
     put("grove"+style,()=>grove(kind,style),p,size);
   }
   if(!["frost","volcano","coast"].includes(kind)){
-    for(let i=0;i<500;i++){
-      const side=i%2?1:-1,f=i/500;
+    for(let i=0;i<750;i++){
+      const side=i%2?1:-1,f=i/750;
       if(f<.025||onBridge(f)||Math.sin(f*81+side)<-.24)continue;
       const p=spot(f,side,4.21,1.87,false);
       if(!p)continue;

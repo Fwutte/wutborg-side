@@ -180,7 +180,7 @@ async function ready(){
     Object.assign(k,{x:p.x+Math.cos(p.heading)*forward-Math.sin(p.heading)*lateral,y:p.y+Math.sin(p.heading)*forward+Math.cos(p.heading)*lateral,elevation:p.elevation,heading:p.heading,velocityHeading:p.heading,speed:300,progress:p.progress+forward,airHeight:0});
    }
    g.race.elapsed=35;g.race.options.bestLap=32;g.race.lapFeedback={lap:1,time:30,delta:-2,isBest:true,at:35};g.race.updateRankings();g.updateUI(w.performance.now());
-   check(doc.getElementById('kart-gear').textContent==='3'&&doc.getElementById('rpm-fill').style.width!=='0%','gear and RPM feedback shown');
+   check(!doc.querySelector('#speed-ring,#kart-speed,#kart-gear,#rpm-meter'),'no speedometer or rev counter in the race HUD');
    check(doc.getElementById('kart-best-lap').textContent==='0:30.00','best lap shown');
    check(!doc.getElementById('lap-feedback').hidden&&doc.getElementById('lap-feedback-delta').textContent.includes('2.00'),'completed lap and delta shown');
    check(!doc.getElementById('draft-meter').hidden&&doc.getElementById('draft-fill').style.width==='100%','slipstream charge shown');

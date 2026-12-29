@@ -4,7 +4,7 @@ import { GLTFLoader } from "./vendor/three/addons/loaders/GLTFLoader.js";
 
 import { makeRocket, placeRocket, rocketFootprint } from "./kart-racer-rocket.js?v=rocket1";
 export { loadRocketModel } from "./kart-racer-rocket.js?v=rocket1";
-import { SCALE, world, material, createLandscape, createBoulevard } from "./kart-racer-world.js?v=20261228-kart18";
+import { SCALE, world, material, createLandscape, createBoulevard } from "./kart-racer-world.js?v=kart19";
 import { reflectionEnvironment, glowTexture, softSprite, energyShieldMaterial } from "./game-art-3d.js?v=20260911-art";
 const TAU=Math.PI*2;
 const yaw=h=>Math.PI/2-h;
@@ -229,12 +229,22 @@ export class KartRacer3DRenderer {
     else this.createRoad(track,night);
     if(track.zone){
       const features=new THREE.Group(),paint=material(track.palette.accent,{emissive:track.palette.accent,emissiveIntensity:.42});
-      const glass=new THREE.MeshStandardMaterial({color:"#21d7e6",transparent:true,opacity:.32,side:THREE.DoubleSide,depthWrite:false});
-      for(let j=0;j<=32;j++){
-        const s=(.17+.13*j/32)*track.length,p=track.at(s),span=track.widthAt(s)*SCALE;
+      // Join adjacent rings into one continuous pane. Each ring follows
+      // the local road width, slope and heading even on the outside of a bend.
+      const rings=64,sides=32,vertices=[],indices=[];
+      for(let j=0;j<=rings;j++){
+        const s=(.17+.13*j/rings)*track.length;
         if(track.zone==="water"){
-          const arch=this.mesh(new THREE.CylinderGeometry(span+2,span+2,5,32,1,true,0,Math.PI).rotateY(-Math.PI/2),glass,features);
-          arch.rotation.set(-Math.PI/2,yaw(p.heading),0,"YXZ");arch.position.copy(world(p));
+          const radius=track.widthAt(s)*SCALE+2;
+          for(let n=0;n<=sides;n++){
+            const angle=Math.PI*n/sides;
+            const v=world(track.at(s,Math.cos(angle)*radius/SCALE),Math.sin(angle)*radius);
+            vertices.push(v.x,v.y,v.z);
+            if(j&&n){
+              const d=j*(sides+1)+n,a=d-sides-2;
+              indices.push(a,d-1,d,a,d,a+1);
+            }
+          }
         }
         if(j%4===0)for(const side of [-1,1]){
           const marker=track.at(s,(track.widthAt(s)+32)*side);
@@ -243,8 +253,13 @@ export class KartRacer3DRenderer {
         }
       }
       if(track.zone==="water"){
+        const pane=new THREE.BufferGeometry();
+        pane.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
+        pane.setIndex(indices);pane.computeVertexNormals();
+        const glass=new THREE.MeshStandardMaterial({color:"#21d7e6",transparent:true,opacity:.32,side:THREE.DoubleSide,depthWrite:false});
+        this.mesh(pane,glass,features).castShadow=false;
         const bubbles=[],random=rng(331);
-        for(let i=0;i<300;i++){
+        for(let i=0;i<450;i++){
           const s=(.17+.13*random())*track.length;
           const pos=world(track.at(s,(i%2?-1:1)*track.widthAt(s)*(.63+random()*.38)),.5+random()*9);
           const size=.04+.17*random();

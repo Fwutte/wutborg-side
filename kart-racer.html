@@ -6,11 +6,11 @@
   <meta name="theme-color" content="#142b33" />
   <meta name="description" content="Wutborg Kart. Drift, tricks og to itempladser på ni 3D-baner. Blokér raketter, jagt rivalerne og vind Grand Prix på computer og mobil." />
   <title>Wutborg Kart · Ud på banen</title>
-  <link rel="stylesheet" href="css/kart-racer.css?v=rocket1" />
+  <link rel="stylesheet" href="css/kart-racer.css?v=kart19" />
   <script defer src="js/highscores.js"></script>
-  <script defer src="js/kart-racer-data.js?v=20261228-kart17"></script>
-  <script defer src="js/kart-online.js?v=rocket1"></script>
-  <script defer src="js/kart-racer.js?v=rocket1"></script>
+  <script defer src="js/kart-racer-data.js?v=kart19"></script>
+  <script defer src="js/kart-online.js?v=kart19"></script>
+  <script defer src="js/kart-racer.js?v=kart19"></script>
 </head>
 <body>
   <nav class="kart-nav" aria-label="Spilnavigation">
@@ -38,7 +38,6 @@
       <div class="incoming-warning" id="incoming-warning" role="status" hidden>↯ RAKET BAG DIG!</div>
       <div class="race-moment" id="race-moment" hidden></div>
       <div class="minimap"><canvas id="kart-minimap" width="220" height="200" aria-label="Banekort med kørernes placering"></canvas><span>BANEOVERSIGT</span></div>
-      <div class="speedometer" id="speed-ring"><div><strong id="kart-speed">0</strong><span>KM/T <b id="kart-gear" aria-label="Gear">N</b></span><div class="rpm-meter" id="rpm-meter" aria-label="Motorens omdrejninger"><i id="rpm-fill"></i></div></div></div>
       <div class="rival-gap" id="rival-gap"><strong id="rival-name"></strong><span id="rival-distance"></span></div>
       <div class="rival-gap ghost-status" id="ghost-status" hidden><strong id="ghost-name"></strong><span id="ghost-delta"></span></div>
       <div class="proximity-radar" id="proximity-radar"><canvas id="kart-radar" width="90" height="110" aria-label="Biler foran, bagved og ved siden af dig"></canvas><span>TÆT PÅ</span></div>
@@ -73,7 +72,7 @@
         <div class="section-label driver-label"><span>02 <b>VÆLG KØRER</b></span><span><b id="driver-name">Max</b> · <span id="driver-class">Allround</span></span></div>
         <div id="driver-select" class="driver-grid" role="group" aria-label="Vælg kører"></div>
         <div class="driver-stats" aria-label="Kørerens egenskaber"><div><span>Fart</span><i><b id="stat-speed"></b></i></div><div><span>Acceleration</span><i><b id="stat-acceleration"></b></i></div><div><span>Styring</span><i><b id="stat-handling"></b></i></div></div>
-        <div class="race-settings"><label for="kart-difficulty">Rivaler</label><select id="kart-difficulty"><option value="relaxed">Hyggelig</option><option value="normal" selected>Sport</option><option value="expert">Ekspert</option></select><label class="switch-label"><input id="kart-autogas" type="checkbox" /><span>Autogas</span></label><span class="top-speed">Topfart <b id="kart-top-speed">292 km/t</b></span></div>
+        <div class="race-settings"><label for="kart-difficulty">Rivaler</label><select id="kart-difficulty"><option value="relaxed">Hyggelig</option><option value="normal" selected>Sport</option><option value="expert">Ekspert</option></select><label class="switch-label"><input id="kart-autogas" type="checkbox" /><span>Autogas</span></label><span class="top-speed">Topfart <b id="kart-top-speed">365 km/t</b></span></div>
         <details id="kart-rooms" hidden class="kart-mix">
           <summary>Privat løb · 2–8 spillere</summary>
           <p id="room-info" role="status">Vælg en bane og opret et rum, eller brug en kode.</p>
@@ -98,7 +97,7 @@
       <div class="modal-card pause-card"><p class="eyebrow">ET ØJEBLIK I PIT</p><h2 id="pause-title">Tag en puster.</h2><p>Løbet venter lige her.</p>
         <button id="kart-resume" class="primary-kart-button" type="button">Tilbage i løbet <span>↗</span></button>
         <button id="kart-restart" class="secondary-kart-button" type="button">Genstart løbet</button><button id="kart-menu-button" class="text-button" type="button">Vælg et andet løb</button>
-        <div class="pause-help"><p><kbd>↑ / W</kbd> Gas <kbd>↓ / S</kbd> Brems / bak</p><p><kbd>← → / A D</kbd> Styr <kbd>SHIFT / X</kbd> Drift / trick</p><p><kbd>SPACE / Z</kbd> Item <kbd>V</kbd> Beskyt <kbd>C</kbd> Se bagud <kbd>R</kbd> Tilbage</p><p>Hold gas, når 2 vises, for startturbo. Med autogas holder du drift i stedet.</p><p>Brug korte tryk til små rettelser. Hold drift gennem svinget, og styr kontra for at gøre buen bredere. Brems let for en skarpere linje, og slip ved blå, orange eller lilla gnister for turbo. Tryk drift lige efter afsættet fra en rampe for et trick og ekstra fart ved landing.</p><p>Grønne pile viser genveje. På Solskinsbugten kan du tage den blå havnekaj til venstre, blive på hovedvejen eller ramme midten af rampen til højre med mindst 150 km/t og hoppe over vandet.</p><p>Du har to itempladser. Gå efter de gyldne dobbeltbokse. Hold V for at trække et oliespor, en puls eller en raket bag bilen som forsvar. Hold C eller brems, mens du bruger et projektil, for at skyde bagud. Trykbølgen fjerner også raketter tæt på dig.</p><p>Gamepad: pind / D-pad styrer · RT gas · LT bremse · RB drift / trick · LB beskyt · X item · Y se bagud · B tilbage · Start pause / fortsæt.</p><p>Tidskørsel: tre turboer til hele løbet. Slå din egen ghost med samme kører. Et hurtigere løb uden hjælp tilbage på banen gemmes automatisk.</p></div>
+        <div class="pause-help"><p><kbd>↑ / W</kbd> Gas <kbd>↓ / S</kbd> Brems / bak</p><p><kbd>← → / A D</kbd> Styr <kbd>SHIFT / X</kbd> Drift / trick</p><p><kbd>SPACE / Z</kbd> Item <kbd>V</kbd> Beskyt <kbd>C</kbd> Se bagud <kbd>R</kbd> Tilbage</p><p>Hold gas, når 2 vises, for startturbo. Med autogas holder du drift i stedet.</p><p>Brug korte tryk til små rettelser. Hold drift gennem svinget, og styr kontra for at gøre buen bredere. Brems let for en skarpere linje, og slip ved blå, orange eller lilla gnister for turbo. Tryk drift lige efter afsættet fra en rampe for et trick og ekstra fart ved landing.</p><p>Grønne pile viser genveje. På Solskinsbugten kan du tage den blå havnekaj til venstre, blive på hovedvejen eller hoppe over vandet til højre. Hold gassen nede og ram midten af rampen.</p><p>Du har to itempladser. Gå efter de gyldne dobbeltbokse. Hold V for at trække et oliespor, en puls eller en raket bag bilen som forsvar. Hold C eller brems, mens du bruger et projektil, for at skyde bagud. Trykbølgen fjerner også raketter tæt på dig.</p><p>Gamepad: pind / D-pad styrer · RT gas · LT bremse · RB drift / trick · LB beskyt · X item · Y se bagud · B tilbage · Start pause / fortsæt.</p><p>Tidskørsel: tre turboer til hele løbet. Slå din egen ghost med samme kører. Et hurtigere løb uden hjælp tilbage på banen gemmes automatisk.</p></div>
       </div>
     </section>
     <section id="kart-result" class="modal-screen" hidden role="dialog" aria-modal="true" aria-labelledby="kart-result-title">

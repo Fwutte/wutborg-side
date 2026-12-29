@@ -1,11 +1,39 @@
 # Wutborg Kart
 
+## Revision 19 · Course length, pace and race display
+
+Each lap is 50% longer than revision 17, including the scenery and rocket
+releases that shared its geometry. All nine centre lines use 3,072 samples.
+The track width and kart dimensions stay the same. Each main route has ten
+item rows, twelve coin runs and twelve turbo pads, plus separate fork rewards.
+
+Base top speed and acceleration increase by 25% for every driver. The new
+unassisted speeds are 348–389 km/h, rounded for the driver menu. At a constant
+top speed a lap takes 20% longer. The Sport times below use the three-lap
+benchmark for Max in `npm run test:kart-ai`, divided by three.
+
+| Course | Length | Sport lap |
+| --- | ---: | ---: |
+| Kløversløjfen | 7.35 km | 69.9 s |
+| Solskinsbugten | 8.14 km | 78.5 s |
+| Midnatskronen | 8.86 km | 82.3 s |
+| Vulkanpasset | 6.96 km | 68.1 s |
+| Frosttinderne | 7.48 km | 71.5 s |
+| Junglestien | 7.04 km | 65.6 s |
+| Ravrevet | 7.79 km | 75.2 s |
+| Skysejlet | 8.00 km | 80.1 s |
+| Polskiftet | 8.64 km | 80.9 s |
+
+The solo and split-screen race displays omit speed and revs. Engine audio,
+gear changes, slipstream effects and the motion settings still work. New
+records and ghosts use revision 19 keys to keep older times separate.
+
 ## Course scenery
 
 The WebGL renderer builds a separate panorama and set of props for each of
 the nine courses. The three expedition courses use their zone as their visual
 theme. Each view selects its sky and culls distant scenery independently.
-The visual update keeps physics, timing, saved records and ghosts on revision 17.
+The original scenery release used revision 17 for race times and ghosts.
 
 Run `node scripts/kart-racer-scenery.test.mjs` with Node 24 to check the
 footprints of the instanced scenery against the main roads and branch paths,

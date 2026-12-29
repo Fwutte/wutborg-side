@@ -2,13 +2,13 @@
   "use strict";
   const data=window.WutborgKartData;
   if(!data)return;
-  const {DRIVERS,ITEM_TYPES,TRACKS,DIFFICULTIES,CUP_POINTS,TAU,clamp,mod,lerp,angleDelta,driftStages,driftLevel}=data;
+  const {SPEED_SCALE,DRIVERS,ITEM_TYPES,TRACKS,DIFFICULTIES,CUP_POINTS,TAU,clamp,mod,lerp,angleDelta,driftStages,driftLevel}=data;
   const STEP=1/60,STORAGE_KEY="wutborg.kart.v2";
   const EMPTY={steer:0,accelerate:false,brake:false,drift:false,itemPressed:false,lookBack:false,defend:false,launch:false};
   const roadWidth=(track,s)=>track.widthAt?.(s)??track.halfWidth;
-  const TURBO_SPEED=185,TRACTION=910;
-  const boostPower=k=>k.quayTimer>0?310:TURBO_SPEED;
-  // Race distances and the speedometer use the same conversion. The 3D model has its own scale.
+  const TURBO_SPEED=185*SPEED_SCALE,TRACTION=980;
+  const boostPower=k=>k.quayTimer>0?310*SPEED_SCALE:TURBO_SPEED;
+  // Race distances and driver stats use the same conversion. The 3D model has its own scale.
   const KMH_PER_UNIT=.52;
   const kmh=speed=>Math.round(Math.abs(speed)*KMH_PER_UNIT);
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -188,7 +188,7 @@
         let drive=0;
         if(grounded){
           if(brake){
-            if(forward>4){drive=-715*brake;this.reverseHold=0;}
+            if(forward>4){drive=-715*SPEED_SCALE*brake;this.reverseHold=0;}
             else{
               if(forward>0)forward=0;
               this.reverseHold+=dt;
@@ -196,9 +196,9 @@
             }
           }else{
             this.reverseHold=0;
-            if(throttle||boosting)drive=forward<-4?470*(throttle||1):(this.driver.acceleration+(boosting?385:0)+tow*30)*(boosting?1:throttle)*Math.max(.25,1-.59*(Math.max(0,forward)/top)**2);
+            if(throttle||boosting)drive=forward<-4?470*(throttle||1):(this.driver.acceleration+(boosting?385*SPEED_SCALE:0)+tow*30)*(boosting?1:throttle)*Math.max(.25,1-.59*(Math.max(0,forward)/top)**2);
           }
-          const resistance=8+Math.abs(forward)*((throttle||boosting)?.08:.28)+forward*forward*.00015;
+          const resistance=8*SPEED_SCALE+Math.abs(forward)*((throttle||boosting)?.08:.28)+forward*forward*.00015/SPEED_SCALE;
           if(forward>=top&&drive>0)drive=Math.min(drive,resistance);
           const slowdown=Math.min(Math.abs(forward),resistance*dt);
           forward-=Math.sign(forward)*slowdown;
@@ -347,8 +347,8 @@
         for(const object of objects){
           if(object.cooldown>0)continue;
           const gap=ahead(object.s);if(gap<-25||gap>380)continue;
-          // Pickups already carry their arc position and heading; avoid a full
-          // 2,048-segment road search in every rival's planning tick.
+          // Pickups already carry their arc position and heading; avoid a
+          // full road search in every rival's planning tick.
           const center=track.at(object.s),lateral=(object.y-center.y)*Math.cos(object.heading)-(object.x-center.x)*Math.sin(object.heading);
           const score=priority-gap*.002-Math.abs(lateral-ideal)*.008;
           if(score>pickupScore){pickupScore=score;pickup=lateral;}
@@ -427,21 +427,21 @@
       const cruise=(kart.driver.maxSpeed+kart.coins*2.5)*kart.speedFactor+(kart.boostTimer>0||kart.starTimer>0?boostPower(kart):0)+kart.slipstream*22;
       let targetSpeed=cruise,cornerSpeed=Infinity;
       // Brake for the tightest upcoming corner, including reduced grip on future ice.
-      for(let ahead=0;ahead<=720;ahead+=80){
+      for(let ahead=0;ahead<=900;ahead+=100){
         const s=kart.road.s+ahead,grip=track.surfaceAt(mod(s,track.length))==="ice"?.245:1;
         const limit=Math.sqrt(TRACTION*profile.cornerGrip*grip/Math.max(.0001,Math.abs(this.curvature(track,s))));
         cornerSpeed=Math.min(cornerSpeed,limit);
-        targetSpeed=Math.min(targetSpeed,Math.sqrt(limit*limit+2*300*Math.max(0,ahead-65)));
+        targetSpeed=Math.min(targetSpeed,Math.sqrt(limit*limit+2*375*Math.max(0,ahead-80)));
       }
       // Airborne momentum cannot follow a curved road. Set up a controlled take-off
       // rather than arriving at a ramp at boost speed and running wide on landing.
       let launchAhead=false;
       for(const ramp of track.ramps){
         const gap=mod(ramp.s-kart.road.s+track.length/2,track.length)-track.length/2;
-        if(gap<0||gap>540)continue;
-        let landingBend=0;for(let ahead=0;ahead<=560;ahead+=80)landingBend=Math.max(landingBend,Math.abs(this.curvature(track,ramp.s+ahead)));
-        const launchSpeed=clamp(Math.sqrt(roadWidth(track,ramp.s)*.85/Math.max(.0001,landingBend*.66)),240,410);
-        targetSpeed=Math.min(targetSpeed,Math.sqrt(launchSpeed*launchSpeed+600*Math.max(0,gap-65)));
+        if(gap<0||gap>675)continue;
+        let landingBend=0;for(let ahead=0;ahead<=700;ahead+=100)landingBend=Math.max(landingBend,Math.abs(this.curvature(track,ramp.s+ahead)));
+        const launchSpeed=clamp(Math.sqrt(roadWidth(track,ramp.s)*.85/Math.max(.0001,landingBend*.66)),300,510);
+        targetSpeed=Math.min(targetSpeed,Math.sqrt(launchSpeed*launchSpeed+750*Math.max(0,gap-80)));
         if(gap<180)launchAhead=true;
       }
       kart.aiPlanTimer-=dt;kart.aiDriftCooldown=Math.max(0,kart.aiDriftCooldown-dt);
@@ -467,7 +467,7 @@
         const ahead=Math.min(here+lookahead*.88,route.finish);
         // Line up progressively before the split, including from the far grid lane.
         target=ahead<route.start?track.at(ahead,route.offset(route.start)*clamp((ahead-route.start+550)/550,0,1)):route.at(ahead);
-        const limit=route.bonus?cruise:route.gap?400:route.surface==="ice"?375:455;
+        const limit=route.bonus?cruise:route.gap?500:route.surface==="ice"?469:569;
         targetSpeed=Math.min(targetSpeed,limit);
         launchAhead=true;
       }
@@ -480,9 +480,9 @@
       const unsafe=kart.offroad||(!route&&Math.abs(kart.road.lateral)>roadWidth(track,here)*.77);
       if(unsafe)targetSpeed=Math.min(targetSpeed,180);
       const brake=speed>targetSpeed+12?clamp((speed-targetSpeed-8)/65,0,1):false;
-      let drift=!brake&&!unsafe&&!launchAhead&&kart.airHeight===0&&kart.surface!=="ice"&&speed>210&&kart.boostTimer<.1&&kart.aiDriftCooldown===0&&Math.abs(bend)>.00096&&Math.abs(steer)>.17;
+      let drift=!brake&&!unsafe&&!launchAhead&&kart.airHeight===0&&kart.surface!=="ice"&&speed>210&&kart.boostTimer<.1&&kart.aiDriftCooldown===0&&Math.abs(bend)>.00064&&Math.abs(steer)>.17;
       if(kart.drifting){
-        drift=!brake&&!unsafe&&!launchAhead&&Math.sign(bend)===kart.driftDirection&&Math.abs(bend)>.00072&&kart.driftTimer<profile.driftCharge;
+        drift=!brake&&!unsafe&&!launchAhead&&Math.sign(bend)===kart.driftDirection&&Math.abs(bend)>.00048&&kart.driftTimer<profile.driftCharge;
         if(!drift)kart.aiDriftCooldown=1.1;
       }
       if(kart.airHeight>0&&kart.trickWindow>.22&&!kart.trickReady)drift=true;
@@ -577,7 +577,7 @@
           k.routeHintLap=k.lap;
           if(!fork.hidden||k.foundPath){
             const hint=fork.side<0?"← "+fork.name:fork.name+" →";
-            this.events.push(fork.gap?"← Havnekaj · Hop 150 km/t →":hint);
+            this.events.push(fork.gap?"← Havnekaj · Bugthop →":hint);
           }
         }
         const atGate=ds>0&&k.raceDistance>=k.nextGate&&k.raceDistance-k.nextGate<65;
@@ -689,7 +689,7 @@
       if(item==="shell"||item==="redShell"){
         const target=this.lastRankings.filter(v=>v!==k&&!v.finished&&v.progress>k.progress).sort((a,b)=>a.progress-b.progress)[0]||null;
         const heading=k.heading+(backwards?Math.PI:0);
-        this.shells.push({x:k.x+Math.cos(heading)*42,y:k.y+Math.sin(heading)*42,heading,speed:885,owner:k,life:7,rocket:item==="redShell",homing:item==="redShell"&&!backwards,target:backwards?null:target,bounces:0,roadIndex:k.road?.index,elevation:k.elevation});
+        this.shells.push({x:k.x+Math.cos(heading)*42,y:k.y+Math.sin(heading)*42,heading,speed:885*SPEED_SCALE,owner:k,life:7,rocket:item==="redShell",homing:item==="redShell"&&!backwards,target:backwards?null:target,bounces:0,roadIndex:k.road?.index,elevation:k.elevation});
       }
       return true;
     }
@@ -727,7 +727,7 @@
             // Set back within the current sector so a miss never skips a gate.
             k.raceDistance=Math.min(k.raceDistance,Math.max(k.nextGate-this.track.length/12,k.raceDistance-215));
             k.recover(this.track);k.boostTimer=0;k.quayTimer=0;k.speed=0;k.spinTimer=.45;
-            if(k===this.player)this.events.push("I vandet! Ram midten med 150 km/t");
+            if(k===this.player)this.events.push("Hold gassen nede og ram midten af rampen");
           }
         }
         for(const ramp of this.track.ramps)if(k.speed>150&&k.rampCooldown===0&&k.airHeight===0&&distance(k,ramp)<55){k.airVelocity=ramp.launch;k.airHeight=.1;k.rampCooldown=2;k.trickWindow=.38;k.trickReady=false;if(k===this.player)this.events.push("Tryk drift nu · Trick giver landingsturbo!");}
@@ -1028,8 +1028,8 @@
       const d=DRIVERS.find(d=>d.id===this.selectedDriver);
       this.$("driver-name").textContent=d.name;this.$("driver-class").textContent=d.className;
       this.$("kart-top-speed").textContent=kmh(d.maxSpeed)+" km/t";
-      this.$("stat-speed").style.width=`${clamp((d.maxSpeed-450)*.64,0,100)}%`;
-      this.$("stat-acceleration").style.width=`${clamp((d.acceleration-260)/2.4,0,100)}%`;
+      this.$("stat-speed").style.width=`${clamp((d.maxSpeed/SPEED_SCALE-450)*.64,0,100)}%`;
+      this.$("stat-acceleration").style.width=`${clamp((d.acceleration/SPEED_SCALE-260)/2.4,0,100)}%`;
       this.$("stat-handling").style.width=`${(d.handling-1.7)/1.2*100}%`;
       this.$("track-name").textContent=this.track.name;this.$("track-subtitle").textContent=this.track.subtitle;
       this.$("hero-course").textContent=this.track.name;
@@ -1231,17 +1231,13 @@
       if(this.input.split)this.race.humans.forEach((k,i)=>{
         const danger=k.gustTimer?"Brems!":this.race.incoming(k)?"Raket!":k.wrongWay>.7?"Vend om!":"";
         this.$("split-"+i).textContent=[k.driver.name,k.rank+"/8",k.finished?formatTime(k.finishTime):"Omgang "+(k.lap+1)+"/3",
-          kmh(k.speed)+" km/t",ITEM_TYPES[k.item]?.name,k.drifting?driftStages[driftLevel(k.driftTimer)].name:null,danger].filter(Boolean).join("  ·  ");
+          ITEM_TYPES[k.item]?.name,k.drifting?driftStages[driftLevel(k.driftTimer)].name:null,danger].filter(Boolean).join("  ·  ");
       });
       this.$("kart-position").textContent=this.mode==="time"?"TT":p.rank;this.$("position-total").textContent=this.mode==="time"?"TIDSKØRSEL":`/ ${this.race.karts.length}`;
       this.$("position-total").parentElement.classList.toggle("time-trial",this.mode==="time");
       this.$("kart-lap").textContent=`${Math.min(3,p.lap+1)} / 3`;this.$("kart-time").textContent=formatTime(this.race.elapsed);
-      this.$("kart-speed").textContent=String(kmh(p.speed));this.$("kart-coins").textContent=String(p.coins).padStart(2,"0");
-      this.$("speed-ring").style.setProperty("--speed",`${clamp(Math.abs(p.speed)/(p.driver.maxSpeed+TURBO_SPEED)*260,0,260)}deg`);
+      this.$("kart-coins").textContent=String(p.coins).padStart(2,"0");
       this.$("kart-lap-time").textContent=formatTime(this.race.elapsed-p.lapStarted);this.$("kart-wrong-way").hidden=p.wrongWay<.7;
-      this.$("kart-gear").textContent=p.gear<0?"R":p.gear===0?"N":String(p.gear);
-      this.$("rpm-fill").style.width=`${clamp((p.rpm-1200)/6600,0,1)*100}%`;
-      this.$("rpm-meter").classList.toggle("redline",p.rpm>7100);
       const best=Math.min(...p.lapTimes,Number.isFinite(this.race.options.bestLap)?this.race.options.bestLap:Infinity);
       this.$("kart-best-lap").textContent=Number.isFinite(best)?formatTime(best):"—";
       const feedback=this.race.lapFeedback,banner=this.$("lap-feedback");

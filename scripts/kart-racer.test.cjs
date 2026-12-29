@@ -20,7 +20,7 @@ function march(race,k,from,to,offset=0){const direction=Math.sign(to-from);for(l
 test("nine closed, distinct tracks; pickups and grid stay on the road",()=>{
   assert.equal(TRACKS.length,9);assert.equal(DRIVERS.length,8);
   for(const t of TRACKS){
-    assert.equal(t.samples.length,2048);assert.ok(t.length>10000);
+    assert.equal(t.samples.length,3072);assert.ok(t.length>10000);
     const a=t.at(0),b=t.at(t.length);assert.ok(Math.hypot(a.x-b.x,a.y-b.y)<.001);
     for(let s=0;s<t.length;s+=47){
       const p=t.at(s),n=t.nearest(p.x,p.y);
@@ -34,21 +34,21 @@ test("nine closed, distinct tracks; pickups and grid stay on the road",()=>{
   assert.equal(new Set(TRACKS.map(t=>Math.round(t.length))).size,9);
 });
 test("longer layouts extend driving time at the new top speeds and keep pickups in reach",()=>{
-  const pastLengths=[21917,25167,27534,19985,21645,20958,23272,24853,25237];
-  const pastSpeeds=[450,432,428,479,438,472,448,475];
+  const pastLengths=[33913.219,37577.795,40914.675,32107.495,34528.106,32478.805,35970.031,36929.907,39873.111];
+  const pastSpeeds=[562,540,535,599,548,590,560,594];
   for(const [i,t] of TRACKS.entries()){
-    assert.ok(t.length>pastLengths[i]*1.45,t.name);
+    assert.ok(Math.abs(t.length-pastLengths[i]*1.5)<.001,t.name);
     for(const [j,d] of DRIVERS.entries()){
-      assert.ok(d.maxSpeed>=pastSpeeds[j]*1.24,d.name);
+      assert.ok(d.maxSpeed===pastSpeeds[j]*1.25,d.name);
       assert.ok(t.length/d.maxSpeed>pastLengths[i]/pastSpeeds[j]*1.15,t.name);
     }
     const rows=t.itemBoxes.filter(box=>box.id.endsWith("-3")&&box.id.startsWith("box-"));
-    assert.equal(rows.length,8);
+    assert.equal(rows.length,10);
     rows.forEach((box,n)=>{
       const gap=(rows[(n+1)%rows.length].s-box.s+t.length)%t.length;
       assert.ok(gap/DRIVERS[0].maxSpeed<11);
     });
-    assert.ok(t.boostPads.length>=10);
+    assert.ok(t.boostPads.length>=12);
   }
 });
 test("terrain search agrees with full road projection, including the last segment",()=>{
@@ -67,7 +67,7 @@ test("terrain search agrees with full road projection, including the last segmen
 });
 test("expanded roads and hills remain continuous, wide and within their maps",()=>{
   for(const t of TRACKS){
-    assert.equal(t.revision,17);assert.ok(t.bridge[0]<t.bridge[1]);
+    assert.equal(t.revision,19);assert.ok(t.bridge[0]<t.bridge[1]);
     assert.ok(Math.abs(t.elevationAt(-.01)-t.elevationAt(t.length+.01))<.01);
     assert.ok(Math.abs(t.slopeAt(-.01)-t.slopeAt(t.length+.01))<.001);
     let highest=0;
@@ -93,10 +93,10 @@ test("karts and recovery follow the same hill height as the road",()=>{
   }
 });
 test("new course records are isolated while driver preferences are retained",()=>{
-  const track=TRACKS[0],oldKey=track.id+":v15:normal";
+  const track=TRACKS[0],oldKey=track.id+":v17:normal";
   const saved=readSave({getItem:()=>JSON.stringify({records:{[oldKey]:{time:45}},settings:{driver:"luna",autoGas:true}})});
   const key=KartGame.prototype.recordKey.call({track,mode:"single",difficulty:"normal"});
-  assert.equal(key,track.id+":v17:normal");assert.notEqual(key,oldKey);assert.equal(saved.records[key],undefined);assert.equal(saved.records[oldKey].time,45);
+  assert.equal(key,track.id+":v19:normal");assert.notEqual(key,oldKey);assert.equal(saved.records[key],undefined);assert.equal(saved.records[oldKey].time,45);
   assert.equal(saved.settings.driver,"luna");assert.equal(saved.settings.autoGas,true);
 });
 test("countdown, correct rear grid position and start boost timing",()=>{
@@ -115,7 +115,7 @@ test("acceleration, braking, reverse and off-road slowdown",()=>{
   for(let i=0;i<30;i++)k.update(1/60,{...EMPTY,brake:true},TRACKS[0]);
   assert.ok(k.speed<before-90);
   for(let i=0;i<120;i++)k.update(1/60,{...EMPTY,brake:true},TRACKS[0]);
-  assert.ok(k.speed<0&&k.speed>=-95);
+  assert.ok(k.speed<0&&k.speed>=-95-1e-9);
   k.reset(TRACKS[0]);const p=TRACKS[0].at(300,TRACKS[0].widthAt(300)+30);
   Object.assign(k,{x:p.x,y:p.y,heading:p.heading,velocityHeading:p.heading,speed:300,road:TRACKS[0].nearest(p.x,p.y)});
   k.update(1/60,gas,TRACKS[0]);assert.ok(k.offroad);assert.ok(k.speed<300);
@@ -245,7 +245,7 @@ test("top speed and acceleration come from travel, with room for a turbo",()=>{
     drive(k,t,gas,1);assert.ok(k.speed>300);
     drive(k,t,gas,5);const x=k.x;
     drive(k,t,gas,1);assert.ok(Math.abs(k.x-x-driver.maxSpeed)<1);
-    assert.ok(k.x-x>=534);assert.equal(k.gear,5);
+    assert.ok(k.x-x>=668);assert.equal(k.gear,5);
     k.boostTimer=1.5;drive(k,t,gas,1);assert.ok(k.speed>driver.maxSpeed+80);
   }
 });
@@ -299,8 +299,8 @@ test("partial throttle and brake remain proportional; braking pauses before reve
   drive(reverse,track,gas,1);assert.ok(reverse.speed>100);
 });
 test("boost expiration decelerates smoothly instead of snapping to a speed cap",()=>{
-  const track=handlingTrack(),kart=handlingKart(590,track);kart.boostTimer=.001;
-  kart.update(1/60,gas,track);assert.ok(kart.speed>570&&kart.speed<590);
+  const track=handlingTrack(),kart=handlingKart(DRIVERS[0].maxSpeed+28,track);kart.boostTimer=.001;
+  kart.update(1/60,gas,track);assert.ok(kart.speed>kart.driver.maxSpeed+8&&kart.speed<kart.driver.maxSpeed+28);
   drive(kart,track,gas,3);assert.ok(kart.speed<=kart.driver.maxSpeed+1);
 });
 test("drift responds to countersteer, restores grip and cannot charge on a straight",()=>{

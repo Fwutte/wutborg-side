@@ -76,7 +76,11 @@
       gap:jump?{from:mid-108,to:mid+166,ramp:at(mid-176),minSpeed:285,halfWidth:34,maxAngle:.32}:null};
   }
   // Arc-length samples are shared by physics, AI, rendering and the minimap.
+  const COURSE_SCALE=1.5, SPEED_SCALE=1.25;
   function makeTrack(config) {
+    // Stretch the centreline only. Preserve lane widths, kerb profiles and
+    // the spacing of samples used for collisions, road meshes and AI.
+    config={...config,scale:config.scale*COURSE_SCALE};
     // Smooth the control polygon before enlarging it so the inside edges
     // of bends and branch roads still have a positive turning radius.
     const raw=[],count=config.points.length;
@@ -93,7 +97,7 @@
     raw.push({ ...raw[0] });
     const distances = [0];
     for (let i = 1; i < raw.length; i++) distances.push(distances[i-1] + Math.hypot(raw[i].x-raw[i-1].x, raw[i].y-raw[i-1].y));
-    const length = distances.at(-1), samples = [], segments = 2048;
+    const length = distances.at(-1), samples = [], segments = 2048*COURSE_SCALE;
     let cursor = 0;
     for (let i = 0; i < segments; i++) {
       const s = i * length / segments;
@@ -107,7 +111,7 @@
     });
     const xs=samples.map(p=>p.x),ys=samples.map(p=>p.y),padding=Math.max(config.halfWidth+160,...config.forks.map(r=>Math.abs(r.reach)+r.width+35));
     const bounds={minX:Math.min(...xs)-padding,maxX:Math.max(...xs)+padding,minY:Math.min(...ys)-padding,maxY:Math.max(...ys)+padding};
-    const track = { revision:17, ...config, length, samples, bounds, step:length/segments,
+    const track = { revision:19, ...config, length, samples, bounds, step:length/segments,
       cx:(bounds.minX+bounds.maxX)/2,cy:(bounds.minY+bounds.maxY)/2,width:bounds.maxX-bounds.minX,height:bounds.maxY-bounds.minY };
     // Cosine hills join the start/finish seamlessly and keep every gradient driveable.
     track.elevationAt = function(s) {
@@ -139,11 +143,11 @@
     // Half-width in simulation units. Blend curvature over the approach
     // and exit so the kerbs taper into bends without sudden steps.
     const widths=samples.map(({s})=>{
-      const turn=Math.abs(angleDelta(track.at(s-340).heading,track.at(s+340).heading));
+      const turn=Math.abs(angleDelta(track.at(s-340*COURSE_SCALE).heading,track.at(s+340*COURSE_SCALE).heading));
       const u=clamp((turn-.14)/.55,0,1);
       return lerp(track.halfWidth,track.bendWidth,u*u*(3-2*u));
     });
-    const radius=Math.round(430/track.step);
+    const radius=Math.round(430*COURSE_SCALE/track.step);
     for(let i=0;i<segments;i++){
       let total=0;
       for(let j=-radius;j<=radius;j++)total+=widths[mod(i+j,segments)]*(radius+1-Math.abs(j));
@@ -281,14 +285,14 @@
     track.heading = track.start.heading;
     // Seven lines leave a centre pickup and room to pass on either side.
     const lanes=[-.8,-.53,-.26,0,.26,.53,.8];
-    track.itemBoxes = [.066,.19,.305,.412,.54,.66,.79,.92].flatMap((t,i) => lanes.map((lane,n) => ({
+    track.itemBoxes = [.066,.163,.267,.363,.46,.553,.665,.763,.861,.963].flatMap((t,i) => lanes.map((lane,n) => ({
       ...track.at(t*length,lane*track.widthAt(t*length)),id:`box-${i}-${n}`,double:n===(i%2?0:lanes.length-1)
     })));
-    track.coins = [.032,.137,.243,.346,.44,.562,.615,.714,.853,.951].flatMap((t,i) => [0,1,2,3,4].map(n => {
+    track.coins = [.032,.137,.206,.29,.346,.44,.529,.615,.714,.795,.885,.939].flatMap((t,i) => [0,1,2,3,4].map(n => {
       const s=t*length+n*48;
       return {...track.at(s,(i%2?1:-1)*track.widthAt(s)*.42),id:`coin-${i}-${n}`};
     }));
-    track.boostPads = [.049,.14,.27,.374,.49,.57,.684,.81,.9,.969].map((t,i) => track.at(t*length,(i%2?1:-1)*track.widthAt(t*length)*.35));
+    track.boostPads = [.049,.151,.236,.319,.387,.49,.57,.633,.684,.81,.9,.976].map((t,i) => track.at(t*length,(i%2?1:-1)*track.widthAt(t*length)*.35));
     for(const route of track.routes){
       if(route.bonus){
         for(const lane of [-128,0,128])track.itemBoxes.push({...route.at(route.mid-150,lane),id:"quay-"+lane,double:true});
@@ -310,7 +314,7 @@
     { id:"bjorn", name:"Bjørn", color:"#5494e6", accent:"#d6ecff", className:"Stærk", maxSpeed:590, acceleration:378, handling:2.3, weight:1.4 },
     { id:"alma", name:"Alma", color:"#f88b43", accent:"#ffe5b8", className:"Allround", maxSpeed:560, acceleration:425, handling:2.55, weight:1 },
     { id:"storm", name:"Storm", color:"#aabacb", accent:"#f3fcff", className:"Topfart", maxSpeed:594, acceleration:366, handling:2.35, weight:1.2 },
-  ];
+  ].map(d=>({...d,maxSpeed:d.maxSpeed*SPEED_SCALE,acceleration:d.acceleration*SPEED_SCALE}));
   const ITEM_TYPES = {
     magnet:{name:"Magnetfelt",icon:"⊃",color:"#6fffd4",help:"Saml mønter på afstand i fem sekunder"},
     gust:{name:"Vindstød",icon:"≋",color:"#bde8ff",help:"Brems rivalerne foran dig. De kan bremse let for at stå imod"},
@@ -394,5 +398,5 @@
     expert:{name:"Ekspert",speed:1.17,cornerGrip:.94,driftCharge:1.05,itemDelay:.7,startBoost:1.25}
   };
   const CUP_POINTS = [15,12,10,8,6,4,2,1];
-  window.WutborgKartData = { DRIVERS, ITEM_TYPES, TRACKS, DIFFICULTIES, CUP_POINTS, TAU, clamp, mod, lerp, normalizeAngle, angleDelta, gridSlot, speedCues, chaseView, driftStages, driftLevel };
+  window.WutborgKartData = { SPEED_SCALE, DRIVERS, ITEM_TYPES, TRACKS, DIFFICULTIES, CUP_POINTS, TAU, clamp, mod, lerp, normalizeAngle, angleDelta, gridSlot, speedCues, chaseView, driftStages, driftLevel };
 })(typeof window==="undefined"?globalThis:window);

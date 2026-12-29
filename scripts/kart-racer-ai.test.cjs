@@ -20,7 +20,7 @@ function position(kart,track,s,lateral=0,speed=300){
 
 test("rival profiles raise Sport and Expert pace without changing the player's car",()=>{
   const races=Object.keys(DIFFICULTIES).map(level=>raceFor(TRACKS[0],level));
-  for(const race of races){assert.equal(race.player.speedFactor,1);assert.equal(race.player.driver.maxSpeed,562);}
+  for(const race of races){assert.equal(race.player.speedFactor,1);assert.equal(race.player.driver.maxSpeed,702.5);}
   assert.ok(races[1].karts[1].speedFactor>1);assert.ok(races[2].karts[1].speedFactor>races[1].karts[1].speedFactor);
   assert.ok(races[0].karts[1].speedFactor<1);
 });
@@ -70,15 +70,18 @@ test("pickup lanes are pursued on safe approaches and skipped when the route is 
 });
 test("boosting rivals brake before a curved launch instead of drifting into the ramp",()=>{
   const race=raceFor(TRACKS[4],"expert"),kart=race.karts[1];race.karts=[kart];
-  position(kart,race.track,race.track.ramps[1].s-40,0,460);kart.boostTimer=1;
+  position(kart,race.track,race.track.ramps[1].s-40,0,575);kart.boostTimer=1;
   const input=race.ai.inputFor(kart,race.track,race);
   assert.ok(input.brake>.5);assert.equal(input.drift,false);
 });
 test("charged AI drift releases turbo and waits before another drift",()=>{
   const race=raceFor(),kart=race.karts[1];
-  let s=0;for(let i=0;i<race.track.length;i+=40)if(Math.abs(race.ai.curvature(race.track,i))>.0025){s=i;break;}
-  position(kart,race.track,s,0,280);kart.drifting=true;kart.driftTimer=kart.aiProfile.driftCharge;kart.slipAngle=-.25;
-  kart.driftDirection=Math.sign(race.ai.curvature(race.track,s+80+280*.34));
+  const speed=350,lookahead=80+speed*.34;
+  const bend=race.track.samples.find(p=>Math.abs(race.ai.curvature(race.track,p.s))>.0008);
+  assert.ok(bend,"the release must be tested in a bend");
+  position(kart,race.track,bend.s-lookahead,0,speed);
+  kart.drifting=true;kart.driftTimer=kart.aiProfile.driftCharge;kart.slipAngle=-.25;
+  kart.driftDirection=Math.sign(race.ai.curvature(race.track,bend.s));
   const input=race.ai.inputFor(kart,race.track);assert.equal(input.drift,false);assert.ok(kart.aiDriftCooldown>1);
   kart.update(1/60,input,race.track);assert.ok(kart.boostTimer>0);assert.equal(kart.drifting,false);
 });

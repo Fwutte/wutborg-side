@@ -73,6 +73,22 @@ test("lap feedback compares a completed lap with the earlier personal best",()=>
   finishLap(2,64);assert.equal(r.lapFeedback.time,34);assert.equal(r.lapFeedback.delta,4);assert.equal(r.lapFeedback.isBest,false);
   finishLap(3,93);assert.equal(r.lapFeedback.time,29);assert.equal(r.lapFeedback.delta,-1);assert.equal(r.lapFeedback.lap,3);
 });
+test("all eight karts can clear Bugthoppet at full speed and land on the branch",()=>{
+  const track=TRACKS[1],route=track.routes.find(r=>r.gap),{ramp,to}=route.gap;
+  for(const driver of DRIVERS){
+    const race=new Race(track,DRIVERS,{mode:"time"});race.start(driver.id);
+    const k=race.player;
+    Object.assign(k,ramp,{speed:driver.maxSpeed,velocityHeading:ramp.heading,road:track.nearest(ramp.x,ramp.y)});
+    race.updateObjects(1/60);
+    assert.ok(k.airVelocity>0);
+    for(let i=0;i<80&&k.airHeight>0;i++){
+      k.update(1/60,{...EMPTY,accelerate:true},track);
+      race.updateObjects(1/60);
+    }
+    assert.ok(k.road.s>to&&k.airHeight===0&&!k.offroad&&k.recoveries===0,driver.name);
+    assert.equal(track.routeAt(k.road),route);
+  }
+});
 test("a high jump clears floor traps and shells without consuming them",()=>{
   const r=raceFor(),k=r.player;r.karts=[k];k.airHeight=60;r.itemBoxes=[];r.coins=[];
   r.traps=[{x:k.x,y:k.y,owner:null,life:10}];r.shells=[{x:k.x,y:k.y,heading:0,speed:0,owner:null,life:5,bounces:0}];

@@ -1,4 +1,4 @@
-import { createScenery } from "./kart-racer-scenery.js?v=20261228-kart18";
+import { createScenery } from "./kart-racer-scenery.js?v=kart19";
 import * as THREE from "./vendor/three/three.module.js";
 
 import { surfaceTexture } from "./game-art-3d.js?v=20260911-art";
@@ -222,7 +222,7 @@ function createForks(r,track){
     dressFork(r,track,route,mount);
     if(route.hidden)continue;
     const signGroup=mount(track.at(start-75,side*(track.widthAt(start-75)+65)));
-    const label=bonus?"‹ HAVNEKAJ":gap?"150 KM/T ›":side<0?"‹ "+route.name.toUpperCase():route.name.toUpperCase()+" ›";
+    const label=bonus?"‹ HAVNEKAJ":gap?"BUGTHOP ›":side<0?"‹ "+route.name.toUpperCase():route.name.toUpperCase()+" ›";
     const sign=r.sign(label,base,"#ffffff",4.45,1.07);
     r.box(signGroup,steel,0,1.45,0,.19,2.9,.19);
     r.box(signGroup,accent,0,2.95,0,4.65,1.26,.15);
@@ -267,7 +267,8 @@ export function createLandscape(r,track){
     return (coast?-1.3:0)+(road.elevation*SCALE+(coast?1.3:0)-bankClearance)*falloff-.12;
   };
   r.groundHeight=p=>terrainHeight(p);
-  const terrain=new THREE.PlaneGeometry(track.width*SCALE+80,track.height*SCALE+80,144,144);
+  const width=track.width*SCALE+80,depth=track.height*SCALE+80;
+  const terrain=new THREE.PlaneGeometry(width,depth,Math.ceil(width/3),Math.ceil(depth/3));
   terrain.rotateX(-Math.PI/2);terrain.translate((track.cx-2200)*SCALE,0,(track.cy-2100)*SCALE);
   const position=terrain.attributes.position,colors=[];
   const grass=new THREE.Color(track.palette.grass),darkGrass=new THREE.Color(track.palette.grassDark);
@@ -279,7 +280,7 @@ export function createLandscape(r,track){
     color.multiplyScalar(.96+random()*.08);colors.push(color.r,color.g,color.b);
   }
   terrain.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));terrain.computeVertexNormals();
-  const ground=r.mesh(terrain,material("#ffffff",{vertexColors:true,map:surfaceTexture(frost?"ice":"grass",70,70),roughness:frost?.62:.95}),scene);ground.castShadow=false;
+  const ground=r.mesh(terrain,material("#ffffff",{vertexColors:true,map:surfaceTexture(frost?"ice":"grass",width/6,depth/6),roughness:frost?.62:.95}),scene);ground.castShadow=false;
   if(coast){
     const waterMat=material("#229eb5",{metalness:.32,roughness:.24});
     waterMat.onBeforeCompile=shader=>{
@@ -287,7 +288,7 @@ export function createLandscape(r,track){
       shader.vertexShader="uniform float waterTime; varying vec2 vWaterUv;\n"+shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\n vWaterUv=position.xy; transformed.z += sin(position.x*.8+waterTime)*cos(position.y*.5+waterTime*.6)*.045;");
       shader.fragmentShader="uniform float waterTime; varying vec2 vWaterUv;\n"+shader.fragmentShader.replace("#include <color_fragment>","#include <color_fragment>\n float wave=sin(vWaterUv.x*1.8+waterTime)*cos(vWaterUv.y*1.1+waterTime*.7); float glint=pow(max(0.,wave),9.); diffuseColor.rgb *= .97+wave*.075; diffuseColor.rgb += vec3(.32,.54,.61)*glint;");
     };
-    const water=r.mesh(new THREE.PlaneGeometry(740,740,112,112),waterMat,scene,0,-.22,0);
+    const water=r.mesh(new THREE.PlaneGeometry(width+380,depth+380,144,144),waterMat,scene,(track.cx-2200)*SCALE,-.22,(track.cy-2100)*SCALE);
     water.rotation.x=-Math.PI/2;water.castShadow=false;
     const foam=[];
     for(let i=0;i<160;i++){
@@ -482,7 +483,7 @@ function createTunnel(r,track){
   const parts=new THREE.Group(),lining=material(rim),wall=material(stone,{side:THREE.DoubleSide});
   const light=new THREE.MeshBasicMaterial({color:glow}),second=new THREE.MeshBasicMaterial({color:secondary});
   const petal=theme==="garden"?material("#ffa6bf",{emissive:"#ce3565",emissiveIntensity:.35}):null;
-  const segments=56,arches=12,radius=i=>(track.widthAt(section(i))+89)*SCALE;
+  const segments=84,arches=12,radius=i=>(track.widthAt(section(i))+89)*SCALE;
   const section=i=>length*(start+(end-start)*i/segments);
   const vertex=(i,j,inset=0)=>{
     const a=THREE.MathUtils.clamp(j,0,arches)*Math.PI/arches;
@@ -797,8 +798,8 @@ function createHarbour(r,track){
   }
   // Outbound shopping street, a second tier of hotels, then the old port.
   for(const side of [-1,1]){
-    for(let i=0;i<(side<0?9:1);i++){
-      building(.052+i*.0156,side,7.4,side<0?8.35:7.7,[3,4,3,2,4,3,5,3,4][i],(i+(side>0?2:0))%5);
+    for(let i=0;i<(side<0?13:1);i++){
+      building(.052+i*.0104,side,7.4,side<0?8.35:7.7,[3,4,3,2,4,3,5,3,4,2,3,5,4][i],(i+(side>0?2:0))%5);
     }
   }
   for(const [f,d,w,n] of [[.06,-20,14,9],[.094,-17,12,14],[.145,-21,17,8],[.185,-15,12,15],[.21,-21,15,8],[.045,20,13,9],[.908,-18,14,12],[.946,-16,12,7],[.98,-17,11,10]]){
@@ -821,11 +822,11 @@ function createHarbour(r,track){
       crown.scale.set(1.13,1.22,1.04);
     }
   };
-  for(let i=0;i<11;i++)quay(.069+i*.0105,1,5.92);
+  for(let i=0;i<16;i++)quay(.069+i*.007,1,5.92);
   for(const f of [.817,.838,.887,.905,.94,.967,.99,.033,.29,.327,.371])quay(f,1,5.2);
   const lamps=new THREE.MeshBasicMaterial({color:"#ffffda"});
-  for(let i=0;i<40;i++){
-    const f=i/40;
+  for(let i=0;i<60;i++){
+    const f=i/60;
     if(!cityStreet(f))continue;
     for(const side of [-1,1]){
       if(track.inFork(f*track.length,side,80))continue;
