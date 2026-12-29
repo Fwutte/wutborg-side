@@ -75,6 +75,20 @@
       color:bonus?"#59deff":"#ffba43",
       gap:jump?{from:mid-108,to:mid+166,ramp:at(mid-176),minSpeed:285,halfWidth:34,maxAngle:.32}:null};
   }
+  // Three times the original 2.35 by 1.8 deck. Project the surface onto
+  // the map so the visual rim and contact patch agree on slopes and banks.
+  const padShape={halfWidth:110.15625,halfLength:84.375,cut:.115};
+  function padExtent(pad){
+    return {across:padShape.halfWidth*Math.cos(pad.bank||0),
+      along:padShape.halfLength/Math.hypot(1,pad.slope||0)};
+  }
+  function onBoostPad(k,pad){
+    const dx=k.x-pad.x,dy=k.y-pad.y;
+    if(dx*dx+dy*dy>padShape.halfWidth**2+padShape.halfLength**2)return false;
+    const c=Math.cos(pad.heading||0),s=Math.sin(pad.heading||0),{across,along}=padExtent(pad);
+    const u=Math.abs(dy*c-dx*s)/across,v=Math.abs(dx*c+dy*s)/along;
+    return u<=1&&v<=1&&u+v<=2-padShape.cut;
+  }
   // Arc-length samples are shared by physics, AI, rendering and the minimap.
   const COURSE_SCALE=1.5, SPEED_SCALE=1.25;
   function makeTrack(config) {
@@ -111,7 +125,7 @@
     });
     const xs=samples.map(p=>p.x),ys=samples.map(p=>p.y),padding=Math.max(config.halfWidth+160,...config.forks.map(r=>Math.abs(r.reach)+r.width+35));
     const bounds={minX:Math.min(...xs)-padding,maxX:Math.max(...xs)+padding,minY:Math.min(...ys)-padding,maxY:Math.max(...ys)+padding};
-    const track = { revision:19, ...config, length, samples, bounds, step:length/segments,
+    const track = { revision:20, ...config, length, samples, bounds, step:length/segments,
       cx:(bounds.minX+bounds.maxX)/2,cy:(bounds.minY+bounds.maxY)/2,width:bounds.maxX-bounds.minX,height:bounds.maxY-bounds.minY };
     // Cosine hills join the start/finish seamlessly and keep every gradient driveable.
     track.elevationAt = function(s) {
@@ -398,5 +412,5 @@
     expert:{name:"Ekspert",speed:1.17,cornerGrip:.94,driftCharge:1.05,itemDelay:.7,startBoost:1.25}
   };
   const CUP_POINTS = [15,12,10,8,6,4,2,1];
-  window.WutborgKartData = { SPEED_SCALE, DRIVERS, ITEM_TYPES, TRACKS, DIFFICULTIES, CUP_POINTS, TAU, clamp, mod, lerp, normalizeAngle, angleDelta, gridSlot, speedCues, chaseView, driftStages, driftLevel };
+  window.WutborgKartData = { padShape, padExtent, onBoostPad, SPEED_SCALE, DRIVERS, ITEM_TYPES, TRACKS, DIFFICULTIES, CUP_POINTS, TAU, clamp, mod, lerp, normalizeAngle, angleDelta, gridSlot, speedCues, chaseView, driftStages, driftLevel };
 })(typeof window==="undefined"?globalThis:window);

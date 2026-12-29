@@ -1,5 +1,20 @@
 # Wutborg Kart
 
+## Revision 20 · Turbo pads
+
+All 120 pads use a 7.05 × 5.4 deck in 3D world units. The game projects
+the deck onto the road and checks the kart centre against its clipped corners.
+Only the visible deck triggers a boost. The glow around it is decorative.
+
+Gold arrows give 1.3 seconds of turbo. Blue Havnekajen pads give 3.4 seconds
+of the stronger boost. Each crossing starts the timer once. Entering a second
+pad refreshes the boost without shortening a longer active timer. Item, trick,
+start and drift boosts keep their existing durations. Revision 20 separates
+times and ghosts from laps recorded with the smaller pads.
+
+Run `node scripts/kart-racer-boost.test.mjs` to check deck clearance, contact
+at the edges, airborne passes, timer expiry and reduced motion on all nine tracks.
+
 ## Revision 19 · Course length, pace and race display
 
 Each lap is 50% longer than revision 17, including the scenery and rocket

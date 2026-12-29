@@ -2,6 +2,7 @@ import * as THREE from "./vendor/three/three.module.js";
 import { mergeGeometries } from "./vendor/three/addons/utils/BufferGeometryUtils.js";
 import { GLTFLoader } from "./vendor/three/addons/loaders/GLTFLoader.js";
 
+import { buildTurboPads } from "./kart-racer-boost.js?v=turbo20";
 import { makeRocket, placeRocket, rocketFootprint } from "./kart-racer-rocket.js?v=rocket1";
 export { loadRocketModel } from "./kart-racer-rocket.js?v=rocket1";
 import { SCALE, world, material, createLandscape, createBoulevard } from "./kart-racer-world.js?v=kart19";
@@ -270,15 +271,7 @@ export class KartRacer3DRenderer {
       this.scene.add(features);
     }
     this.createStart(track);this.createScenery(track);this.createCourseFeatures(track);
-    for(const pad of track.boostPads){
-      const g=new THREE.Group(),m=material(pad.quay?"#239bff":"#42dec9",{emissive:pad.quay?"#105bc3":"#13775e",emissiveIntensity:1});
-      this.box(g,m,0,.112,0,2.35,.07,1.8);
-      const arrowMat=new THREE.MeshBasicMaterial({color:"#faffbb"});
-      for(let j=-1;j<=1;j++)for(const side of [-1,1]){
-        const bar=this.box(g,arrowMat,side*.34,.168,j*.47,.82,.02,.12);bar.rotation.y=side*Math.PI/6;
-      }
-      const baked=this.bake(g);baked.position.copy(world(pad));baked.rotation.set(-Math.atan(pad.slope),yaw(pad.heading),pad.bank||0,"YXZ");this.scene.add(baked);
-    }
+    this.turboMotion=buildTurboPads(this.scene,track);
     const preview=race.karts.length?race.karts:[{driver:driver||window.WutborgKartData.DRIVERS[0],speed:0}];
     preview.forEach(k=>{const visual=this.createKart(k.driver);const hologram=new THREE.Group(),holo=new THREE.MeshBasicMaterial({color:"#94dfff",transparent:true,opacity:.43,wireframe:true});
       this.box(hologram,holo,0,.4,0,1.65,.66,2.4);
@@ -757,6 +750,7 @@ export class KartRacer3DRenderer {
       mesh.rotation.z=obstacle.kind==="van"?0:drone?Math.sin(race.elapsed*2)*.18:race.track.obstacleOffset(obstacle,race.elapsed)*SCALE/radius;
     });
     if(this.weather){this.weather.position.copy(world(race.player||race.track.start));const pos=this.weather.geometry.attributes.position;for(let i=0;i<pos.count;i++)pos.setY(i,2+(i*13+t*(race.track.theme==="volcano"?1.4:-1.2)+2000)%18);pos.needsUpdate=true;}
+    this.turboMotion(t,dt,race.karts,this.reducedMotion.matches);
     this.waterTime.value=t;this.routeMotion?.(this.reducedMotion.matches?0:t);
     this.balloons.forEach((b,i)=>{b.group.position.y=b.y+Math.sin(t*.55+i)*.45;b.group.rotation.z=Math.sin(t*.3+i)*.03;});
     this.sceneryMotion?.(this.reducedMotion.matches?0:t);

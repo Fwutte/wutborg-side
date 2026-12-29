@@ -69,7 +69,7 @@
       this.exitDrift=this.heldTurn=this.kerbTimer=this.impactTimer=this.passTimer=0;
       const {s,offset}=data.gridSlot(track,slot),p=track.at(s,offset);
       Object.assign(this,{x:p.x,y:p.y,elevation:p.elevation,slope:p.slope,heading:p.heading,velocityHeading:p.heading,speed:0,steer:0,visualSteer:0,
-        spinTimer:0,boostTimer:0,quayTimer:0,starTimer:0,invincibleTimer:0,driftTimer:0,driftDirection:0,drifting:false,
+        spinTimer:0,boostTimer:0,quayTimer:0,padIndex:-1,starTimer:0,invincibleTimer:0,driftTimer:0,driftDirection:0,drifting:false,
         coins:0,item:null,itemCharges:1,reserveItem:null,reserveCharges:1,pendingItem:null,pendingReserve:null,itemRoulette:0,defending:false,guardFlash:0,waveTimer:0,finished:false,finishTime:0,lap:0,lapTimes:[],lapStarted:0,
         progress:s,raceDistance:s,nextGate:track.length/12,gateCount:0,lastS:p.s,lastX:p.x,lastY:p.y,
         road:track.nearest(p.x,p.y),aiRoute:null,aiChoiceLap:-1,foundPath:false,routeHintLap:-1,wrongWay:0,offroad:false,boosts:0,recoveries:0,stuckTime:0,hop:0,
@@ -732,12 +732,20 @@
         }
         for(const ramp of this.track.ramps)if(k.speed>150&&k.rampCooldown===0&&k.airHeight===0&&distance(k,ramp)<55){k.airVelocity=ramp.launch;k.airHeight=.1;k.rampCooldown=2;k.trickWindow=.38;k.trickReady=false;if(k===this.player)this.events.push("Tryk drift nu · Trick giver landingsturbo!");}
         for(const obstacle of this.track.obstacles)if(k.airHeight<28&&distance(k,this.track.obstacleAt(obstacle,this.elapsed))<k.radius+obstacle.radius)k.applySpin(.6);
-        for(const pad of this.track.boostPads)if(k.airHeight<4&&distance(k,pad)<44){
-          const duration=pad.quay?1.7:.65;
-          if(pad.quay)k.quayTimer=duration;
-          if(k.boostTimer<duration||pad.quay)k.boostKind=pad.quay?"KAJTURBO":"TURBOFELT";
+        // A crossing starts one timed boost. Lingering on a larger pad
+        // cannot continually refill it, but a second pad can renew the boost.
+        const pads=this.track.boostPads;
+        let index=-1;
+        if(k.airHeight<4)for(let i=0;i<pads.length;i++){
+          if(data.onBoostPad(k,pads[i])){index=i;break;}
+        }
+        if(index!==-1&&index!==k.padIndex){
+          const quay=pads[index].quay,duration=quay?3.4:1.3;
+          if(quay)k.quayTimer=duration;
+          if(k.boostTimer<duration||quay)k.boostKind=quay?"KAJTURBO":"TURBOFELT";
           k.boostTimer=Math.max(k.boostTimer,duration);
         }
+        k.padIndex=index;
       }
       this.traps=this.traps.filter(t=>{
         t.life-=dt;const elevation=t.elevation??this.track.nearest(t.x,t.y).elevation;
@@ -950,12 +958,25 @@
       }
       ctx.beginPath();t.shortcutPath.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));
       ctx.strokeStyle="#24c6a2";ctx.lineWidth=52;ctx.stroke();
+      for(const pad of t.boostPads){
+        const {along,across}=data.padExtent(pad),cut=data.padShape.cut;
+        ctx.save();ctx.translate(pad.x,pad.y);ctx.rotate(pad.heading);ctx.scale(along,across);
+        ctx.beginPath();ctx.moveTo(-1,-1+cut);ctx.lineTo(-1+cut,-1);ctx.lineTo(1-cut,-1);ctx.lineTo(1,-1+cut);
+        ctx.lineTo(1,1-cut);ctx.lineTo(1-cut,1);ctx.lineTo(-1+cut,1);ctx.lineTo(-1,1-cut);ctx.closePath();
+        ctx.fillStyle=pad.quay?"#183286":"#063551";ctx.fill();
+        ctx.strokeStyle=pad.quay?"#76afff":"#47ffee";ctx.lineWidth=.07;ctx.stroke();
+        for(const x of [-.54,0,.54]){
+          ctx.beginPath();ctx.moveTo(x-.23,-.68);ctx.lineTo(x+.13,0);ctx.lineTo(x-.23,.68);
+          ctx.lineWidth=.26;ctx.strokeStyle=pad.quay?"#17beff":"#ff8b23";ctx.stroke();
+          ctx.lineWidth=.13;ctx.strokeStyle=pad.quay?"#edffff":"#fff7a6";ctx.stroke();
+        }
+        ctx.restore();
+      }
       for(const ramp of t.ramps){ctx.save();ctx.translate(ramp.x,ramp.y);ctx.rotate(ramp.heading);ctx.fillStyle=ramp.launch>160?"#ff553e":"#ec9c4f";ctx.fillRect(-42,-52,84,104);ctx.strokeStyle="#fff1b3";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-20,-32);ctx.lineTo(15,0);ctx.lineTo(-20,32);ctx.stroke();ctx.restore();}
       for(const o of t.obstacles){const q=t.obstacleAt(o,race.elapsed);ctx.fillStyle=o.kind==="snowball"?"#fffaf0":o.kind==="ball"?"#ff5738":o.kind==="drone"?"#f376ff":"#634e49";ctx.beginPath();ctx.arc(q.x,q.y,o.radius,0,TAU);ctx.fill();ctx.strokeStyle="#ffd27c";ctx.lineWidth=4;ctx.stroke();}
       const start=t.at(0);ctx.save();ctx.translate(start.x,start.y);ctx.rotate(start.heading);ctx.fillStyle="white";ctx.fillRect(-8,-t.widthAt(0),16,t.widthAt(0)*2);ctx.restore();
       for(const coin of race.coins)if(!coin.cooldown){ctx.beginPath();ctx.arc(coin.x,coin.y,13,0,TAU);ctx.fillStyle="#ffdb5d";ctx.fill();}
       for(const box of race.itemBoxes)if(!box.cooldown){ctx.fillStyle="#7addec";ctx.fillRect(box.x-18,box.y-18,36,36);}
-      for(const pad of t.boostPads){ctx.save();ctx.translate(pad.x,pad.y);ctx.rotate(pad.heading);ctx.fillStyle="#5ae6d3";ctx.fillRect(-25,-35,50,70);ctx.restore();}
       for(const trap of race.traps){ctx.beginPath();ctx.arc(trap.x,trap.y,20,0,TAU);ctx.fillStyle="#302443";ctx.fill();}
       for(const shell of race.shells){
         const rocket=shell.rocket||shell.homing;
