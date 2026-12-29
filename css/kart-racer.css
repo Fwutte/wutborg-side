@@ -299,3 +299,11 @@ body{font-family:"DM Sans",Arial,sans-serif}
  .kart-racing .race-shell{height:100dvh}
  .kart-racing .menu-screen{display:none}
 }
+
+/* The same Blender rocket in the active, reserve and touch slots. */
+#item-icon.rocket-icon,#reserve-icon.rocket-icon,#touch-item-icon.rocket-icon{
+  color:transparent;text-shadow:none;background:url("../assets/kart/blender/wutborg-rocket.png?v=rocket1") center/contain no-repeat;
+  filter:drop-shadow(0 1px 2px #030923aa)
+}
+#item-icon.rocket-icon{border-color:transparent}
+#reserve-icon.rocket-icon,#touch-item-icon.rocket-icon{width:1.26em;height:1.26em}

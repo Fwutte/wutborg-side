@@ -689,7 +689,7 @@
       if(item==="shell"||item==="redShell"){
         const target=this.lastRankings.filter(v=>v!==k&&!v.finished&&v.progress>k.progress).sort((a,b)=>a.progress-b.progress)[0]||null;
         const heading=k.heading+(backwards?Math.PI:0);
-        this.shells.push({x:k.x+Math.cos(heading)*42,y:k.y+Math.sin(heading)*42,heading,speed:885,owner:k,life:7,homing:item==="redShell"&&!backwards,target:backwards?null:target,bounces:0,roadIndex:k.road?.index,elevation:k.elevation});
+        this.shells.push({x:k.x+Math.cos(heading)*42,y:k.y+Math.sin(heading)*42,heading,speed:885,owner:k,life:7,rocket:item==="redShell",homing:item==="redShell"&&!backwards,target:backwards?null:target,bounces:0,roadIndex:k.road?.index,elevation:k.elevation});
       }
       return true;
     }
@@ -914,7 +914,10 @@
     }
   }
   class FallbackRenderer {
-    constructor(canvas){this.canvas=canvas;this.ctx=canvas.getContext("2d");}
+    constructor(canvas){
+      this.canvas=canvas;this.ctx=canvas.getContext("2d");
+      this.rocketIcon=new Image();this.rocketIcon.src="assets/kart/blender/wutborg-rocket.png?v=rocket1";
+    }
     draw(race,dt,options={}){
       if(!options.split)return this.view(race,false);
       for(const [i,player] of race.humans.entries())this.view({...race,player},true,i);
@@ -954,7 +957,15 @@
       for(const box of race.itemBoxes)if(!box.cooldown){ctx.fillStyle="#7addec";ctx.fillRect(box.x-18,box.y-18,36,36);}
       for(const pad of t.boostPads){ctx.save();ctx.translate(pad.x,pad.y);ctx.rotate(pad.heading);ctx.fillStyle="#5ae6d3";ctx.fillRect(-25,-35,50,70);ctx.restore();}
       for(const trap of race.traps){ctx.beginPath();ctx.arc(trap.x,trap.y,20,0,TAU);ctx.fillStyle="#302443";ctx.fill();}
-      for(const shell of race.shells){ctx.beginPath();ctx.arc(shell.x,shell.y,13,0,TAU);ctx.fillStyle=shell.homing?"#ff695e":"#85ffa7";ctx.fill();}
+      for(const shell of race.shells){
+        const rocket=shell.rocket||shell.homing;
+        if(rocket&&this.rocketIcon.naturalWidth){
+          ctx.save();ctx.translate(shell.x,shell.y);ctx.rotate(shell.heading+.76);
+          ctx.drawImage(this.rocketIcon,-31,-31,62,62);ctx.restore();
+        }else{
+          ctx.beginPath();ctx.arc(shell.x,shell.y,13,0,TAU);ctx.fillStyle=rocket?"#ff695e":"#85ffa7";ctx.fill();
+        }
+      }
       const ghost=race.ghost?.pose(race.elapsed);
       if(ghost){ctx.save();ctx.translate(ghost.x,ghost.y);ctx.rotate(ghost.heading);ctx.globalAlpha=.35;ctx.fillStyle="#a3f4ff";ctx.fillRect(-30,-17,65,34);ctx.strokeStyle="#efffff";ctx.lineWidth=3;ctx.strokeRect(-33,-27,71,54);ctx.restore();}
       for(const k of [...race.karts].reverse()){
@@ -1258,12 +1269,16 @@
       this.drawRadar();
       const roulette=p.itemRoulette>0,rouletteFront=roulette&&!p.item,types=Object.values(ITEM_TYPES),item=rouletteFront?types[Math.floor(now/85)%types.length]:ITEM_TYPES[p.item];
       this.$("kart-item").title=item?.help||"";this.$("kart-item").hidden=false;document.querySelector('[data-kart-control="item"]').hidden=false;
+      this.$("item-icon").classList.toggle("rocket-icon",item===ITEM_TYPES.redShell);
+      this.$("touch-item-icon").classList.toggle("rocket-icon",item===ITEM_TYPES.redShell);
       this.$("item-icon").textContent=item?.icon||"?";this.$("item-name").textContent=rouletteFront?"Finder item…":item?.name||(this.mode==="time"?"Turboerne er brugt":"Saml en itemboks");
       this.$("kart-item").style.setProperty("--item",item?.color||"#a3b4bf");this.$("kart-item").classList.toggle("has-item",Boolean(p.item));
       this.$("item-hint").textContent=p.defending?"BESKYTTER BAG DIG":p.item?(p.itemCharges>1?`${p.itemCharges} TILBAGE · SPACE` : "SPACE / TRYK"):roulette?"…":"PÅ BANEN";
       this.$("item-charges").hidden=!p.item||p.itemCharges<2;this.$("item-charges").textContent=String(p.itemCharges);
       const reserve=ITEM_TYPES[p.reserveItem],reserveRoulette=roulette&&Boolean(p.item||p.pendingReserve);
-      this.$("reserve-icon").textContent=reserveRoulette?types[Math.floor(now/85)%types.length].icon:reserve?.icon||"+";
+      const reserveView=reserveRoulette?types[Math.floor(now/85)%types.length]:reserve;
+      this.$("reserve-icon").classList.toggle("rocket-icon",reserveView===ITEM_TYPES.redShell);
+      this.$("reserve-icon").textContent=reserveView?.icon||"+";
       this.$("reserve-name").textContent=reserveRoulette?"Finder item…":reserve?.name||"RESERVE";
       this.$("item-reserve").style.setProperty("--item",reserve?.color||"#91b5b6");
       this.$("item-reserve").setAttribute("aria-label",reserve?`Næste item: ${reserve.name}`:"Tom reserveplads");
@@ -1344,8 +1359,11 @@
     try{
       const loadView=window.loadKartView;
       const module=await loadView();
-      const kartModel=await module.loadKartModel().catch(error=>{console.warn("Blender-bilen kunne ikke hentes. Bruger standardbilen.",error);return null;});
-      renderer=new module.KartRacer3DRenderer(canvas,kartModel);
+      const [kartModel,rocketModel]=await Promise.all([
+        module.loadKartModel().catch(error=>{console.warn("Blender-bilen kunne ikke hentes. Bruger standardbilen.",error);return null;}),
+        module.loadRocketModel().catch(error=>{console.warn("Raketten kunne ikke hentes. Bruger standardsymbolet.",error);return null;})
+      ]);
+      renderer=new module.KartRacer3DRenderer(canvas,kartModel,rocketModel);
     }catch(error){
       console.warn("3D er ikke tilgængelig. Starter 2D-visningen.",error);
       const replacement=canvas.cloneNode();canvas.replaceWith(replacement);canvas=replacement;

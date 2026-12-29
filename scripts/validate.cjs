@@ -97,6 +97,7 @@ checkModule("js/pips-skybound.js", "pips skybound game");
 checkModule("js/kart-racer-data.js", "kart racer data");
 checkModule("js/kart-racer.js", "kart racer game");
 checkModule("js/kart-racer-3d.js", "kart racer 3d renderer");
+checkModule("js/kart-racer-rocket.js", "kart rocket");
 checkModule("js/kart-racer-scenery.js", "kart racer scenery");
 checkModule("js/kart-racer-world.js", "kart racer landscapes");
 checkModule("js/game-art-3d.js", "shared 3d materials");

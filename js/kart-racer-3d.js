@@ -2,6 +2,8 @@ import * as THREE from "./vendor/three/three.module.js";
 import { mergeGeometries } from "./vendor/three/addons/utils/BufferGeometryUtils.js";
 import { GLTFLoader } from "./vendor/three/addons/loaders/GLTFLoader.js";
 
+import { makeRocket, placeRocket, rocketFootprint } from "./kart-racer-rocket.js?v=rocket1";
+export { loadRocketModel } from "./kart-racer-rocket.js?v=rocket1";
 import { SCALE, world, material, createLandscape, createBoulevard } from "./kart-racer-world.js?v=20261228-kart18";
 import { reflectionEnvironment, glowTexture, softSprite, energyShieldMaterial } from "./game-art-3d.js?v=20260911-art";
 const TAU=Math.PI*2;
@@ -69,7 +71,8 @@ function speedTrails(){
 }
 
 export class KartRacer3DRenderer {
-  constructor(canvas,kartModel=null){
+  constructor(canvas,kartModel=null,rocketModel=null){
+    this.rocketModel=rocketModel;
     this.kartModel=kartModel;
     this.canvas=canvas;this.compact=matchMedia("(pointer:coarse), (max-width:760px)").matches;
     this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:"high-performance"});
@@ -210,6 +213,8 @@ export class KartRacer3DRenderer {
     this.scene.fog=new THREE.Fog(race.track.palette.fog,race.track.theme==="coast"?32:85,230);
     this.environmentTarget??=reflectionEnvironment(this.renderer);this.scene.environment=this.environmentTarget.texture;this.scene.environmentIntensity=.65;
     this.artGlow=glowTexture();
+    this.rocketClock={value:0};
+    this.rocketPrototype=null;
     this.trails=speedTrails();this.scene.add(this.trails);
     this.splitTrails=[{travel:0,strength:0},{travel:0,strength:0}];this.secondView=null;this.currentRace=race;this.previewDriver=driver?.id;this.cameraReady=false;
     this.balloons=[];this.sceneryMotion=null;this.pierWheel=null;this.routeMotion=null;this.waterTime={value:0};
@@ -657,7 +662,36 @@ export class KartRacer3DRenderer {
       glow.position.set(side*.91,.22,-1.03);glow.visible=false;group.add(glow);return glow;
     });
     group.add(sparks);
-    return {group,body,wheels,flames,shield,guard,held,wave,sparks,hubs};
+    return {group,body,wheels,flames,shield,guard,held,halo,wave,sparks,hubs};
+  }
+  syncProjectiles(race,t){
+    this.rocketClock.value=this.reducedMotion.matches?0:t;
+    while(this.shellMeshes.length<race.shells.length)this.shellMeshes.push({});
+    // Projectiles are removed and reordered by the simulation. Never infer
+    // the item type from the previous occupant of a render slot.
+    this.shellMeshes.forEach((slot,i)=>{
+      const s=race.shells[i],isRocket=s&&(s.rocket||s.homing);
+      const flying=Boolean(isRocket&&this.rocketModel);
+      if(slot.pulse)slot.pulse.visible=Boolean(s)&&!flying;
+      if(slot.rocket)slot.footprint.visible=slot.rocket.visible=flying;
+      if(!s)return;
+      const road=race.track.nearest(s.x,s.y,s.roadIndex);
+      const anchor=world({...s,elevation:road.elevation});
+      if(flying){
+        if(!slot.rocket){
+          this.rocketPrototype??=makeRocket(this.rocketModel,this.artGlow,this.rocketClock);
+          slot.rocket=this.rocketPrototype.clone();
+          slot.footprint=rocketFootprint(this.artGlow);
+          this.scene.add(slot.rocket,slot.footprint);
+        }
+        placeRocket(slot.rocket,slot.footprint,race.track,s,road,anchor,this.rocketClock.value);
+      }else{
+        const m=slot.pulse??=this.mesh(new THREE.IcosahedronGeometry(.38,1),
+          material("#82ffb5",{emissive:"#37b985",emissiveIntensity:.8}),this.scene);
+        m.position.copy(anchor);m.position.y+=.45;m.rotation.set(t*5,t*7,0);
+        m.material.color.set(isRocket?"#ff8175":"#88efbd");
+      }
+    });
   }
   updateSparks(e,k,time){
     const {driftStages,driftLevel}=window.WutborgKartData;
@@ -741,7 +775,20 @@ export class KartRacer3DRenderer {
       }
       if(k.kerbTimer&&!this.reducedMotion.matches)e.body.position.y+=Math.sin(t*56)*.023;
       e.hologram.visible=k.decoyTimer>0;
-      e.guard.visible=Boolean(k.defending);e.held.rotation.set(t*2,t*3,0);e.held.material.color.set(k.item==="banana"?"#c798ff":k.item==="redShell"?"#ff8072":"#8cf1af");
+      e.guard.visible=Boolean(k.defending);
+      if(k.defending){
+        const armed=k.item==="redShell"&&Boolean(this.rocketModel);
+        if(armed&&!e.heldRocket){
+          // A slight outward cant reveals the profile in the chase camera.
+          const rocket=e.heldRocket=this.rocketModel.clone();
+          rocket.scale.setScalar(.52);rocket.rotation.set(-.35,-2.14,.36,"YXZ");
+          rocket.position.set(0,.27,-.28);e.guard.add(rocket);
+        }
+        if(e.heldRocket)e.heldRocket.visible=armed;
+        e.held.visible=e.halo.visible=!armed;
+        e.held.rotation.set(t*2,t*3,0);
+        e.held.material.color.set(k.item==="banana"?"#c798ff":k.item==="redShell"?"#ff8072":"#8cf1af");
+      }
       e.wave.visible=k.waveTimer>0;e.wave.scale.setScalar(Math.max(.1,(1-(k.waveTimer||0)/.55)*240*SCALE));e.wave.material.opacity=(k.waveTimer||0)*1.3;
       e.wheels.forEach(w=>{if(w.front)w.pivot.rotation.y=-(k.steeringAngle||0);w.wheel.rotation.x=(k.wheelTravel||0)*SCALE/(w.radius||.26);});
       this.updateSparks(e,k,t);
@@ -776,14 +823,8 @@ export class KartRacer3DRenderer {
       const m=this.mesh(new THREE.CylinderGeometry(.64,.7,.045,14),material("#2c2147",{metalness:.45,roughness:.18}),this.scene);
       m.castShadow=false;this.trapMeshes.push(m);
     }
-    while(this.shellMeshes.length<race.shells.length){
-      const m=this.mesh(new THREE.IcosahedronGeometry(.38,1),material("#82ffb5",{emissive:"#37b985",emissiveIntensity:.8}),this.scene);this.shellMeshes.push(m);
-    }
     this.trapMeshes.forEach((m,i)=>{m.visible=Boolean(race.traps[i]);if(m.visible){const p=race.traps[i],road=race.track.nearest(p.x,p.y);m.position.copy(world({...p,elevation:p.elevation??road.elevation},.085));}});
-    this.shellMeshes.forEach((m,i)=>{
-      const s=race.shells[i];m.visible=Boolean(s);if(!s)return;
-      const road=race.track.nearest(s.x,s.y,s.roadIndex);m.position.copy(world({...s,elevation:road.elevation},.45));m.rotation.set(t*5,t*7,0);m.material.color.set(s.homing?"#ff8175":"#88efbd");
-    });
+    this.syncProjectiles(race,t);
     const dummy=this.scratch;
     this.particleState.forEach((p,i)=>{
       if(!options.paused)p.life=Math.max(0,p.life-dt);

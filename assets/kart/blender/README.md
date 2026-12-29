@@ -32,3 +32,21 @@ Serve the repository and open `scripts/kart-racer-model-preview.html` for a
 rotatable close-up with all eight driver colors. The browser test at
 `scripts/kart-racer.browser-test.html?scenario=blender` checks model loading,
 colors, axes, wheel rotation, scene ownership and the existing menu draw budget.
+
+## Wutborg rocket
+
+The rocket has its own editable Blender model, GLB and transparent item icon.
+The GLB points along local +Z, with the engine outlet at Z = -1.29.
+The game attaches its animated exhaust only when fired. The rearward launch
+uses the same asset even though homing is disabled.
+
+Rebuild the mesh and GLB with Blender 4.3 from the repository root.
+
+```sh
+blender -b -t 2 --factory-startup --python-exit-code 1 -P scripts/build-kart-rocket.py
+node scripts/kart-racer-rocket.test.mjs
+```
+
+The test checks both shot directions, resource sharing, switching back to a
+pulse and orientation across the nine tracks. The 256px icon is a separate
+transparent render of the same model with its engine active.
