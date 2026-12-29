@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0e1020">
   <title>Minispil · Wutborg</title>
-  <meta name="description" content="Se alle 11 minispil med billeder fra spillene. Find en favorit, udfordr hinanden i Wutborg Kart, eller saml holdene til en quiz.">
+  <meta name="description" content="Se alle 15 minispil med billeder fra spillene. Find en favorit, udfordr hinanden i Wutborg Kart, eller saml holdene til en quiz.">
   <link rel="preload" href="assets/home/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/minispil.css?v=20261228-arcade">
   <script defer src="js/highscores.js"></script>
@@ -110,7 +110,7 @@
       <h2 class="sr">Vælg et spil</h2>
       <div class="tools" hidden>
         <div class="filters" role="group" aria-label="Filtrér spil">
-          <button type="button" data-game-filter="all" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-all"/></svg><span>Alle spil</span><small>11</small></button>
+          <button type="button" data-game-filter="all" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-all"/></svg><span>Alle spil</span><small>15</small></button>
           <button type="button" data-game-filter="solo" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-solo"/></svg><span class="long">Én spiller</span><span class="short">Solo</span></button>
           <button type="button" data-game-filter="together" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-together"/></svg><span class="long">Spil sammen</span><span class="short">Sammen</span></button>
           <button type="button" data-game-filter="quiz" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-quiz"/></svg><span>Quiz</span></button>
@@ -224,6 +224,58 @@
           </a>
           <button type="button" class="heart" aria-pressed="false" aria-label="Gem som favorit" hidden><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></button>
         </article>
+        <article class="tile" data-game-mode="solo" data-game-search="farver kode logik">
+          <a class="game-card" href="mastermind.html" aria-label="Spil Mastermind">
+            <div class="art"><img src="assets/game-previews/mastermind.webp" alt="" loading="lazy" decoding="async"></div>
+            <div class="caption">
+              <div><h3>Mastermind</h3>
+                <span class="meta">Logik<i></i><svg class="icon" aria-hidden="true"><use href="#i-solo"/></svg>1 spiller</span>
+              </div>
+              <span class="go"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span>
+            </div>
+            <p class="sr">Knæk farvekoden på ti forsøg.</p>
+          </a>
+          <button type="button" class="heart" aria-pressed="false" aria-label="Gem som favorit" hidden><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></button>
+        </article>
+        <article class="tile" data-game-mode="solo" data-game-search="kugler strategi brætspil">
+          <a class="game-card" href="kalaha.html" aria-label="Spil Kalaha">
+            <div class="art"><img src="assets/game-previews/kalaha.webp" alt="" loading="lazy" decoding="async"></div>
+            <div class="caption">
+              <div><h3>Kalaha</h3>
+                <span class="meta">Brætspil<i></i><svg class="icon" aria-hidden="true"><use href="#i-solo"/></svg>1 spiller</span>
+              </div>
+              <span class="go"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span>
+            </div>
+            <p class="sr">Saml flere sten end computeren.</p>
+          </a>
+          <button type="button" class="heart" aria-pressed="false" aria-label="Gem som favorit" hidden><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></button>
+        </article>
+        <article class="tile" data-game-mode="solo" data-game-search="miner minesweeper flag logik">
+          <a class="game-card" href="minestryger.html" aria-label="Spil Minestryger">
+            <div class="art"><img src="assets/game-previews/minestryger.webp" alt="" loading="lazy" decoding="async"></div>
+            <div class="caption">
+              <div><h3>Minestryger</h3>
+                <span class="meta">Logik<i></i><svg class="icon" aria-hidden="true"><use href="#i-solo"/></svg>1 spiller</span>
+              </div>
+              <span class="go"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span>
+            </div>
+            <p class="sr">Brug tallene til at finde alle sikre felter.</p>
+          </a>
+          <button type="button" class="heart" aria-pressed="false" aria-label="Gem som favorit" hidden><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></button>
+        </article>
+        <article class="tile" data-game-mode="together" data-game-search="saenke-slagskibe sænke slagskibe sænke-slagskibe slagskib flåde slagskibe battleship to spillere">
+          <a class="game-card" href="saenke-slagskibe.html" aria-label="Spil Sænke Slagskibe">
+            <div class="art"><img src="assets/game-previews/saenke-slagskibe.webp" alt="" loading="lazy" decoding="async"></div>
+            <div class="caption">
+              <div><h3>Sænke Slagskibe</h3>
+                <span class="meta">Strategi<i></i><svg class="icon" aria-hidden="true"><use href="#i-together"/></svg>2 spillere</span>
+              </div>
+              <span class="go"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span>
+            </div>
+            <p class="sr">Sænk din vens flåde på én eller to enheder.</p>
+          </a>
+          <button type="button" class="heart" aria-pressed="false" aria-label="Gem som favorit" hidden><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></button>
+        </article>
         <article class="tile" data-game-mode="solo" data-game-search="monster battle arena pokemon kamp en spiller strategi" data-score="monster-battle-arena">
           <a class="game-card" href="pokemon-battle.html" aria-label="Spil Monster Battle Arena">
             <div class="art"><img src="assets/game-previews/monster-battle.jpg" alt="" loading="lazy" decoding="async"></div>
@@ -290,3 +342,4 @@
   <span id="notice" role="status"></span>
 </body>
 </html>
+
