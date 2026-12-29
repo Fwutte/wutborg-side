@@ -309,7 +309,7 @@ body{font-family:"DM Sans",Arial,sans-serif}
 @media(pointer:coarse),(max-width:760px),(max-height:600px) and (orientation:landscape){
  .stick-help{display:block;color:var(--lime)}
 }
-.race-shell{--stick-size:clamp(104px,32vw,146px)}
+.race-shell{--stick-size:clamp(114px,36vw,164px)}
 .kart-stick{
  --axis:0;--rim:#c5efffc9;
  position:relative;width:var(--stick-size);aspect-ratio:1;border-radius:50%;
@@ -349,7 +349,7 @@ body{font-family:"DM Sans",Arial,sans-serif}
  .kart-racing .drift-meter.active{width:min(175px,50vw)}
 }
 @media(max-height:600px) and (orientation:landscape){
- .race-shell{--stick-size:clamp(96px,32vh,136px)}
+ .race-shell{--stick-size:clamp(108px,36vh,153px)}
  .rival-gap{top:137px}
  .proximity-radar{left:calc(var(--stick-size) + max(17px,env(safe-area-inset-left)) + 8px);bottom:max(12px,env(safe-area-inset-bottom))}
  .drift-meter{bottom:calc(40px + max(12px,env(safe-area-inset-bottom)))}
@@ -359,17 +359,19 @@ body{font-family:"DM Sans",Arial,sans-serif}
  .touch-controls .touch-brake{bottom:calc(100% - 34px);left:calc(100% + 4px)}
 }
 @media(pointer:coarse) and (min-width:761px) and (min-height:601px){
- .minimap{bottom:calc(204px + max(17px,env(safe-area-inset-bottom)))}
+ .kart-racing .drift-meter.active{max-width:calc(100vw - 562px)}
+ .proximity-radar{left:calc(var(--stick-size) + max(15px,env(safe-area-inset-left)) + 8px)}
+ .minimap{bottom:calc(var(--stick-size) + 58px + max(17px,env(safe-area-inset-bottom)))}
  .touch-controls .touch-defend{left:calc(50% + 80px);bottom:0}
 }
 
-@media(max-width:670px) and (orientation:landscape){
+@media(max-width:690px) and (orientation:landscape){
  .proximity-radar canvas{width:32px;height:40px}
  .kart-racing .drift-meter.active{width:148px}
 }
 
-@media(max-width:590px) and (orientation:landscape){
- .race-shell{--stick-size:clamp(96px,32vh,104px)}
+@media(max-width:664px) and (orientation:landscape){
+ .race-shell{--stick-size:clamp(115px,36vh,min(153px,50vw - 158px))}
  .touch-controls .touch-look-back,.touch-controls .touch-recover,.touch-controls .touch-defend{min-width:52px;padding:0 3px}
  .touch-controls .touch-defend{left:calc(50% + 59px)}
  .touch-controls .touch-recover{left:calc(50% - 59px)}
