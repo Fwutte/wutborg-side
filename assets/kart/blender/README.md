@@ -150,3 +150,20 @@ motion is enabled. The `Dynamo` material links the intake, flywheel bezel
 and exhaust rings. The twin blue jets in `boostJet` start at (±0.52, 0.378,
 −1.581) in game coordinates. Run the `blender` browser scenario to check
 the pivot, outlet placement and 16,000 triangle budget including the driver.
+
+## Jadevinge · Nova
+
+Rebuild the dragonfly kart from the repository root with Blender 4.3.
+
+```sh
+blender -b -t 2 --factory-startup --python-exit-code 1 -P scripts/build-kart-jadevinge.py
+```
+
+Nova keeps the Sprint pilot. The upper pair (`CrownL`, `CrownR`) and lower
+pair (`PetalL`, `PetalR`) pivot at the wing roots. `tintOpal` shades each
+`Opal` panel by distance from its hinge. Steering banks the panels, boost
+sweeps them back and flight spreads them in place of the generic glider.
+Reduced motion keeps the wings at rest. `Lucent` controls the jewel and
+engine lighting. Match the jets to (±0.465, 0.361, −1.565) in game coordinates.
+The `blender` scenario checks wing movement, exhausts and the combined
+16,000 triangle budget.

@@ -65,7 +65,7 @@ async function ready(){
    g.mode='single';g.startRace();g.audio.enabled=false;g.togglePause(true);
    g.renderer.draw(g.race,.016,{paused:true,driver:D.DRIVERS[0]});
    check(g.renderer.karts.length===8,'all eight drivers use the Blender kart');
-   let triangles=0,closeTriangles=0,lunaTriangles=0,lunaClose=0,frejaTriangles=0,ottoTriangles=0;
+   let triangles=0,closeTriangles=0,lunaTriangles=0,lunaClose=0,frejaTriangles=0,ottoTriangles=0,novaTriangles=0;
    for(let i=0;i<8;i++){
     const visual=g.renderer.karts[i],driver=g.race.karts[i].driver;
     const asset=visual.body.children[0];
@@ -75,6 +75,21 @@ async function ready(){
     check(Boolean(visual.moon)===(driver.id==='luna'),'only Luna drives Månesegl · '+driver.name);
     check(Boolean(visual.falcon)===(driver.id==='freja'),'only Freja drives Rosenfalk · '+driver.name);
     check(Boolean(visual.bull)===(driver.id==='otto'),'only Otto drives Tordentyr · '+driver.name);
+    check(Boolean(visual.jade)===(driver.id==='nova'),'only Nova drives Jadevinge · '+driver.name);
+    if(visual.jade){
+     const {panels,light}=visual.jade;
+     check(panels.length===4&&panels.every((p,i)=>p.position.x*(i%2?1:-1)>0&&p.rotation.z===0),'four independent wing pivots at rest');
+     check(panels.every(p=>p.children.some(m=>m.material?.name==='Opal'&&m.geometry.attributes.color)),'coloured wing panels');
+     check(visual.tailLamps?.name==='TailLamps'&&visual.flames.length===4&&visual.flames.every(f=>Math.abs(f.position.x)===.465),'brake lights and twin jade exhausts');
+     g.renderer.updateJade(visual.jade,0,true,0,.2);
+     check(light.emissiveIntensity>3,'emerald lights up under boost');
+     const reduced=g.renderer.reducedMotion.matches;
+     check(reduced?panels.every(p=>p.rotation.y===0):panels[0].rotation.y<0&&panels[1].rotation.y>0,'boost sweep respects motion preference');
+     g.renderer.updateJade(visual.jade,0,false,1,1);
+     check(reduced?panels.every(p=>p.rotation.z===0):panels[0].rotation.z>.4&&panels[1].rotation.z<-.4,'wings open on jumps');
+     asset.traverseVisible(m=>{if(m.isMesh)novaTriangles+=(m.geometry.index?.count||m.geometry.attributes.position.count)/3;});
+     check(novaTriangles>0&&novaTriangles<16000,'Jadevinge and pilot triangle budget');
+    }
     if(visual.bull){
      const {flywheel,dynamo}=visual.bull;
      check(flywheel.position.z< -1.4&&flywheel.rotation.z===0,'flywheel paused in rear housing');
@@ -151,7 +166,7 @@ async function ready(){
    g.showMenu();g.renderer.draw(g.race,.016,{driver:D.DRIVERS[0]});
    check(g.renderer.renderer.info.render.calls<300,'menu remains below 300 draw calls');
    check(errors.length===0,'no Blender model runtime errors');
-   out.textContent='PASS · '+checks.length+' Blender checks · '+triangles+' distant / '+closeTriangles+' close / '+lunaTriangles+' distant / '+lunaClose+' close Luna triangles · '+frejaTriangles+' Freja triangles · '+ottoTriangles+' Otto triangles · '+g.renderer.renderer.info.render.calls+' menu draw calls\n'+checks.join('\n');out.dataset.status='passed';return;
+   out.textContent='PASS · '+checks.length+' Blender checks · '+triangles+' distant / '+closeTriangles+' close / '+lunaTriangles+' distant / '+lunaClose+' close Luna triangles · '+frejaTriangles+' Freja triangles · '+ottoTriangles+' Otto triangles · '+novaTriangles+' Nova triangles · '+g.renderer.renderer.info.render.calls+' menu draw calls\n'+checks.join('\n');out.dataset.status='passed';return;
   }
   g.autoGas=false;g.mode='single';g.startRace();g.audio.enabled=false;
   check(g.race.player.rank===8,'player starts eighth');
