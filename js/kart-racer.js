@@ -1059,8 +1059,14 @@
         ctx.fillStyle=ice;ctx.beginPath();ctx.arc(-7,x,5,0,TAU);ctx.fill();
       }
       ctx.fillStyle=navy;ctx.beginPath();ctx.arc(-1,0,12,0,TAU);ctx.fill();
-      ctx.fillStyle=blue;ctx.beginPath();ctx.arc(-3,0,9,0,TAU);ctx.fill();
-      ctx.fillStyle=ice;ctx.fillRect(-11,-2,15,4);
+      ctx.fillStyle="#fffef3";ctx.beginPath();ctx.arc(-1,0,10,0,TAU);ctx.fill();
+      ctx.fillStyle=ice;
+      for(const y of [-9,9]){
+        ctx.beginPath();ctx.arc(-2,y,4.6,0,TAU);ctx.fill();
+      }
+      ctx.fillStyle=orange;ctx.beginPath();ctx.ellipse(-5,0,8,7.5,0,0,TAU);ctx.fill();
+      ctx.fillStyle="#ffb55b";ctx.beginPath();ctx.arc(-10,0,4.2,0,TAU);ctx.fill();
+      ctx.fillStyle=ice;ctx.fillRect(-4,-7,2,14);
     }
     drawSkybrud(k){
       const ctx=this.ctx,blue="#163fcf",navy="#0c1631",ice="#55f2ff",gold="#ffca31";
@@ -1115,8 +1121,12 @@
       oval(-23,0,6,6,0,plum);oval(-23,0,4,4,0,"#ffbe41");
       ctx.fillStyle=cream;ctx.fillRect(10,-2,18,4);
       oval(10,0,4,10,0,"#3889ad");oval(-2,0,13,12,0,plum);
-      oval(-4,0,10,10,0,k.driver.color);
-      for(const y of [-6,0,6])oval(-7,y,6,2,0,cream);
+      for(let j=0;j<10;j++){
+        const angle=j*TAU/10;
+        oval(-3+8*Math.cos(angle),9*Math.sin(angle),5,3.8,angle,j%2?"#ffba42":"#f68134");
+      }
+      oval(0,0,9,8,0,"#ffcf6e");
+      oval(6,0,5,4,0,cream);oval(8,0,2.4,2,0,plum);
     }
     drawJadevinge(k){
       const ctx=this.ctx,ink="#111531",light="#70ffd1",mint=k.driver.accent;
@@ -1147,9 +1157,14 @@
         ctx.restore();
       }
       ctx.fillStyle=mint;ctx.fillRect(9,-2,23,4);
-      oval(-1,0,13,12,0,ink);oval(-1,0,11,10,0,k.driver.color);
-      oval(6,0,3,8,0,ink);
-      ctx.rotate(Math.PI/4);ctx.fillStyle=mint;ctx.fillRect(-6,-3,8,8);
+      for(const side of [-1,1]){
+        for(let j=0;j<3;j++){
+          oval(-5-j*2,side*(9+j*2),6,2.8,side*(.8-j*.19),"#b36ceb");
+        }
+      }
+      oval(-1,0,13,11,0,ink);oval(-1,0,12,10,0,mint);
+      oval(8,0,2.7,6,0,"#7ae7bd");
+      ctx.rotate(Math.PI/4);ctx.fillStyle="#9b5bdb";ctx.fillRect(-6,-3,7,7);
       ctx.rotate(-Math.PI/4);
     }
     drawTordentyr(k){

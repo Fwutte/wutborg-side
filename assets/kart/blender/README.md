@@ -168,7 +168,7 @@ Rebuild the dragonfly kart from the repository root with Blender 4.3.
 blender -b -t 2 --factory-startup --python-exit-code 1 -P scripts/build-kart-jadevinge.py
 ```
 
-Nova keeps the Sprint pilot. The upper pair (`CrownL`, `CrownR`) and lower
+The upper pair (`CrownL`, `CrownR`) and lower
 pair (`PetalL`, `PetalR`) pivot at the wing roots. `tintOpal` shades each
 `Opal` panel by distance from its hinge. Steering banks the panels, boost
 sweeps them back and flight spreads them in place of the generic glider.
@@ -186,7 +186,7 @@ blender -b -t 2 --factory-startup --python-exit-code 1 -P scripts/build-kart-isb
 blender -b -t 2 --factory-startup --python-exit-code 1 -P scripts/build-kart-solhale.py
 ```
 
-Both cars use the stock pilots. The common seat, steering wheel and axles
+The common seat, steering wheel and axles
 in `kart_mesh.py` keep the contact points aligned with Sprint.
 
 - Isbryder turns `SpotL` and `SpotR` together around local Y. The grille
@@ -216,3 +216,21 @@ Reduced motion keeps the wings and rotor still while retaining the lights.
 and wind response. All six pilot pivots have close and distant geometry.
 The `blender` scenario checks both detail budgets and the active wing rig.
 The menu portrait `storm.png` is a transparent render of the assembled head.
+
+
+## Nova, Bjørn and Alma
+
+Build the final three drivers independently with Blender 4.3.
+
+```sh
+blender -b -t 2 --factory-startup --python-exit-code 1 -P scripts/build-kart-nova.py
+blender -b -t 2 --factory-startup --python-exit-code 1 -P scripts/build-kart-bjorn.py
+blender -b -t 2 --factory-startup --python-exit-code 1 -P scripts/build-kart-alma.py
+```
+
+Nova's gills flex with speed and steering. Bjørn's pom-pom moves with
+steering, jumps and impacts. Alma's forelock sweeps back under boost.
+Each driver has a separate blink pivot, near and far meshes, and a
+transparent portrait rendered from the model. The `blender` browser
+scenario measures the kart and driver against the detail budgets at
+both distances.

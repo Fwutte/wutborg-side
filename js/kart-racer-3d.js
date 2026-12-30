@@ -26,6 +26,16 @@ const jetStyles={
   jade:{radius:.61,halo:0x39ffab,size:1.19,
     palette:[[1,1,1,1],[.51,1,.75,1],[.021,1,.53,.98],[.01,.621,.87,.8],[.31,.048,1,0]]}
 };
+const pilotRigs={
+  max:{eyes:"MaxEyes",blinkOffset:0},
+  luna:{eyes:"LunaEyes",blinkOffset:1.12},
+  freja:{eyes:"FrejaEyes",plume:"FrejaFeathers",blinkOffset:2.08},
+  otto:{eyes:"OttoEyes",plume:"OttoMane",blinkOffset:3.26},
+  nova:{eyes:"NovaEyes",plume:"NovaGills",blinkOffset:1.61},
+  bjorn:{eyes:"BjornEyes",plume:"BjornPom",blinkOffset:2.72},
+  alma:{eyes:"AlmaEyes",plume:"AlmaTuft",blinkOffset:.87},
+  storm:{eyes:"StormEyes",plume:"StormCrest",blinkOffset:.53}
+};
 const yaw=h=>Math.PI/2-h;
 const damp=(a,b,rate,dt)=>THREE.MathUtils.lerp(a,b,1-Math.exp(-rate*dt));
 const renderPose=(kart,alpha=1)=>{
@@ -77,7 +87,7 @@ function tintOpal(geometry){
 
 export async function loadKartModel(){
   const rig=["PilotHead","PilotBody","PilotLeft","PilotRight"];
-  const [sprint,rodlyn,max,maanesegl,luna,rosenfalk,tordentyr,jadevinge,isbryder,solhale,skybrud,storm,freja,otto]=await Promise.all([
+  const [sprint,rodlyn,max,maanesegl,luna,rosenfalk,tordentyr,jadevinge,isbryder,solhale,skybrud,storm,freja,otto,nova,bjorn,alma]=await Promise.all([
     readKart(new URL("../assets/kart/blender/wutborg-sprint.glb?v=20261215-pilot",import.meta.url)),
     readKart(new URL("../assets/kart/blender/rodlyn.glb?v=rodlyn27",import.meta.url)).catch(error=>{
       console.warn("Rødlyn kunne ikke hentes. Maximus kører i Sprint.",error);
@@ -130,6 +140,18 @@ export async function loadKartModel(){
     readKart(new URL("../assets/kart/blender/otto.glb?v=duo37",import.meta.url),[...rig,"OttoEyes","OttoMane"]).catch(error=>{
       console.warn("Otto kunne ikke hentes. Standardkøreren bruges.",error);
       return null;
+    }),
+    readKart(new URL("../assets/kart/blender/nova.glb?v=pilots38",import.meta.url),[...rig,"NovaEyes","NovaGills"]).catch(error=>{
+      console.warn("Nova kunne ikke hentes. Standardkøreren bruges.",error);
+      return null;
+    }),
+    readKart(new URL("../assets/kart/blender/bjorn.glb?v=pilots38",import.meta.url),[...rig,"BjornEyes","BjornPom"]).catch(error=>{
+      console.warn("Bjørn kunne ikke hentes. Standardkøreren bruges.",error);
+      return null;
+    }),
+    readKart(new URL("../assets/kart/blender/alma.glb?v=pilots38",import.meta.url),[...rig,"AlmaEyes","AlmaTuft"]).catch(error=>{
+      console.warn("Alma kunne ikke hentes. Standardkøreren bruges.",error);
+      return null;
     })
   ]);
   sprint.variants={};
@@ -137,8 +159,8 @@ export async function loadKartModel(){
   // back to the original chassis or pilot without affecting the other.
   const variants=[
     ["max",rodlyn,max],["luna",maanesegl,luna],["freja",rosenfalk,freja],
-    ["otto",tordentyr,otto],["nova",jadevinge,null],
-    ["bjorn",isbryder,null],["alma",solhale,null],["storm",skybrud,storm]
+    ["otto",tordentyr,otto],["nova",jadevinge,nova],
+    ["bjorn",isbryder,bjorn],["alma",solhale,alma],["storm",skybrud,storm]
   ];
   for(const [id,vehicle,pilot] of variants){
     if(!vehicle&&!pilot)continue;
@@ -753,10 +775,10 @@ export class KartRacer3DRenderer {
       body.add(plate,wing);
     }
     const [head,torso,left,right]=["Head","Body","Left","Right"].map(n=>asset.getObjectByName("Pilot"+n));
-    const eyes=asset.getObjectByName("MaxEyes")||asset.getObjectByName("LunaEyes")||
-      asset.getObjectByName("StormEyes")||asset.getObjectByName("FrejaEyes")||asset.getObjectByName("OttoEyes");
-    const plume=asset.getObjectByName("StormCrest")||asset.getObjectByName("FrejaFeathers")||asset.getObjectByName("OttoMane");
-    const blinkOffset={luna:1.12,storm:.53,freja:2.08,otto:3.26}[driver.id]||0;
+    const rig=pilotRigs[driver.id];
+    const eyes=rig&&asset.getObjectByName(rig.eyes);
+    const plume=rig?.plume&&asset.getObjectByName(rig.plume);
+    const blinkOffset=rig?.blinkOffset||0;
     const scarf=asset.getObjectByName("MaxScarf");
     const ears=asset.getObjectByName("LunaEarL")&&["L","R"].map(side=>asset.getObjectByName("LunaEar"+side));
     if(head){
@@ -776,9 +798,9 @@ export class KartRacer3DRenderer {
         case "luna":if(!ears)crest(new THREE.TorusGeometry(.24,.044,6,18,4.6),0,.72,0,.84);break;
         case "freja":if(!eyes)for(const side of [-1,1])crest(new THREE.ConeGeometry(.15,.32,4),side*.26,.61,0,-side*.35);break;
         case "otto":if(!eyes)crest(new THREE.BoxGeometry(.78,.075,.19),0,.54,-.27);break;
-        case "nova":crest(new THREE.OctahedronGeometry(.2),0,.78,0);break;
-        case "bjorn":for(const side of [-1,1])crest(new THREE.SphereGeometry(.15,10,7),side*.32,.56,0);break;
-        case "alma":for(let i=-2;i<=2;i++)crest(new THREE.SphereGeometry(.1,8,6),i*.13,.71-i*i*.028,0);break;
+        case "nova":if(!eyes)crest(new THREE.OctahedronGeometry(.2),0,.78,0);break;
+        case "bjorn":if(!eyes)for(const side of [-1,1])crest(new THREE.SphereGeometry(.15,10,7),side*.32,.56,0);break;
+        case "alma":if(!eyes)for(let i=-2;i<=2;i++)crest(new THREE.SphereGeometry(.1,8,6),i*.13,.71-i*i*.028,0);break;
         case "storm":if(!plume)for(let i=-1;i<=1;i++)crest(new THREE.ConeGeometry(.115,.34,5),0,.7,i*.18);break;
       }
     }
@@ -1047,6 +1069,15 @@ export class KartRacer3DRenderer {
             }else if(plume.name==="OttoMane"){
               pitch=-wind*.38+gust*.017+hit*.17;
               roll=-turn*.09+gust*.018;
+            }else if(plume.name==="NovaGills"){
+              pitch=-wind*.59+gust*.042+jump*.15;
+              roll=-turn*.2+gust*.036;
+            }else if(plume.name==="BjornPom"){
+              pitch=-wind*.26+gust*.025+jump*.14+hit*.17;
+              roll=-turn*.26+gust*.035;
+            }else if(plume.name==="AlmaTuft"){
+              pitch=-wind*.69+gust*.038+jump*.082;
+              roll=-turn*.17+gust*.025;
             }
             pose(plume,"x",motion?pitch:0);
             pose(plume,"z",motion?roll:0);

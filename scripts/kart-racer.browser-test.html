@@ -65,10 +65,9 @@ async function ready(){
    g.mode='single';g.startRace();g.audio.enabled=false;g.togglePause(true);
    g.renderer.draw(g.race,.016,{paused:true,driver:D.DRIVERS[0]});
    check(g.renderer.karts.length===8,'all eight drivers use the Blender kart');
-   let novaTriangles=0;
-   const duoCounts=[],pilotCounts=new Map(),blinkOffsets=new Set();
-   const eyeRigs={max:'MaxEyes',luna:'LunaEyes',storm:'StormEyes',freja:'FrejaEyes',otto:'OttoEyes'};
-   const headRigs={storm:'StormCrest',freja:'FrejaFeathers',otto:'OttoMane'};
+   const pilotCounts=new Map(),blinkOffsets=new Set();
+   const eyeRigs={max:'MaxEyes',luna:'LunaEyes',storm:'StormEyes',freja:'FrejaEyes',otto:'OttoEyes',nova:'NovaEyes',bjorn:'BjornEyes',alma:'AlmaEyes'};
+   const headRigs={storm:'StormCrest',freja:'FrejaFeathers',otto:'OttoMane',nova:'NovaGills',bjorn:'BjornPom',alma:'AlmaTuft'};
    for(let i=0;i<8;i++){
     const visual=g.renderer.karts[i],driver=g.race.karts[i].driver;
     const asset=visual.body.children[0];
@@ -111,10 +110,6 @@ async function ready(){
      if(polar)g.renderer.updatePolar(rig,0,false,2);
      else g.renderer.updateSolar(rig,0,false,2);
      check(Math.abs(left.rotation[axis])<.001&&Math.abs(right.rotation[axis])<.001&&glow.emissiveIntensity<1,'returns to idle · '+driver.name);
-     let count=0;
-     asset.traverseVisible(m=>{if(m.isMesh)count+=(m.geometry.index?.count||m.geometry.attributes.position.count)/3;});
-     check(count>0&&count<16000,'vehicle and pilot triangle budget · '+driver.name);
-     duoCounts.push(driver.name+' '+count);
     }
     if(visual.jade){
      const {panels,light}=visual.jade;
@@ -127,8 +122,6 @@ async function ready(){
      check(reduced?panels.every(p=>p.rotation.y===0):panels[0].rotation.y<0&&panels[1].rotation.y>0,'boost sweep respects motion preference');
      g.renderer.updateJade(visual.jade,0,false,1,1);
      check(reduced?panels.every(p=>p.rotation.z===0):panels[0].rotation.z>.4&&panels[1].rotation.z<-.4,'wings open on jumps');
-     asset.traverseVisible(m=>{if(m.isMesh)novaTriangles+=(m.geometry.index?.count||m.geometry.attributes.position.count)/3;});
-     check(novaTriangles>0&&novaTriangles<16000,'Jadevinge and pilot triangle budget');
     }
     if(visual.bull){
      const {flywheel,dynamo}=visual.bull;
@@ -197,14 +190,14 @@ async function ready(){
      check(levels.every(l=>l.getCurrentLevel()===0),'all pivots switch back to close detail');
     }
    }
-   check(pilotCounts.size===5&&blinkOffsets.size===5,'five custom drivers with independent blinks');
+   check(pilotCounts.size===8&&blinkOffsets.size===8,'eight custom drivers with independent blinks');
    const first=g.renderer.karts[0].body.children[0].getObjectByName('Chassis').children[0];
    const second=g.renderer.karts[1].body.children[0].getObjectByName('Chassis').children[0];
    check(first.geometry!==second.geometry&&first.material!==second.material,'rivals own separate GPU resources');
    g.showMenu();g.renderer.draw(g.race,.016,{driver:D.DRIVERS[0]});
    check(g.renderer.renderer.info.render.calls<300,'menu remains below 300 draw calls');
    check(errors.length===0,'no Blender model runtime errors');
-   const counts=[...pilotCounts.values(),'Nova '+novaTriangles,...duoCounts];
+   const counts=[...pilotCounts.values()];
    out.textContent='PASS · '+checks.length+' Blender checks · '+counts.join(' / ')+' · '+g.renderer.renderer.info.render.calls+' menu draw calls\n'+checks.join('\n');out.dataset.status='passed';return;
   }
   g.autoGas=false;g.mode='single';g.startRace();g.audio.enabled=false;
