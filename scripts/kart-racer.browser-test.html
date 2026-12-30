@@ -65,7 +65,7 @@ async function ready(){
    g.mode='single';g.startRace();g.audio.enabled=false;g.togglePause(true);
    g.renderer.draw(g.race,.016,{paused:true,driver:D.DRIVERS[0]});
    check(g.renderer.karts.length===8,'all eight drivers use the Blender kart');
-   let triangles=0,closeTriangles=0,lunaTriangles=0;
+   let triangles=0,closeTriangles=0,lunaTriangles=0,lunaClose=0;
    for(let i=0;i<8;i++){
     const visual=g.renderer.karts[i],driver=g.race.karts[i].driver;
     const asset=visual.body.children[0];
@@ -78,8 +78,6 @@ async function ready(){
      check(sails.length===2&&sails[0].position.x<0&&sails[1].position.x>0,'left and right wing hinges');
      check(drive?.name==='MoonDrive'&&sails.every(s=>s.rotation.z===0),'wing and lights ready at rest');
      check(visual.tailLamps?.name==='TailLamps'&&visual.flames.length===4,'brake lights and twin exhausts');
-     asset.traverse(m=>{if(m.isMesh)lunaTriangles+=(m.geometry.index?.count||m.geometry.attributes.position.count)/3;});
-     check(lunaTriangles<16000,'Månesegl including Luna stays below 16000 triangles');
     }
     if(visual.turbines){
      check(visual.turbines.fans.length===2&&visual.turbines.ring?.name==='Combustion','both turbines and exhaust rings present');
@@ -96,13 +94,17 @@ async function ready(){
      const after=new T.Box3().setFromObject(wheel).getCenter(new T.Vector3());
      check(before.distanceTo(after)<.025,'wheel spins about its axle without orbiting');
     });
-    check(Boolean(visual.pilot.eyes&&visual.pilot.scarf)===(driver.id==="max"),'dedicated rig for Maximus only · '+driver.name);
-    if(driver.id==="max"){
-     const {head,torso,eyes,scarf}=visual.pilot;
-     check(eyes.parent===head&&scarf.parent===torso,'eyes follow head, scarf follows suit');
+    const {head,torso,eyes,scarf,ears}=visual.pilot;
+    check(Boolean(scarf)===(driver.id==="max"),'scarf on Maximus only · '+driver.name);
+    check(Boolean(ears)===(driver.id==="luna"),'lynx ears on Luna only · '+driver.name);
+    check(Boolean(eyes)===(driver.id==="max"||driver.id==="luna"),'blink rig for '+driver.name);
+    if(eyes){
+     check(eyes.parent===head,'eyes follow head');
+     if(scarf)check(scarf.parent===torso,'scarf follows suit');
+     if(ears)check(ears.length===2&&ears.every(ear=>ear.parent===head)&&ears[0].position.x<0&&ears[1].position.x>0,'independent ear pivots follow Luna');
      const levels=[];
      asset.traverse(o=>{if(o.isLOD)levels.push(o);});
-     check(levels.length===6,'two resolutions on all six Maximus pivots');
+     check(levels.length===(ears?7:6),'two resolutions on every pivot · '+driver.name);
      const camera=new T.PerspectiveCamera();
      function countAt(distance){
       head.getWorldPosition(camera.position);camera.position.z+=distance;camera.updateMatrixWorld();
@@ -111,19 +113,21 @@ async function ready(){
       asset.traverseVisible(m=>{if(m.isMesh)total+=(m.geometry.index?.count||m.geometry.attributes.position.count)/3;});
       return total;
      }
-     triangles=countAt(20);closeTriangles=countAt(6);
-     check(closeTriangles>triangles&&closeTriangles<28000,'detailed Maximus enabled only at close range');
+     const distant=countAt(20),close=countAt(6);
+     if(ears){lunaTriangles=distant;lunaClose=close;}
+     else{triangles=distant;closeTriangles=close;}
+     check(distant<16000&&close>distant&&close<28000,'opponent and close detail budgets · '+driver.name);
      check(levels.every(l=>l.getCurrentLevel()===0),'all pivots switch back to close detail');
     }
    }
-   check(triangles<16000,'opponent kart including Maximus stays below 16000 triangles at racing distance');
+   check(lunaTriangles>0&&triangles>0,'both custom pilots present');
    const first=g.renderer.karts[0].body.children[0].getObjectByName('Chassis').children[0];
    const second=g.renderer.karts[1].body.children[0].getObjectByName('Chassis').children[0];
    check(first.geometry!==second.geometry&&first.material!==second.material,'rivals own separate GPU resources');
    g.showMenu();g.renderer.draw(g.race,.016,{driver:D.DRIVERS[0]});
    check(g.renderer.renderer.info.render.calls<300,'menu remains below 300 draw calls');
    check(errors.length===0,'no Blender model runtime errors');
-   out.textContent='PASS · '+checks.length+' Blender checks · '+triangles+' distant / '+closeTriangles+' close / '+lunaTriangles+' Luna triangles · '+g.renderer.renderer.info.render.calls+' menu draw calls\n'+checks.join('\n');out.dataset.status='passed';return;
+   out.textContent='PASS · '+checks.length+' Blender checks · '+triangles+' distant / '+closeTriangles+' close / '+lunaTriangles+' distant / '+lunaClose+' close Luna triangles · '+g.renderer.renderer.info.render.calls+' menu draw calls\n'+checks.join('\n');out.dataset.status='passed';return;
   }
   g.autoGas=false;g.mode='single';g.startRace();g.audio.enabled=false;
   check(g.race.player.rank===8,'player starts eighth');

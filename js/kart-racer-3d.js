@@ -47,7 +47,7 @@ function addPilotDetailLevels(pivot){
 
 export async function loadKartModel(){
   const rig=["PilotHead","PilotBody","PilotLeft","PilotRight"];
-  const [sprint,rodlyn,max,maanesegl]=await Promise.all([
+  const [sprint,rodlyn,max,maanesegl,luna]=await Promise.all([
     readKart(new URL("../assets/kart/blender/wutborg-sprint.glb?v=20261215-pilot",import.meta.url)),
     readKart(new URL("../assets/kart/blender/rodlyn.glb?v=rodlyn27",import.meta.url)).catch(error=>{
       console.warn("Rødlyn kunne ikke hentes. Maximus kører i Sprint.",error);
@@ -60,25 +60,25 @@ export async function loadKartModel(){
     readKart(new URL("../assets/kart/blender/maanesegl.glb?v=luna30",import.meta.url)).catch(error=>{
       console.warn("Månesegl kunne ikke hentes. Luna kører i Sprint.",error);
       return null;
+    }),
+    readKart(new URL("../assets/kart/blender/luna.glb?v=lynx31",import.meta.url),[...rig,"LunaEyes","LunaEarL","LunaEarR"]).catch(error=>{
+      console.warn("Luna kunne ikke hentes. Bruger den oprindelige kører.",error);
+      return null;
     })
   ]);
   sprint.variants={};
-  if(maanesegl){
-    const chassis=maanesegl.getObjectByName("Chassis");
-    for(const name of rig)chassis.add(sprint.getObjectByName(name).clone(true));
-    sprint.variants.luna=maanesegl;
-  }
-  if(rodlyn||max){
-    // Separate vehicle and driver assets. Keep either upgrade if the other
-    // fails to load, with the original Sprint and helmet as fallbacks.
-    const kart=rodlyn||sprint.clone(true),chassis=kart.getObjectByName("Chassis");
-    if(max){
+  // Vehicle and driver assets load independently. A missing upgrade falls
+  // back to the original chassis or pilot without affecting the other.
+  for(const [id,vehicle,pilot] of [["max",rodlyn,max],["luna",maanesegl,luna]]){
+    if(!vehicle&&!pilot)continue;
+    const kart=vehicle||sprint.clone(true),chassis=kart.getObjectByName("Chassis");
+    if(pilot){
       for(const name of rig)kart.getObjectByName(name)?.removeFromParent();
-      chassis.add(max);
+      chassis.add(pilot);
     }else{
       for(const name of rig)chassis.add(sprint.getObjectByName(name).clone(true));
     }
-    sprint.variants.max=kart;
+    sprint.variants[id]=kart;
   }
   return sprint;
 }
@@ -638,12 +638,15 @@ export class KartRacer3DRenderer {
       body.add(plate,wing);
     }
     const [head,torso,left,right]=["Head","Body","Left","Right"].map(n=>asset.getObjectByName("Pilot"+n));
-    const eyes=asset.getObjectByName("MaxEyes"),scarf=asset.getObjectByName("MaxScarf");
+    const eyes=asset.getObjectByName("MaxEyes")||asset.getObjectByName("LunaEyes");
+    const scarf=asset.getObjectByName("MaxScarf");
+    const ears=asset.getObjectByName("LunaEarL")&&["L","R"].map(side=>asset.getObjectByName("LunaEar"+side));
     if(head){
-      if(eyes&&scarf){
-        for(const pivot of [head,torso,left,right,eyes,scarf])addPilotDetailLevels(pivot);
+      if(eyes){
+        for(const pivot of [head,torso,left,right,eyes,...(ears||[]),scarf])if(pivot)addPilotDetailLevels(pivot);
         head.attach(eyes);
-        torso.attach(scarf);
+        ears?.forEach(ear=>head.attach(ear));
+        if(scarf)torso.attach(scarf);
       }
       torso.attach(head);torso.attach(left);torso.attach(right);
       const trim=material(driver.accent,{metalness:.32,roughness:.36});
@@ -651,7 +654,7 @@ export class KartRacer3DRenderer {
       const crest=(geometry,x,y,z,lean=0)=>{this.mesh(geometry,trim,head,x,y,z).rotation.z=lean;};
       switch(driver.id){
         case "max":if(!eyes)for(const side of [-1,1])crest(new THREE.BoxGeometry(.06,.17,.36),side*.16,.62,0,-side*.28);break;
-        case "luna":crest(new THREE.TorusGeometry(.24,.044,6,18,4.6),0,.72,0,.84);break;
+        case "luna":if(!ears)crest(new THREE.TorusGeometry(.24,.044,6,18,4.6),0,.72,0,.84);break;
         case "freja":for(const side of [-1,1])crest(new THREE.ConeGeometry(.15,.32,4),side*.26,.61,0,-side*.35);break;
         case "otto":crest(new THREE.BoxGeometry(.78,.075,.19),0,.54,-.27);break;
         case "nova":crest(new THREE.OctahedronGeometry(.2),0,.78,0);break;
@@ -660,7 +663,7 @@ export class KartRacer3DRenderer {
         case "storm":for(let i=-1;i<=1;i++)crest(new THREE.ConeGeometry(.115,.34,5),0,.7,i*.18);break;
       }
     }
-    return {...this.addKartEffects({group,body,wheels,turbines,moon}),turbines,moon,tailLamps,pilot:head&&{head,torso,left,right,eyes,scarf}};
+    return {...this.addKartEffects({group,body,wheels,turbines,moon}),turbines,moon,tailLamps,pilot:head&&{head,torso,left,right,eyes,scarf,ears}};
   }
   addKartEffects({group,body,wheels,turbines,moon}){
     const flames=[];
@@ -828,7 +831,7 @@ export class KartRacer3DRenderer {
       e.body.rotation.z=e.body.userData.roll+(k.trickTimer>0&&k.airHeight>0?(1-k.trickTimer/.8)*TAU:0);
       e.body.position.y=(k.hop>0?Math.sin(k.hop/.25*Math.PI)*.25:0)+Math.sin(t*17+i)*Math.min(k.speed/18000,.02)-(k.landingTimer>0?Math.sin(k.landingTimer/.32*Math.PI)*.045:0);
       if(e.pilot){
-        const {head,torso,left,right,eyes,scarf}=e.pilot,turn=k.steer||0;
+        const {head,torso,left,right,eyes,scarf,ears}=e.pilot,turn=k.steer||0;
         const jump=Math.min(1,(k.airHeight||0)/60),hit=k.spinTimer||k.impactTimer?1:0;
         const cheer=k.finished&&k.rank===1?1:Math.sin(Math.PI*(k.passTimer||0)/.55)*.54;
         const pose=(part,axis,value)=>part.rotation[axis]=damp(part.rotation[axis],value,11,dt);
@@ -837,12 +840,23 @@ export class KartRacer3DRenderer {
         if(eyes){
           const motion=!this.reducedMotion.matches;
           const rush=Math.min(1,Math.abs(k.speed)/720),gust=motion?Math.sin(15*t)*rush:0;
-          const blink=motion?Math.max(0,1-Math.abs(t%3.8-2.8)/.094):0;
+          const blink=motion?Math.max(0,1-Math.abs((t+(ears?1.12:0))%3.8-2.8)/.094):0;
           eyes.scale.y=1-.96*blink;
           pose(head,"z",-.145*turn+(motion&&preview ? .041*Math.sin(2*t) : 0));
-          pose(scarf,"x",rush*.16+gust*.061+jump*.17);
-          pose(scarf,"y",turn*.28+gust*.09);
-          pose(scarf,"z",gust*.095);
+          if(scarf){
+            pose(scarf,"x",rush*.16+gust*.061+jump*.17);
+            pose(scarf,"y",turn*.28+gust*.09);
+            pose(scarf,"z",gust*.095);
+          }
+          if(ears){
+            const wind=motion ? -.13*rush-(k.boostTimer>0 ? .31 : 0)+.03*gust : 0;
+            const flick=motion ? .19*Math.max(0,1-Math.abs(t%4.7-3.1)/.18) : 0;
+            for(let j=0;j<2;j++){
+              const side=j?1:-1;
+              pose(ears[j],"x",wind+.10*jump+turn*side*.088);
+              pose(ears[j],"z",-.11*turn+side*(.097*cheer-.155*hit)-(j?flick:0));
+            }
+          }
         }
         pose(left,"x",turn*.19-1.85*cheer);pose(right,"x",-turn*.19-jump*.46);
       }

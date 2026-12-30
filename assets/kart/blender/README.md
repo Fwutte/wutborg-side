@@ -93,7 +93,7 @@ Build the chassis from the repository root with Blender 4.3.
 blender -b -t 2 --factory-startup --python-exit-code 1 -P scripts/build-kart-maanesegl.py
 ```
 
-The game mounts Luna’s existing Sprint driver on the new chassis. The separate
+The game pairs the chassis with the separate lynx driver in `luna.glb`. The separate
 `Sail_L` and `Sail_R` hinges rotate about Z when boosting or braking, with a
 fixed position for reduced motion. The `MoonDrive` material connects the
 illuminated rims, wing edges and thrusters. Keep both exhausts aligned with
@@ -102,3 +102,21 @@ illuminated rims, wing edges and thrusters. Keep both exhausts aligned with
 Månesegl and Rødlyn use the same Blender mesh helpers in `scripts/kart_mesh.py`.
 Build each in a fresh Blender process. Run the `blender` browser scenario above
 to verify wheel alignment, pilot selection and the 16,000 triangle budget.
+
+## Luna · lynx pilot
+
+Rebuild the driver from the repository root with Blender 4.3.
+
+```sh
+blender -b -t 2 --factory-startup --python-exit-code 1 -P scripts/build-kart-luna.py
+```
+
+`LunaEarL`, `LunaEarR` and `LunaEyes` are attached to the head at runtime.
+The ears lean back under boost and respond independently to steering. The
+rear crescent keeps its full silhouette even on the distance model.
+`luna.png` is a transparent portrait of the head for the driver selector.
+
+Luna and Maximus use `scripts/driver_mesh.py` for coloured mesh generation and
+export. Each build produces both levels of detail on the same animation pivots.
+The vehicle and driver load separately, so a failed download only replaces the
+missing component with the corresponding part of Sprint.

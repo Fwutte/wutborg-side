@@ -1052,8 +1052,14 @@
       }
       ctx.fillStyle="#272045";ctx.beginPath();ctx.arc(-2,0,13,0,TAU);ctx.fill();
       ctx.fillStyle=k.driver.color;ctx.beginPath();ctx.arc(-2,0,10,0,TAU);ctx.fill();
-      ctx.fillStyle=pearl;ctx.fillRect(-12,-2,19,4);
-      ctx.fillStyle="#253460";ctx.fillRect(4,-8,4,16);
+      for(const side of [-1,1]){
+        ctx.fillStyle="#241b49";ctx.beginPath();ctx.moveTo(-2,side*9);
+        ctx.lineTo(-14,side*17);ctx.lineTo(-10,side*4);ctx.fill();
+        ctx.fillStyle=pearl;ctx.beginPath();ctx.moveTo(-4,side*9);
+        ctx.lineTo(-11,side*13);ctx.lineTo(-8,side*6);ctx.fill();
+      }
+      ctx.fillStyle=pearl;ctx.beginPath();ctx.arc(-5,0,5,0,TAU);ctx.fill();
+      ctx.fillStyle=k.driver.color;ctx.beginPath();ctx.arc(-2,1,4,0,TAU);ctx.fill();
     }
     drawRodlyn(k){
       const ctx=this.ctx,gold=k.driver.accent;
