@@ -113,12 +113,12 @@ function animateOrb(orb,t,phase,radius){
 
 // Index 2 is the centre shot. Its neighbours stay on either side until
 // the second shot, when the final orb glides to the centre.
-function seat(index,count,guard,t,out){
+function seat(index,count,guard,t,out,view){
   if(guard)return out.set(0,.63,-52*SCALE);
   const side=index===2||count===1?0:index===0?-1:1;
   const phase=index*2.09;
   return out.set(side*(1.18+.055*Math.sin(t*2.6))+.052*Math.sin(1.86*t+phase),
-    (side?2.09:2.32)+.078*Math.sin(t*2.9+phase),-.21+.12*Math.cos(t*2.2+phase));
+    (side?2.09:view?.pilot?.eyes?2.81:2.32)+.078*Math.sin(t*2.9+phase),-.21+.12*Math.cos(t*2.2+phase));
 }
 const nextSeat=new THREE.Vector3();
 export function syncAmmo(e,k,fx,dt,reduced){
@@ -135,7 +135,7 @@ export function syncAmmo(e,k,fx,dt,reduced){
     orb.visible=i<count;
     if(!orb.visible)return;
     const guard=k.defending&&i===count-1;
-    seat(i,count,guard,t,nextSeat);
+    seat(i,count,guard,t,nextSeat,e);
     if(!guard&&e.body)nextSeat.y+=Math.max(0,e.body.position.y)*.8;
     if(!wasVisible||reduced||guard)orb.position.copy(nextSeat);
     else orb.position.lerp(nextSeat,1-Math.exp(-15*dt));
@@ -224,7 +224,7 @@ export function placePulse(scene,fx,slot,shot,track,road,anchor,ownerView,reduce
     if(launch){
       const previous=ownerView?.ammo?.[launch.slot];
       if(previous)origin.copy(previous.position);
-      else seat(launch.slot,launch.slot+1,launch.guard,t,origin);
+      else seat(launch.slot,launch.slot+1,launch.guard,t,origin,ownerView);
     }
     flight={origin,history:[]};fx.flights.set(shot,flight);
   }

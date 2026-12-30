@@ -59,9 +59,28 @@ Build the original chassis, wheels and turbines from the repository root with Bl
 blender -b -t 2 --factory-startup --python-exit-code 1 -P scripts/build-kart-rodlyn.py
 ```
 
-The loader pairs `rodlyn.glb` with the four pilot pivots from Sprint. Each
+The loader pairs `rodlyn.glb` with Max, falling back to the Sprint pilot if needed. Each
 instance gets its own materials and wheel pivots. The two rear `Fan_L` and
 `Fan_R` nodes spin about local Z. Keep their centres aligned with the boost
 outlets in `addKartEffects`. Run the browser test at
 `scripts/kart-racer.browser-test.html?scenario=blender` to check all eight
-drivers, wheel rotation and the 16,000 triangle budget including Max.
+drivers, wheel rotation and the 16,000 triangle budget for a distant opponent including Max.
+
+## Max · racing mechanic
+
+Rebuild the editable driver and both levels of detail from the repository root.
+
+```sh
+blender -b -t 2 --factory-startup --python-exit-code 1 -P scripts/build-kart-max.py
+node scripts/kart-racer-pulse.test.mjs
+```
+
+The `max.glb` model keeps vertex colours and six moving parts. The suit and
+arms share the Sprint rig conventions. The eyes blink in head space and the
+scarf moves in torso space. Only the centre pulse orb rises to clear the hair.
+The menu uses the transparent head render `max.png`.
+
+Each pivot has a matching set of `Far_` meshes. Three.js switches detail per
+camera at 13 world units with 10% hysteresis. Rødlyn and Max together use
+27,526 triangles up close and 15,592 at distance. The browser test exercises
+both levels and verifies that the other seven drivers retain their own rigs.

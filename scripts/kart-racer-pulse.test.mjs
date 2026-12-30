@@ -28,6 +28,13 @@ function setup(track=TRACKS[0]){
 }
 
 {
+  const {race,k,e,sync}=setup();
+  e.pilot={eyes:{}};
+  race.giveItem(k,"shell");assert.equal(sync(),3);
+  assert.ok(e.ammo[2].position.y-.28>2.32,"centre orb clears Max's hair");
+}
+
+{
   const {race,k,fx,e,view,sync}=setup();
   race.giveItem(k,"shell");assert.equal(sync(),3);
   assert.ok(e.ammo.every(o=>o.position.y>2));

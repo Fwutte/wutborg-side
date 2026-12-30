@@ -2,7 +2,7 @@ import * as THREE from "./vendor/three/three.module.js";
 import { mergeGeometries } from "./vendor/three/addons/utils/BufferGeometryUtils.js";
 import { GLTFLoader } from "./vendor/three/addons/loaders/GLTFLoader.js";
 
-import { createPulseEffects, syncAmmo, placePulse, syncImpacts } from "./kart-racer-pulse.js?v=depth24";
+import { createPulseEffects, syncAmmo, placePulse, syncImpacts } from "./kart-racer-pulse.js?v=max28";
 import { buildAquarium } from "./kart-racer-aquarium.js?v=depth24";
 import { buildDistricts } from "./kart-racer-districts.js?v=depth24";
 import { buildJumps, makeWake } from "./kart-racer-flight.js?v=depth24";
@@ -22,33 +22,53 @@ const renderPose=(kart,alpha=1)=>{
 };
 const rng=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
 
-// Keep the removable driver rig in one asset. Additional bodies only carry
-// their chassis, wheels and mechanical pivots and share the same driving pose.
-async function readKart(url){
+async function readKart(url,required=["Chassis","Wheel_FL","Wheel_FR","Wheel_RL","Wheel_RR"]){
   const response=await fetch(url,{signal:AbortSignal.timeout(8000)});
   if(!response.ok)throw new Error(`Kart model HTTP ${response.status}`);
   const {scene}=await new GLTFLoader().parseAsync(await response.arrayBuffer(),"");
-  for(const name of ["Chassis","Wheel_FL","Wheel_FR","Wheel_RL","Wheel_RR"]){
+  for(const name of required){
     if(!scene.getObjectByName(name))throw new Error(`Kart model missing ${name}`);
   }
   return scene;
 }
 
+// Both levels inherit the same rigid animation. Three picks per camera, so a
+// split-screen opponent can be close to one player and distant from the other.
+function addPilotDetailLevels(pivot){
+  const near=new THREE.Group(),far=new THREE.Group(),lod=new THREE.LOD();
+  for(const mesh of [...pivot.children]){
+    if(mesh.isMesh)(mesh.name.startsWith("Far_")?far:near).add(mesh);
+  }
+  lod.addLevel(near,0);
+  lod.addLevel(far,13,.1);
+  far.visible=false;
+  pivot.add(lod);
+}
+
 export async function loadKartModel(){
-  const [sprint,rodlyn]=await Promise.all([
+  const rig=["PilotHead","PilotBody","PilotLeft","PilotRight"];
+  const [sprint,rodlyn,max]=await Promise.all([
     readKart(new URL("../assets/kart/blender/wutborg-sprint.glb?v=20261215-pilot",import.meta.url)),
     readKart(new URL("../assets/kart/blender/rodlyn.glb?v=rodlyn27",import.meta.url)).catch(error=>{
       console.warn("Rødlyn kunne ikke hentes. Max kører i Sprint.",error);
       return null;
+    }),
+    readKart(new URL("../assets/kart/blender/max.glb?v=max28",import.meta.url),[...rig,"MaxEyes","MaxScarf"]).catch(error=>{
+      console.warn("Max kunne ikke hentes. Bruger den oprindelige kører.",error);
+      return null;
     })
   ]);
-  if(rodlyn){
-    const chassis=rodlyn.getObjectByName("Chassis");
-    for(const part of ["PilotHead","PilotBody","PilotLeft","PilotRight"]){
-      const pivot=sprint.getObjectByName(part);
-      if(pivot)chassis.add(pivot.clone(true));
+  if(rodlyn||max){
+    // Separate vehicle and driver assets. Keep either upgrade if the other
+    // fails to load, with the original Sprint and helmet as fallbacks.
+    const kart=rodlyn||sprint.clone(true),chassis=kart.getObjectByName("Chassis");
+    if(max){
+      for(const name of rig)kart.getObjectByName(name)?.removeFromParent();
+      chassis.add(max);
+    }else{
+      for(const name of rig)chassis.add(sprint.getObjectByName(name).clone(true));
     }
-    sprint.variants={max:rodlyn};
+    sprint.variants={max:kart};
   }
   return sprint;
 }
@@ -602,13 +622,19 @@ export class KartRacer3DRenderer {
       body.add(plate,wing);
     }
     const [head,torso,left,right]=["Head","Body","Left","Right"].map(n=>asset.getObjectByName("Pilot"+n));
+    const eyes=asset.getObjectByName("MaxEyes"),scarf=asset.getObjectByName("MaxScarf");
     if(head){
+      if(eyes&&scarf){
+        for(const pivot of [head,torso,left,right,eyes,scarf])addPilotDetailLevels(pivot);
+        head.attach(eyes);
+        torso.attach(scarf);
+      }
       torso.attach(head);torso.attach(left);torso.attach(right);
       const trim=material(driver.accent,{metalness:.32,roughness:.36});
       // Individual racing crests attached in helmet space.
       const crest=(geometry,x,y,z,lean=0)=>{this.mesh(geometry,trim,head,x,y,z).rotation.z=lean;};
       switch(driver.id){
-        case "max":for(const side of [-1,1])crest(new THREE.BoxGeometry(.06,.17,.36),side*.16,.62,0,-side*.28);break;
+        case "max":if(!eyes)for(const side of [-1,1])crest(new THREE.BoxGeometry(.06,.17,.36),side*.16,.62,0,-side*.28);break;
         case "luna":crest(new THREE.TorusGeometry(.24,.044,6,18,4.6),0,.72,0,.84);break;
         case "freja":for(const side of [-1,1])crest(new THREE.ConeGeometry(.15,.32,4),side*.26,.61,0,-side*.35);break;
         case "otto":crest(new THREE.BoxGeometry(.78,.075,.19),0,.54,-.27);break;
@@ -618,7 +644,7 @@ export class KartRacer3DRenderer {
         case "storm":for(let i=-1;i<=1;i++)crest(new THREE.ConeGeometry(.115,.34,5),0,.7,i*.18);break;
       }
     }
-    return {...this.addKartEffects({group,body,wheels,turbines}),turbines,tailLamps,pilot:head&&{head,torso,left,right}};
+    return {...this.addKartEffects({group,body,wheels,turbines}),turbines,tailLamps,pilot:head&&{head,torso,left,right,eyes,scarf}};
   }
   addKartEffects({group,body,wheels,turbines}){
     const flames=[];
@@ -785,12 +811,22 @@ export class KartRacer3DRenderer {
       e.body.rotation.z=e.body.userData.roll+(k.trickTimer>0&&k.airHeight>0?(1-k.trickTimer/.8)*TAU:0);
       e.body.position.y=(k.hop>0?Math.sin(k.hop/.25*Math.PI)*.25:0)+Math.sin(t*17+i)*Math.min(k.speed/18000,.02)-(k.landingTimer>0?Math.sin(k.landingTimer/.32*Math.PI)*.045:0);
       if(e.pilot){
-        const {head,torso,left,right}=e.pilot,turn=k.steer||0;
+        const {head,torso,left,right,eyes,scarf}=e.pilot,turn=k.steer||0;
         const jump=Math.min(1,(k.airHeight||0)/60),hit=k.spinTimer||k.impactTimer?1:0;
         const cheer=k.finished&&k.rank===1?1:Math.sin(Math.PI*(k.passTimer||0)/.55)*.54;
         const pose=(part,axis,value)=>part.rotation[axis]=damp(part.rotation[axis],value,11,dt);
         pose(torso,"z",turn*.13);pose(torso,"x",hit*.28-jump*.13);
         pose(head,"y",-.46*turn+.52*cheer);pose(head,"x",.22*hit-.2*jump);
+        if(eyes){
+          const motion=!this.reducedMotion.matches;
+          const rush=Math.min(1,Math.abs(k.speed)/720),gust=motion?Math.sin(15*t)*rush:0;
+          const blink=motion?Math.max(0,1-Math.abs(t%3.8-2.8)/.094):0;
+          eyes.scale.y=1-.96*blink;
+          pose(head,"z",-.145*turn+(motion&&preview ? .041*Math.sin(2*t) : 0));
+          pose(scarf,"x",rush*.16+gust*.061+jump*.17);
+          pose(scarf,"y",turn*.28+gust*.09);
+          pose(scarf,"z",gust*.095);
+        }
         pose(left,"x",turn*.19-1.85*cheer);pose(right,"x",-turn*.19-jump*.46);
       }
       if(k.kerbTimer&&!this.reducedMotion.matches)e.body.position.y+=Math.sin(t*56)*.023;

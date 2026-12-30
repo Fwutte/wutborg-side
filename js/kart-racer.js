@@ -1050,9 +1050,11 @@
         disc(-27,6,6,"#182338");disc(-27,6,4,k.boostTimer>0?"#57efff":"#ff9b2b");
         ctx.restore();
       }
-      disc(0,0,13,"#152239");disc(-2,0,10,k.driver.color);
-      ctx.fillStyle=gold;ctx.fillRect(-12,-2,16,4);
-      ctx.fillStyle="#284864";ctx.fillRect(3,-8,4,16);
+      disc(0,0,13,"#152239");disc(-2,0,11,"#ef9421");
+      ctx.fillStyle="#ffcf28";ctx.beginPath();
+      for(const [x,y] of [[6,-10],[-11,-16],[-8,-8],[-18,-9],[-12,-2],[-20,4],[-10,6],[-13,15],[6,9]])ctx.lineTo(x,y);
+      ctx.fill();ctx.fillStyle="#bf132f";ctx.fillRect(2,-12,6,24);
+      for(const y of [-6,6]){disc(7,y,6,"#d92434");disc(8,y,4,"#34cff5");}
     }
     view(race,split,i=0){
       const c=this.canvas,w=c.clientWidth,h=c.clientHeight/(split?2:1),dpr=Math.min(window.devicePixelRatio||1,1.5);
