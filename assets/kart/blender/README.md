@@ -132,6 +132,21 @@ blender -b -t 2 --factory-startup --python-exit-code 1 -P scripts/build-kart-ros
 Freja uses the Sprint driver rig. The front `Propeller` and rear `Impeller`
 rotate around their local Z axes in opposite directions. The engine speed
 follows the kart speed. Reduced motion stops both rotors and keeps the
-`Afterburner` colour cue. Align the single boost flame in `falconJet` with
+`Afterburner` colour cue. Align the single boost flame in `boostJet` with
 the nozzle at (0, 0.458, −1.555) in game coordinates. The `blender` browser
 scenario checks the pivots and the combined 16,000 triangle budget.
+
+## Tordentyr · Otto
+
+Rebuild the muscle car with Blender 4.3 from the repository root.
+
+```sh
+blender -b -t 2 --factory-startup --python-exit-code 1 -P scripts/build-kart-tordentyr.py
+```
+
+The two swept horns are part of the chassis. Otto uses the Sprint pilot.
+The centre `Flywheel` rotates about local Z with kart speed unless reduced
+motion is enabled. The `Dynamo` material links the intake, flywheel bezel
+and exhaust rings. The twin blue jets in `boostJet` start at (±0.52, 0.378,
+−1.581) in game coordinates. Run the `blender` browser scenario to check
+the pivot, outlet placement and 16,000 triangle budget including the driver.

@@ -65,7 +65,7 @@ async function ready(){
    g.mode='single';g.startRace();g.audio.enabled=false;g.togglePause(true);
    g.renderer.draw(g.race,.016,{paused:true,driver:D.DRIVERS[0]});
    check(g.renderer.karts.length===8,'all eight drivers use the Blender kart');
-   let triangles=0,closeTriangles=0,lunaTriangles=0,lunaClose=0,frejaTriangles=0;
+   let triangles=0,closeTriangles=0,lunaTriangles=0,lunaClose=0,frejaTriangles=0,ottoTriangles=0;
    for(let i=0;i<8;i++){
     const visual=g.renderer.karts[i],driver=g.race.karts[i].driver;
     const asset=visual.body.children[0];
@@ -74,6 +74,18 @@ async function ready(){
     check(Boolean(visual.turbines)===(driver.id==='max'),'only Maximus drives Rødlyn · '+driver.name);
     check(Boolean(visual.moon)===(driver.id==='luna'),'only Luna drives Månesegl · '+driver.name);
     check(Boolean(visual.falcon)===(driver.id==='freja'),'only Freja drives Rosenfalk · '+driver.name);
+    check(Boolean(visual.bull)===(driver.id==='otto'),'only Otto drives Tordentyr · '+driver.name);
+    if(visual.bull){
+     const {flywheel,dynamo}=visual.bull;
+     check(flywheel.position.z< -1.4&&flywheel.rotation.z===0,'flywheel paused in rear housing');
+     check(visual.tailLamps?.name==='TailLamps'&&visual.flames.length===4,'brake lights and twin exhausts');
+     check(visual.flames.every(f=>Math.abs(f.position.x)===.52&&f.position.y===.378),'exhaust effects aligned with outlets');
+     g.renderer.updateBull(visual.bull,710,true,.016);
+     check(dynamo.emissiveIntensity>3,'dynamo lights up under boost');
+     check(g.renderer.reducedMotion.matches?flywheel.rotation.z===0:flywheel.rotation.z>0,'flywheel respects reduced motion');
+     asset.traverseVisible(m=>{if(m.isMesh)ottoTriangles+=(m.geometry.index?.count||m.geometry.attributes.position.count)/3;});
+     check(ottoTriangles>0&&ottoTriangles<16000,'Tordentyr and pilot triangle budget');
+    }
     if(visual.falcon){
      const {propeller,impeller,burner}=visual.falcon;
      check(propeller.position.z>1&&impeller.position.z< -1,'front propeller and rear impeller');
@@ -139,7 +151,7 @@ async function ready(){
    g.showMenu();g.renderer.draw(g.race,.016,{driver:D.DRIVERS[0]});
    check(g.renderer.renderer.info.render.calls<300,'menu remains below 300 draw calls');
    check(errors.length===0,'no Blender model runtime errors');
-   out.textContent='PASS · '+checks.length+' Blender checks · '+triangles+' distant / '+closeTriangles+' close / '+lunaTriangles+' distant / '+lunaClose+' close Luna triangles · '+frejaTriangles+' Freja triangles · '+g.renderer.renderer.info.render.calls+' menu draw calls\n'+checks.join('\n');out.dataset.status='passed';return;
+   out.textContent='PASS · '+checks.length+' Blender checks · '+triangles+' distant / '+closeTriangles+' close / '+lunaTriangles+' distant / '+lunaClose+' close Luna triangles · '+frejaTriangles+' Freja triangles · '+ottoTriangles+' Otto triangles · '+g.renderer.renderer.info.render.calls+' menu draw calls\n'+checks.join('\n');out.dataset.status='passed';return;
   }
   g.autoGas=false;g.mode='single';g.startRace();g.audio.enabled=false;
   check(g.race.player.rank===8,'player starts eighth');

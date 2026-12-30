@@ -1032,6 +1032,32 @@
       if(!options.split)return this.view(race,false);
       for(const [i,player] of race.humans.entries())this.view({...race,player},true,i);
     }
+    drawTordentyr(k){
+      const ctx=this.ctx,black="#131d28",steel="#92adba",cyan="#60ffff";
+      ctx.fillStyle=black;ctx.fillRect(-28,-19,59,38);
+      ctx.fillStyle=k.driver.color;ctx.fillRect(-25,-15,52,30);
+      for(const side of [-1,1]){
+        ctx.save();ctx.scale(1,side);
+        ctx.fillStyle=black;ctx.fillRect(-27,13,19,12);ctx.fillRect(10,13,17,12);
+        ctx.fillRect(10,1,18,4);
+        ctx.fillStyle=k.driver.color;ctx.fillRect(-26,12,16,10);ctx.fillRect(11,12,16,9);
+        ctx.fillStyle=steel;ctx.fillRect(-32,7,6,8);ctx.fillRect(31,0,3,14);
+        ctx.fillStyle=cyan;ctx.fillRect(-33,8,2,6);ctx.fillRect(27,11,2,8);
+        if(k.boostTimer>0){
+          ctx.beginPath();ctx.moveTo(-32,7);ctx.lineTo(-53,11);ctx.lineTo(-32,15);ctx.fill();
+          ctx.fillStyle="white";ctx.fillRect(-41,9,10,4);
+        }
+        ctx.fillStyle=k.braking?"#ff766b":"#df1529";ctx.fillRect(-28,15,3,7);
+        ctx.fillStyle=black;ctx.fillRect(-21,9,10,9);
+        ctx.fillStyle=k.driver.accent;ctx.beginPath();ctx.moveTo(-20,13);
+        ctx.quadraticCurveTo(-22,22,-28,31);ctx.quadraticCurveTo(-12,25,-13,13);ctx.fill();
+        ctx.restore();
+      }
+      ctx.fillStyle=steel;ctx.fillRect(13,-7,9,14);
+      ctx.fillStyle=black;ctx.beginPath();ctx.arc(-2,0,13,0,TAU);ctx.fill();
+      ctx.fillStyle=k.driver.color;ctx.beginPath();ctx.arc(-2,0,10,0,TAU);ctx.fill();
+      ctx.fillStyle=k.driver.accent;ctx.fillRect(-11,-2,18,4);ctx.fillRect(-11,-10,3,20);
+    }
     drawRosenfalk(k){
       const ctx=this.ctx,navy="#121c34",gold="#ffcb64",ruby="#ce1649";
       const oval=(x,y,w,h,paint)=>{
@@ -1188,6 +1214,7 @@
         if(k.driver.id==="max")this.drawRodlyn(k);
         else if(k.driver.id==="luna")this.drawMaanesegl(k);
         else if(k.driver.id==="freja")this.drawRosenfalk(k);
+        else if(k.driver.id==="otto")this.drawTordentyr(k);
         else{
           ctx.fillStyle="#192131";ctx.fillRect(-26,-24,16,48);ctx.fillRect(15,-24,14,48);
           ctx.fillStyle=k.driver.color;ctx.fillRect(-30,-17,65,34);ctx.fillStyle=k.driver.accent;ctx.fillRect(-5,-12,20,24);
@@ -1326,7 +1353,7 @@
       document.querySelectorAll("[data-driver]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.driver===this.selectedDriver)));
       document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===this.mode)));
       const d=DRIVERS.find(d=>d.id===this.selectedDriver);
-      const carName={max:"Rødlyn",luna:"Månesegl",freja:"Rosenfalk"}[d.id];
+      const carName={max:"Rødlyn",luna:"Månesegl",freja:"Rosenfalk",otto:"Tordentyr"}[d.id];
       this.$("driver-name").textContent=d.name;
       this.$("driver-class").textContent=carName?carName+" · "+d.className:d.className;
       this.$("kart-top-speed").textContent=kmh(d.maxSpeed)+" km/t";
