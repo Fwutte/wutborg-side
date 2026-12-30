@@ -65,8 +65,10 @@ async function ready(){
    g.mode='single';g.startRace();g.audio.enabled=false;g.togglePause(true);
    g.renderer.draw(g.race,.016,{paused:true,driver:D.DRIVERS[0]});
    check(g.renderer.karts.length===8,'all eight drivers use the Blender kart');
-   let triangles=0,closeTriangles=0,lunaTriangles=0,lunaClose=0,stormTriangles=0,stormClose=0,frejaTriangles=0,ottoTriangles=0,novaTriangles=0;
-   const duoCounts=[];
+   let novaTriangles=0;
+   const duoCounts=[],pilotCounts=new Map(),blinkOffsets=new Set();
+   const eyeRigs={max:'MaxEyes',luna:'LunaEyes',storm:'StormEyes',freja:'FrejaEyes',otto:'OttoEyes'};
+   const headRigs={storm:'StormCrest',freja:'FrejaFeathers',otto:'OttoMane'};
    for(let i=0;i<8;i++){
     const visual=g.renderer.karts[i],driver=g.race.karts[i].driver;
     const asset=visual.body.children[0];
@@ -136,8 +138,6 @@ async function ready(){
      g.renderer.updateBull(visual.bull,710,true,.016);
      check(dynamo.emissiveIntensity>3,'dynamo lights up under boost');
      check(g.renderer.reducedMotion.matches?flywheel.rotation.z===0:flywheel.rotation.z>0,'flywheel respects reduced motion');
-     asset.traverseVisible(m=>{if(m.isMesh)ottoTriangles+=(m.geometry.index?.count||m.geometry.attributes.position.count)/3;});
-     check(ottoTriangles>0&&ottoTriangles<16000,'Tordentyr and pilot triangle budget');
     }
     if(visual.falcon){
      const {propeller,impeller,burner}=visual.falcon;
@@ -147,8 +147,6 @@ async function ready(){
      g.renderer.updateFalcon(visual.falcon,680,true,.016);
      check(burner.emissiveIntensity>3,'jet lights up under boost');
      if(!g.renderer.reducedMotion.matches)check(propeller.rotation.z>0&&impeller.rotation.z<0,'rotors turn in opposite directions');
-     asset.traverseVisible(m=>{if(m.isMesh)frejaTriangles+=(m.geometry.index?.count||m.geometry.attributes.position.count)/3;});
-     check(frejaTriangles>0&&frejaTriangles<16000,'Rosenfalk and pilot triangle budget');
     }
     if(visual.moon){
      const {sails,drive}=visual.moon;
@@ -174,10 +172,11 @@ async function ready(){
     const {head,torso,eyes,scarf,ears,plume}=visual.pilot;
     check(Boolean(scarf)===(driver.id==="max"),'scarf on Maximus only · '+driver.name);
     check(Boolean(ears)===(driver.id==="luna"),'lynx ears on Luna only · '+driver.name);
-    check(Boolean(plume)===(driver.id==="storm"),'dragon crest on Storm only · '+driver.name);
-    if(plume)check(plume.parent===head,'crest follows head');
-    check(Boolean(eyes)===(driver.id==="max"||driver.id==="luna"||driver.id==="storm"),'blink rig for '+driver.name);
+    check(plume?.name===headRigs[driver.id],'correct moving head detail · '+driver.name);
+    if(plume)check(plume.parent===head,'head detail follows '+driver.name);
+    check(eyes?.name===eyeRigs[driver.id],'blink rig for '+driver.name);
     if(eyes){
+     blinkOffsets.add(visual.pilot.blinkOffset);
      check(eyes.parent===head,'eyes follow head');
      if(scarf)check(scarf.parent===torso,'scarf follows suit');
      if(ears)check(ears.length===2&&ears.every(ear=>ear.parent===head)&&ears[0].position.x<0&&ears[1].position.x>0,'independent ear pivots follow Luna');
@@ -193,21 +192,20 @@ async function ready(){
       return total;
      }
      const distant=countAt(20),close=countAt(6);
-     if(ears){lunaTriangles=distant;lunaClose=close;}
-     else if(plume){stormTriangles=distant;stormClose=close;}
-     else{triangles=distant;closeTriangles=close;}
+     pilotCounts.set(driver.id,driver.name+' '+distant+' distant / '+close+' close');
      check(distant<16000&&close>distant&&close<28000,'opponent and close detail budgets · '+driver.name);
      check(levels.every(l=>l.getCurrentLevel()===0),'all pivots switch back to close detail');
     }
    }
-   check(lunaTriangles>0&&triangles>0&&stormTriangles>0,'three custom pilots present');
+   check(pilotCounts.size===5&&blinkOffsets.size===5,'five custom drivers with independent blinks');
    const first=g.renderer.karts[0].body.children[0].getObjectByName('Chassis').children[0];
    const second=g.renderer.karts[1].body.children[0].getObjectByName('Chassis').children[0];
    check(first.geometry!==second.geometry&&first.material!==second.material,'rivals own separate GPU resources');
    g.showMenu();g.renderer.draw(g.race,.016,{driver:D.DRIVERS[0]});
    check(g.renderer.renderer.info.render.calls<300,'menu remains below 300 draw calls');
    check(errors.length===0,'no Blender model runtime errors');
-   out.textContent='PASS · '+checks.length+' Blender checks · '+triangles+' distant / '+closeTriangles+' close / '+lunaTriangles+' distant / '+lunaClose+' close Luna triangles · '+stormTriangles+' distant / '+stormClose+' close Storm triangles · '+frejaTriangles+' Freja triangles · '+ottoTriangles+' Otto triangles · '+novaTriangles+' Nova triangles · '+duoCounts.join(' / ')+' · '+g.renderer.renderer.info.render.calls+' menu draw calls\n'+checks.join('\n');out.dataset.status='passed';return;
+   const counts=[...pilotCounts.values(),'Nova '+novaTriangles,...duoCounts];
+   out.textContent='PASS · '+checks.length+' Blender checks · '+counts.join(' / ')+' · '+g.renderer.renderer.info.render.calls+' menu draw calls\n'+checks.join('\n');out.dataset.status='passed';return;
   }
   g.autoGas=false;g.mode='single';g.startRace();g.audio.enabled=false;
   check(g.race.player.rank===8,'player starts eighth');

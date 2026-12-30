@@ -77,7 +77,7 @@ function tintOpal(geometry){
 
 export async function loadKartModel(){
   const rig=["PilotHead","PilotBody","PilotLeft","PilotRight"];
-  const [sprint,rodlyn,max,maanesegl,luna,rosenfalk,tordentyr,jadevinge,isbryder,solhale,skybrud,storm]=await Promise.all([
+  const [sprint,rodlyn,max,maanesegl,luna,rosenfalk,tordentyr,jadevinge,isbryder,solhale,skybrud,storm,freja,otto]=await Promise.all([
     readKart(new URL("../assets/kart/blender/wutborg-sprint.glb?v=20261215-pilot",import.meta.url)),
     readKart(new URL("../assets/kart/blender/rodlyn.glb?v=rodlyn27",import.meta.url)).catch(error=>{
       console.warn("Rødlyn kunne ikke hentes. Maximus kører i Sprint.",error);
@@ -122,14 +122,22 @@ export async function loadKartModel(){
     readKart(new URL("../assets/kart/blender/storm.glb?v=storm36",import.meta.url),[...rig,"StormEyes","StormCrest"]).catch(error=>{
       console.warn("Storm kunne ikke hentes. Standardkøreren bruges.",error);
       return null;
+    }),
+    readKart(new URL("../assets/kart/blender/freja.glb?v=duo37",import.meta.url),[...rig,"FrejaEyes","FrejaFeathers"]).catch(error=>{
+      console.warn("Freja kunne ikke hentes. Standardkøreren bruges.",error);
+      return null;
+    }),
+    readKart(new URL("../assets/kart/blender/otto.glb?v=duo37",import.meta.url),[...rig,"OttoEyes","OttoMane"]).catch(error=>{
+      console.warn("Otto kunne ikke hentes. Standardkøreren bruges.",error);
+      return null;
     })
   ]);
   sprint.variants={};
   // Vehicle and driver assets load independently. A missing upgrade falls
   // back to the original chassis or pilot without affecting the other.
   const variants=[
-    ["max",rodlyn,max],["luna",maanesegl,luna],["freja",rosenfalk,null],
-    ["otto",tordentyr,null],["nova",jadevinge,null],
+    ["max",rodlyn,max],["luna",maanesegl,luna],["freja",rosenfalk,freja],
+    ["otto",tordentyr,otto],["nova",jadevinge,null],
     ["bjorn",isbryder,null],["alma",solhale,null],["storm",skybrud,storm]
   ];
   for(const [id,vehicle,pilot] of variants){
@@ -745,8 +753,10 @@ export class KartRacer3DRenderer {
       body.add(plate,wing);
     }
     const [head,torso,left,right]=["Head","Body","Left","Right"].map(n=>asset.getObjectByName("Pilot"+n));
-    const eyes=asset.getObjectByName("MaxEyes")||asset.getObjectByName("LunaEyes")||asset.getObjectByName("StormEyes");
-    const plume=asset.getObjectByName("StormCrest");
+    const eyes=asset.getObjectByName("MaxEyes")||asset.getObjectByName("LunaEyes")||
+      asset.getObjectByName("StormEyes")||asset.getObjectByName("FrejaEyes")||asset.getObjectByName("OttoEyes");
+    const plume=asset.getObjectByName("StormCrest")||asset.getObjectByName("FrejaFeathers")||asset.getObjectByName("OttoMane");
+    const blinkOffset={luna:1.12,storm:.53,freja:2.08,otto:3.26}[driver.id]||0;
     const scarf=asset.getObjectByName("MaxScarf");
     const ears=asset.getObjectByName("LunaEarL")&&["L","R"].map(side=>asset.getObjectByName("LunaEar"+side));
     if(head){
@@ -764,8 +774,8 @@ export class KartRacer3DRenderer {
       switch(driver.id){
         case "max":if(!eyes)for(const side of [-1,1])crest(new THREE.BoxGeometry(.06,.17,.36),side*.16,.62,0,-side*.28);break;
         case "luna":if(!ears)crest(new THREE.TorusGeometry(.24,.044,6,18,4.6),0,.72,0,.84);break;
-        case "freja":for(const side of [-1,1])crest(new THREE.ConeGeometry(.15,.32,4),side*.26,.61,0,-side*.35);break;
-        case "otto":crest(new THREE.BoxGeometry(.78,.075,.19),0,.54,-.27);break;
+        case "freja":if(!eyes)for(const side of [-1,1])crest(new THREE.ConeGeometry(.15,.32,4),side*.26,.61,0,-side*.35);break;
+        case "otto":if(!eyes)crest(new THREE.BoxGeometry(.78,.075,.19),0,.54,-.27);break;
         case "nova":crest(new THREE.OctahedronGeometry(.2),0,.78,0);break;
         case "bjorn":for(const side of [-1,1])crest(new THREE.SphereGeometry(.15,10,7),side*.32,.56,0);break;
         case "alma":for(let i=-2;i<=2;i++)crest(new THREE.SphereGeometry(.1,8,6),i*.13,.71-i*i*.028,0);break;
@@ -774,7 +784,7 @@ export class KartRacer3DRenderer {
     }
     const parts={turbines,moon,falcon,bull,jade,polar,solar,thunder};
     return {...this.addKartEffects({group,body,wheels,...parts}),...parts,tailLamps,
-      pilot:head&&{head,torso,left,right,eyes,scarf,ears,plume}};
+      pilot:head&&{head,torso,left,right,eyes,scarf,ears,plume,blinkOffset}};
   }
   updateFalcon(falcon,speed,boost,dt){
     const {propeller,impeller,burner}=falcon;
@@ -1016,7 +1026,7 @@ export class KartRacer3DRenderer {
       e.body.rotation.z=e.body.userData.roll+(k.trickTimer>0&&k.airHeight>0?(1-k.trickTimer/.8)*TAU:0);
       e.body.position.y=(k.hop>0?Math.sin(k.hop/.25*Math.PI)*.25:0)+Math.sin(t*17+i)*Math.min(k.speed/18000,.02)-(k.landingTimer>0?Math.sin(k.landingTimer/.32*Math.PI)*.045:0);
       if(e.pilot){
-        const {head,torso,left,right,eyes,scarf,ears,plume}=e.pilot,turn=k.steer||0;
+        const {head,torso,left,right,eyes,scarf,ears,plume,blinkOffset}=e.pilot,turn=k.steer||0;
         const jump=Math.min(1,(k.airHeight||0)/60),hit=k.spinTimer||k.impactTimer?1:0;
         const cheer=k.finished&&k.rank===1?1:Math.sin(Math.PI*(k.passTimer||0)/.55)*.54;
         const pose=(part,axis,value)=>part.rotation[axis]=damp(part.rotation[axis],value,11,dt);
@@ -1025,12 +1035,21 @@ export class KartRacer3DRenderer {
         if(eyes){
           const motion=!this.reducedMotion.matches;
           const rush=Math.min(1,Math.abs(k.speed)/720),gust=motion?Math.sin(15*t)*rush:0;
-          const blink=motion?Math.max(0,1-Math.abs((t+(ears?1.12:plume ? .53:0))%3.8-2.8)/.094):0;
+          const blink=motion?Math.max(0,1-Math.abs((t+blinkOffset)%3.8-2.8)/.094):0;
           eyes.scale.y=1-.96*blink;
           pose(head,"z",-.145*turn+(motion&&preview ? .041*Math.sin(2*t) : 0));
           if(plume){
-            pose(plume,"x",motion?-.1*rush-(k.boostTimer>0 ? .23:0)+gust*.027:0);
-            pose(plume,"z",motion?-turn*.12+gust*.02:0);
+            const wind=.1*rush+(k.boostTimer>0 ? .23:0);
+            let pitch=-wind+.027*gust,roll=-turn*.12+gust*.02;
+            if(plume.name==="FrejaFeathers"){
+              pitch=-wind*.83+gust*.046+jump*.11;
+              roll=-turn*.24+gust*.044;
+            }else if(plume.name==="OttoMane"){
+              pitch=-wind*.38+gust*.017+hit*.17;
+              roll=-turn*.09+gust*.018;
+            }
+            pose(plume,"x",motion?pitch:0);
+            pose(plume,"z",motion?roll:0);
           }
           if(scarf){
             pose(scarf,"x",rush*.16+gust*.061+jump*.17);

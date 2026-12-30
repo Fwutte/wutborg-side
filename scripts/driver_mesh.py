@@ -158,3 +158,67 @@ def export_pilot(stem,origins,detail,glow=(1,.72,.24,1)):
     bpy.ops.export_scene.gltf(filepath=str(OUT/f'{stem}.glb'),export_format='GLB',export_yup=True,
                               export_texcoords=False,export_animations=False,export_cameras=False,
                               export_lights=False,export_normals=True,export_apply=True)
+
+
+def racing_eyes(cx,cy,z,w,h,tilt,iris,lash=False):
+    """Continuous lid, iris and pupil surface with a shared blink pivot."""
+    ink='170e29' if lash else '15101c'
+    for s in (-1,1):
+        rings=[]
+        colors=[]
+        for scale,depth,dx,white,tint in [
+            (.89,-.102,0,True,ink),(1,-.027,0,True,ink),(.986,0,0,True,ink),
+            (.899,.008,0,True,ink),(.876,.009,0,True,'fff0dd'),
+            (.83,.023,0,True,'ffffff'),(.689,.032,-.016,False,'ffffff'),
+            (.679,.033,-.016,False,ink),(.613,.041,-.016,False,ink),
+            (.594,.044,-.016,False,None),(.447,.056,-.016,False,None),
+            (.421,.058,-.016,False,ink),(.25,.062,-.016,False,ink),
+            (.025,.064,-.016,False,ink)]:
+            ring=[]
+            shade=[]
+            for i in range(24):
+                u,v=cos(tau*i/24),sin(tau*i/24)
+                x=dx+w*scale*u
+                y=(h if white else w*1.14)*scale*v
+                ring.append((s*(cx+x),cy+y+tilt*x,z+depth-.38*x))
+                shade.append(iris[0 if v<-.67 else 1 if v<-.18 else 2 if v<.4 else 3])
+            rings.append(ring)
+            colors.append(tint or shade)
+        loft(rings,colors)
+        for dx,dy,r in [(-.031,.047,.03),(.04,-.033,.013)]:
+            x=s*(cx-.016)+dx
+            orb((x,cy+dy,z+.064-.38*(abs(x)-cx)),(r,r,.012),'ffffff',10,5,'Glow')
+        if lash:
+            for j in range(2):
+                stroke([(s*(cx+w*.77),cy+.078-.038*j,z-.039,.018),
+                        (s*(cx+w),cy+.096-.036*j,z-.042,.015),
+                        (s*(cx+w+.047),cy+.134-.054*j,z-.053,.002)],ink,6,axis=(0,0,1))
+
+
+def racing_suit(base,trim,piping,leather,glove,bulk=1):
+    """Fitted jacket, shoulder pads and cuffed gloves gripping the stock wheel."""
+    part('PilotBody')
+    profile([(.591,-.134,.222,.193,leather),(.734,-.148,.274*bulk,.246,base),
+             (.913,-.131,.257*bulk,.227,base),(1.022,-.131,.301*bulk,.237,base),
+             (1.096,-.144,.258,.204,trim),(1.14,-.143,.21,.188,leather)])
+    profile([(1.057,-.134,.242,.216,leather),(1.105,-.134,.274,.228,piping),
+             (1.142,-.134,.258,.212,trim),(1.193,-.134,.217,.193,trim)],20)
+    for s in (-1,1):
+        part('PilotBody')
+        stroke([(s*.182,1.076,.023,.039),(s*.141,1,.08,.032),
+                (s*.079,.889,.087,.024)],piping,7)
+        part('PilotLeft' if s<0 else 'PilotRight')
+        stroke([(s*x,y,z,r*bulk) for x,y,z,r in
+                [(.204,1.031,-.167,.098),(.288,1.017,-.119,.123),
+                 (.345,.908,-.04,.113),(.347,.89,.059,.101),(.313,.916,.169,.086),
+                 (.283,.939,.241,.077)]],[leather,base,base,leather,base,trim],12)
+        orb((s*.301,1.004,-.109),(.117*bulk,.121*bulk,.139*bulk),
+            [leather,base,base,base,piping,trim,trim],12,6,'Lacquer')
+        stroke([(s*.319,.918,.15,.099*bulk),(s*.303,.93,.193,.111*bulk),
+                (s*.289,.945,.235,.102*bulk),(s*.27,.961,.272,.091*bulk)],
+               [leather,piping,trim,glove],12)
+        orb((s*.246,.974,.331),(.114*bulk,.108*bulk,.12*bulk),glove,12,7)
+        orb((s*.17,.992,.304),(.056,.076,.068),glove,9,5)
+        for k in (-1,0,1):
+            orb((s*.239,.975+k*.041,.331+.105*bulk),(.067,.029,.026),leather,8,4)
+        orb((s*(.236+.118*bulk),.982,.333),(.013,.052,.054),piping,9,5,'Lacquer')

@@ -1175,8 +1175,19 @@
       }
       ctx.fillStyle=steel;ctx.fillRect(13,-7,9,14);
       ctx.fillStyle=black;ctx.beginPath();ctx.arc(-2,0,13,0,TAU);ctx.fill();
-      ctx.fillStyle=k.driver.color;ctx.beginPath();ctx.arc(-2,0,10,0,TAU);ctx.fill();
-      ctx.fillStyle=k.driver.accent;ctx.fillRect(-11,-2,18,4);ctx.fillRect(-11,-10,3,20);
+      ctx.fillStyle="#692f28";ctx.beginPath();ctx.arc(-2,0,12,0,TAU);ctx.fill();
+      for(const side of [-1,1]){
+        ctx.save();ctx.scale(1,side);
+        ctx.fillStyle=k.driver.accent;ctx.beginPath();ctx.moveTo(-6,10);
+        ctx.quadraticCurveTo(-3,19,4,21);ctx.quadraticCurveTo(0,16,1,10);ctx.fill();
+        ctx.fillStyle=cyan;ctx.fillRect(-6,10,7,2);
+        ctx.restore();
+      }
+      for(const y of [-6,0,6]){
+        ctx.fillStyle="#e67929";ctx.beginPath();ctx.ellipse(1,y,7,4,0,0,TAU);ctx.fill();
+      }
+      ctx.fillStyle="#b95020";ctx.beginPath();ctx.ellipse(-12,0,6,3,0,0,TAU);ctx.fill();
+      ctx.fillStyle=cyan;ctx.fillRect(-11,-3,2,6);
     }
     drawRosenfalk(k){
       const ctx=this.ctx,navy="#121c34",gold="#ffcb64",ruby="#ce1649";
@@ -1205,8 +1216,12 @@
       ctx.fillStyle=k.boostTimer>0?"white":"#ff286d";ctx.fillRect(-33,-5,3,10);
       oval(34,0,4,4,gold);oval(12,0,4,10,"#237ea1");
       oval(-3,0,13,13,navy);oval(-3,0,11,11,k.driver.color);
-      ctx.fillStyle=k.driver.accent;ctx.fillRect(-14,-2,21,4);
-      oval(5,0,3,9,navy);
+      oval(9,0,4,3,gold);
+      for(const side of [-1,1]){
+        oval(-9,side*5,8,3,ruby);oval(3,side*5,5,5,gold);
+        oval(3,side*5,4,4,navy);oval(4,side*5,2,3,"#1acdd6");
+      }
+      oval(-10,0,9,3,"#ff5494");oval(-14,0,4,1,k.driver.accent);
     }
     drawMaanesegl(k){
       const ctx=this.ctx,ice="#86faff",pearl="#eeeaff";
