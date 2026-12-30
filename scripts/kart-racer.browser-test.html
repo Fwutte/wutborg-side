@@ -29,6 +29,32 @@ async function ready(){
     if(g.race.elapsed>Number(params.get('stop')||10)&&!g.paused){g.togglePause(true);doc.getElementById('kart-pause').hidden=true;doc.body.classList.remove('kart-paused');clearInterval(timer);}
    },250);return;
   }
+  if(scenario==='multiplayer'){
+   g.mode='split';g.selectedDriver='max';g.syncMenu();g.$('kart-second').value='luna';g.startRace();
+   const r=g.race,[a,b]=r.humans,refresh=()=>g.updateUI(w.performance.now());
+   const field=(i,n)=>doc.querySelector('#split-'+i+' [data-stat="'+n+'"]');
+   check(field(0,'name').textContent==='Max'&&field(1,'name').textContent==='Luna','driver identity per seat');
+   a.startTooEarly=true;b.startCharge=.5;refresh();
+   check(field(0,'launch').textContent==='Slip!'&&field(1,'launch').textContent==='Hold!','independent launch hints');
+   r.state='racing';r.elapsed=22.54;
+   Object.assign(a,{coins:10,rank:3,lap:2});Object.assign(b,{coins:2,rank:7,lap:1,drifting:true,driftTimer:1.2});
+   r.giveItem(a,'shell');r.giveItem(a,'banana');r.giveItem(b,'redShell');
+   r.shells=[{x:b.x-30,y:b.y,homing:true,target:b,life:2}];refresh();
+   check(field(0,'rank').textContent==='3'&&field(1,'rank').textContent==='7'&&field(0,'lap').textContent==='3/3'&&field(1,'coins').textContent==='2','separate scores');
+   check(field(0,'notice').hidden&&field(1,'notice').textContent.includes('Raket'),'only the target sees the warning');
+   check(field(0,'power').hidden&&field(1,'effect').textContent.includes('SUPER-TURBO'),'independent drift meter');
+   r.consumeItem(a);refresh();
+   check(field(0,'ammo').textContent==='×2'&&field(0,'reserveName').textContent==='Oliespor'&&field(1,'ammo').hidden,'remaining shots and reserve');
+   r.consumeItem(a);r.consumeItem(a);refresh();
+   check(field(0,'item').textContent==='Oliespor'&&field(0,'reserve').hidden&&field(1,'item').textContent==='Raket','reserve promoted for correct driver');
+   a.finished=true;a.finishTime=22.54;b.wrongWay=1;refresh();
+   check(field(0,'notice').textContent.includes('0:22.54')&&field(1,'notice').textContent==='Vend om!','finish and wrong way on different halves');
+   g.$('kart-pause-floating').click();check(g.paused,'shared pause control');
+   g.showMenu();g.mode='single';g.startRace();refresh();
+   check(w.getComputedStyle(g.$('split-overlay')).display==='none'&&w.getComputedStyle(g.$('kart-position')).display!=='none','single HUD restored');
+   check(!errors.length,'no multiplayer runtime errors');
+   out.textContent='PASS · '+checks.length+' multiplayer checks';out.dataset.status='passed';return;
+  }
   check(g.renderer.constructor.name==='KartRacer3DRenderer','WebGL renderer initialized');
   if(scenario==='blender'){
    const T=await import('../js/vendor/three/three.module.js');

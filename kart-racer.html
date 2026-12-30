@@ -6,11 +6,11 @@
   <meta name="theme-color" content="#142b33" />
   <meta name="description" content="Wutborg Kart. Drift, tricks og to itempladser på ni 3D-baner. Blokér raketter, jagt rivalerne og vind Grand Prix på computer og mobil." />
   <title>Wutborg Kart · Ud på banen</title>
-  <link rel="stylesheet" href="css/kart-racer.css?v=stick25" />
+  <link rel="stylesheet" href="css/kart-racer.css?v=hud26" />
   <script defer src="js/highscores.js"></script>
   <script defer src="js/kart-racer-data.js?v=depth24"></script>
-  <script defer src="js/kart-online.js?v=depth24"></script>
-  <script defer src="js/kart-racer.js?v=depth24"></script>
+  <script defer src="js/kart-online.js?v=hud26"></script>
+  <script defer src="js/kart-racer.js?v=hud26"></script>
 </head>
 <body>
   <nav class="kart-nav" aria-label="Spilnavigation">
@@ -24,7 +24,36 @@
     <div id="kart-loading" class="loading-screen"><span class="loading-wheel"></span><strong>Gør banen klar…</strong><small>WUTBORG KART</small></div>
     <noscript><div class="loading-screen">Aktivér JavaScript for at spille Wutborg Kart.</div></noscript>
 
-    <div id="split-overlay"><strong id="split-0"></strong><strong id="split-1"></strong></div>
+    <template id="seat-template">
+      <div class="seat-score">
+        <div class="seat-place" aria-label="Placering"><strong data-stat="rank"></strong><small data-stat="total"></small></div>
+        <div class="seat-stats">
+          <div class="seat-name"><b data-stat="player"></b><span data-stat="name"></span></div>
+          <div class="seat-numbers">
+            <span class="seat-flag" aria-hidden="true"></span><b data-stat="lap" aria-label="Omgang"></b>
+            <span class="seat-coin" aria-hidden="true"></span><b data-stat="coins" aria-label="Mønter"></b>
+          </div>
+        </div>
+      </div>
+      <div class="seat-equipment">
+        <div class="seat-item">
+          <span class="seat-symbol" data-stat="icon"></span>
+          <div class="seat-caption"><strong data-stat="item"></strong><small data-stat="hint"></small></div>
+          <b class="seat-ammo" data-stat="ammo" hidden></b>
+        </div>
+        <div class="seat-next" data-stat="reserve" hidden>
+          <span class="seat-symbol" data-stat="next"></span><small data-stat="reserveName"></small>
+        </div>
+      </div>
+      <div class="seat-alert" role="status" data-stat="notice" hidden></div>
+      <div class="seat-start" data-stat="start" hidden><strong data-stat="count"></strong><b data-stat="launch"></b></div>
+      <div class="seat-power" data-stat="power" hidden><b data-stat="effect"></b><i data-stat="charge"></i></div>
+    </template>
+    <div id="split-overlay">
+      <section id="split-0" class="seat" aria-label="Spiller 1"></section>
+      <section id="split-1" class="seat" aria-label="Spiller 2"></section>
+      <time id="split-clock" aria-label="Løbstid"></time>
+    </div>
     <section class="race-hud" aria-label="Løbsstatus">
       <button id="kart-pause-floating" class="floating-pause" type="button" aria-label="Sæt løbet på pause"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M2 1H6V15H2ZM10 1H14V15H10Z"/></svg></button>
       <div class="hud-top">
@@ -63,8 +92,8 @@
         <p class="mode-description" id="mode-description">Tre omgange. Syv rivaler. Ét målflag.</p>
         <div id="split-setup" hidden>
           <label>Spiller 2 <select id="kart-second"></select></label>
-          <p>1 · WASD, venstre Shift, mellemrum, V, C og R<br>
-          2 · Piletaster, højre Shift, Enter, punktum, skråstreg og Backspace</p>
+          <p>P1 øverst · WASD, venstre Shift, mellemrum, V, C og R<br>
+          P2 nederst · Piletaster, højre Shift, Enter, punktum, skråstreg og Backspace</p>
         </div>
         <div class="section-label"><span>01 <b>VÆLG BANE</b></span><span id="course-level"></span></div>
         <div id="track-select" class="track-grid" role="group" aria-label="Vælg bane"></div>
@@ -94,7 +123,7 @@
     </section>
 
     <section id="kart-pause" class="modal-screen" hidden role="dialog" aria-modal="true" aria-labelledby="pause-title">
-      <div class="modal-card pause-card"><p class="eyebrow">ET ØJEBLIK I PIT</p><h2 id="pause-title">Tag en puster.</h2><p>Løbet venter lige her.</p>
+      <div class="modal-card pause-card"><p class="eyebrow">ET ØJEBLIK I PIT</p><h2 id="pause-title">Tag en puster.</h2><p id="pause-race-status">Løbet venter lige her.</p>
         <button id="kart-resume" class="primary-kart-button" type="button">Tilbage i løbet <span>↗</span></button>
         <button id="kart-restart" class="secondary-kart-button" type="button">Genstart løbet</button><button id="kart-menu-button" class="text-button" type="button">Vælg et andet løb</button>
         <div class="pause-help"><p class="stick-help">Hold fingeren på joysticket, og træk til siden. Jo længere du trækker, jo skarpere drejer du. Slip for at rette op.</p><p><kbd>↑ / W</kbd> Gas <kbd>↓ / S</kbd> Brems / bak</p><p><kbd>← → / A D</kbd> Styr <kbd>SHIFT / X</kbd> Drift / trick</p><p><kbd>SPACE / Z</kbd> Item <kbd>V</kbd> Beskyt <kbd>C</kbd> Se bagud <kbd>R</kbd> Tilbage</p><p>Hold gas, når 2 vises, for startturbo. Med autogas holder du drift i stedet.</p><p>På tastaturet kan du bruge korte tryk til små rettelser. Hold drift gennem svinget, og styr kontra for at gøre buen bredere. Brems let for en skarpere linje, og slip ved blå, orange eller lilla gnister for turbo. Tryk drift lige efter afsættet fra en rampe for et trick og ekstra fart ved landing.</p><p>Grønne pile viser genveje. På Solskinsbugten kan du tage den blå havnekaj til venstre, blive på hovedvejen eller hoppe over vandet til højre. Hold gassen nede og ram midten af rampen.</p><p>Kør gennem lysportene på Ravrevet og Polskiftet for at få turbo. På Skysejlet skal du flyve gennem vindringene. Brems for at lande.</p><p>Du har to itempladser. Gå efter de gyldne dobbeltbokse. Puls giver tre kugler over bilen. Hvert tryk affyrer én. Hold V for at beskytte bilen med et oliespor, en pulskugle eller en raket. En blokering bruger én kugle. Hold C eller brems, mens du bruger et projektil, for at skyde bagud. Trykbølgen fjerner også raketter tæt på dig.</p><p>Gamepad: pind / D-pad styrer · RT gas · LT bremse · RB drift / trick · LB beskyt · X item · Y se bagud · B tilbage · Start pause / fortsæt.</p><p>Tidskørsel: tre turboer til hele løbet. Slå din egen ghost med samme kører. Et hurtigere løb uden hjælp tilbage på banen gemmes automatisk.</p></div>

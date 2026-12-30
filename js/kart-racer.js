@@ -1117,6 +1117,76 @@
       ctx.restore();
     }
   }
+  // Each camera has an independent set of instruments. Build once and only
+  // replace text when its value changes, especially for spoken warnings.
+  function createSeatHUD(root,index){
+    root.append(document.getElementById("seat-template").content.cloneNode(true));
+    const ui=Object.fromEntries([...root.querySelectorAll("[data-stat]")].map(el=>[el.dataset.stat,el]));
+    const write=(el,value)=>{
+      const text=String(value);
+      if(el.textContent!==text)el.textContent=text;
+    };
+    const icon=(el,item,empty)=>{
+      write(el,item?.icon||empty);
+      el.classList.toggle("rocket-icon",item===ITEM_TYPES.redShell);
+      el.classList.toggle("pulse-icon",item===ITEM_TYPES.shell);
+      el.style.setProperty("--tint",item?.color||"#d9e8ff");
+    };
+    const types=Object.values(ITEM_TYPES);
+    write(ui.player,"P"+(index+1));
+    return (race,k,now,autoGas,pad)=>{
+      const use=pad?"X":index?"Enter":"Mellemrum",block=pad?"LB":index?"punktum":"V";
+      write(ui.name,k.driver.name);
+      write(ui.rank,k.rank);write(ui.total,"/"+race.karts.length);
+      write(ui.lap,Math.min(k.lap+1,race.lapTarget)+"/"+race.lapTarget);
+      write(ui.coins,k.coins);
+      const rolling=k.itemRoulette>0,front=rolling&&!k.item,back=rolling&&(k.item||k.pendingReserve);
+      const spin=rolling?types[Math.floor(now/85)%types.length]:null;
+      const item=front?spin:ITEM_TYPES[k.item],next=back?spin:ITEM_TYPES[k.reserveItem];
+      icon(ui.icon,item,"?");icon(ui.next,next,"+");
+      write(ui.item,front?"Trækker…":item?.name||"Intet item");
+      write(ui.hint,k.defending?"Beskytter":front?"Vent":item?use:"Find en boks");
+      ui.ammo.hidden=!k.item||!["shell","tripleTurbo"].includes(k.item);
+      write(ui.ammo,"×"+k.itemCharges);
+      ui.reserve.hidden=!next;
+      write(ui.reserveName,back?"Trækker…":next?.name||"");
+      ui.reserve.setAttribute("aria-label","Reserve, "+ui.reserveName.textContent);
+      const countdown=race.state==="countdown";
+      const go=race.state==="racing"&&race.elapsed<.7;
+      ui.start.hidden=!countdown&&!go;
+      write(ui.count,countdown?Math.ceil(race.countdown):"KØR!");
+      const button=autoGas?"drift":"gas";
+      write(ui.launch,go?"":k.startTooEarly?"Slip!":k.startCharge>.18?"Hold!":
+        race.countdown<=2.15?(autoGas?"Hold drift nu":"Giv gas nu"):"Hold "+button+" ved 2");
+      ui.launch.hidden=go;
+      let message="",kind="warning";
+      if(k.finished){
+        message="I mål · "+formatTime(k.finishTime);kind="finish";
+      }else if(!countdown&&!go){
+        if(k.wrongWay>.7)message="Vend om!";
+        else if(race.incoming(k)){
+          const defend=["banana","shell","redShell"].includes(k.item);
+          message=defend?"Raket · hold "+block:k.item==="horn"?"Raket · "+use:"Raket bag dig!";
+        }else if(k.gustTimer)message="Vindstød · brems!";
+        else if(k.rampFlight&&k.trickWindow>0&&!k.trickReady&&!k.spinTimer){
+          message="Drift nu!";kind="trick";
+        }else{
+          const crossing=race.track.obstacles.find(o=>o.name&&o.s>k.road.s&&o.s-k.road.s<Math.max(300,k.speed*1.7));
+          if(crossing)message=crossing.name+" krydser!";
+        }
+      }
+      ui.notice.hidden=!message;ui.notice.dataset.kind=kind;write(ui.notice,message);
+      const level=driftLevel(k.driftTimer),stage=driftStages[level];
+      const effect=k.guardFlash?"Blokeret!":k.trickReady?"Trick!":k.drifting?level?stage.name+" · slip":"Lader turbo":
+        k.boostTimer?k.boostKind||"Turbo!":k.slipstream>.95?"Slipstrøm!":k.gliding?"Brems for at lande":"";
+      ui.power.hidden=k.finished||!effect||countdown||go;
+      write(ui.effect,effect);
+      ui.power.style.setProperty("--charge",k.drifting?stage.color:"#ffe05e");
+      ui.charge.hidden=!k.drifting;
+      ui.charge.style.setProperty("--amount",Math.min(1,k.driftTimer/driftStages[3].time));
+    };
+  }
+
   class KartGame {
     constructor(renderer,canvas){
       this.renderer=renderer;this.canvas=canvas;this.input=new InputManager();this.audio=new AudioManager();
@@ -1265,19 +1335,21 @@
       const bestLap=this.save.records[this.recordKey()]?.lap;
       this.input.split=this.mode==="split";
       document.body.classList.toggle("kart-split",this.input.split);
+      document.body.classList.toggle("kart-online",this.mode==="online");
       this.race=new Race(this.track,DRIVERS,{mode:this.mode,entrants:this.input.split?[this.$("kart-second").value]:this.lobby?.active?this.lobby.ids:[],difficulty:this.difficulty,autoGas:this.autoGas,bestLap:Number.isFinite(bestLap)&&bestLap>0?bestLap:undefined,ghost:this.save.ghosts?.[this.ghostKey()]});
       this.race.start(this.lobby?.active?this.lobby.host:this.selectedDriver);
       if(this.lobby?.active)this.race.player=this.race.karts.find(k=>k.driver.id===this.selectedDriver);
       this.paused=false;this.resultSaved=false;this.lookBack=false;this.accumulator=0;this.lastCountdown=4;
       this.clearControls();this.input.enabled=true;this.$("kart-menu").hidden=true;this.$("kart-result").hidden=true;this.$("kart-pause").hidden=true;
       document.body.classList.add("kart-racing");document.body.classList.remove("kart-paused");
+      this.$("pause-race-status").textContent=this.mode==="online"?"Løbet fortsætter online.":"Løbet venter lige her.";
       this.$("race-label").textContent=this.cup?`GRAND PRIX · ${this.cup.round+1}/${TRACKS.length} · ${this.track.name}`:this.track.name;
       this.$("kart-pause-button").textContent="Pause";this.$("kart-pause-button").disabled=false;
       this.$("kart-touch-gas").hidden=this.autoGas;
       this.canvas.focus({preventScroll:true});this.updateUI(performance.now());this.$("kart-toast").classList.remove("visible");
     }
     showMenu(){
-      this.lobby?.leave();this.input.split=false;document.body.classList.remove("kart-split");
+      this.lobby?.leave();this.input.split=false;document.body.classList.remove("kart-split","kart-online");
       this.paused=false;this.cup=null;this.clearControls();this.input.enabled=false;
       this.track=TRACKS.find(t=>t.id===this.selectedTrackId);this.race=new Race(this.track);
       this.$("kart-menu").hidden=false;this.$("kart-result").hidden=true;this.$("kart-pause").hidden=true;
@@ -1358,11 +1430,13 @@
     showToast(text){this.$("kart-toast").textContent=text;this.$("kart-toast").classList.add("visible");this.toastUntil=performance.now()+2400;}
     updateUI(now){
       const p=this.race.player;if(!p)return;
-      if(this.input.split)this.race.humans.forEach((k,i)=>{
-        const danger=k.gustTimer?"Brems!":this.race.incoming(k)?"Raket!":k.wrongWay>.7?"Vend om!":"";
-        this.$("split-"+i).textContent=[k.driver.name,k.rank+"/8",k.finished?formatTime(k.finishTime):"Omgang "+(k.lap+1)+"/3",
-          k.item==="shell"?`Puls ×${k.itemCharges}`:ITEM_TYPES[k.item]?.name,k.drifting?driftStages[driftLevel(k.driftTimer)].name:null,danger].filter(Boolean).join("  ·  ");
-      });
+      if(this.input.split){
+        this.seatHUDs??=[0,1].map(i=>createSeatHUD(this.$("split-"+i),i));
+        const pads=Array.from(navigator.getGamepads?.()||[]).filter(pad=>pad&&pad.connected!==false);
+        this.race.humans.forEach((k,i)=>this.seatHUDs[i](this.race,k,now,this.autoGas,pads[i]));
+        this.$("split-clock").textContent=formatTime(this.race.elapsed);
+        return;
+      }
       this.$("kart-position").textContent=this.mode==="time"?"TT":p.rank;this.$("position-total").textContent=this.mode==="time"?"TIDSKØRSEL":`/ ${this.race.karts.length}`;
       this.$("position-total").parentElement.classList.toggle("time-trial",this.mode==="time");
       this.$("kart-lap").textContent=`${Math.min(3,p.lap+1)} / 3`;this.$("kart-time").textContent=formatTime(this.race.elapsed);
@@ -1390,7 +1464,8 @@
       const reference=this.race.ghost?.timeAtProgress(p.progress),ghostDelta=reference===null||reference===undefined?null:this.race.elapsed-reference;
       this.$("ghost-delta").textContent=ghostDelta===null?"Kør tre omgange uden at bruge Tilbage":Math.abs(ghostDelta)<.005?"På niveau med din ghost":`${ghostDelta>0?"+":"−"}${Math.abs(ghostDelta).toFixed(2)} s · ${ghostDelta>0?"bagud":"foran"}`;
       this.$("ghost-status").dataset.faster=String(ghostDelta!==null&&ghostDelta<=0);
-      this.$("rival-name").textContent=ahead?`${ahead.rank} · ${ahead.driver.name}`:"Du fører løbet";
+      const humanRival=this.mode==="online"&&ahead&&!ahead.isAI;
+      this.$("rival-name").textContent=ahead?`${ahead.rank} · ${ahead.driver.name}${humanRival?" · Spiller":""}`:"Du fører løbet";
       this.$("rival-distance").textContent=ahead?(ahead.finished?"Har krydset målet":`≈ ${Math.max(0,(ahead.progress-p.progress)/Math.max(100,p.speed,ahead.speed)).toFixed(1)} s foran`):"Hold din linje";
       this.drawRadar();
       const roulette=p.itemRoulette>0,rouletteFront=roulette&&!p.item,types=Object.values(ITEM_TYPES),item=rouletteFront?types[Math.floor(now/85)%types.length]:ITEM_TYPES[p.item];
@@ -1415,8 +1490,12 @@
       this.$("item-reserve").hidden=this.mode==="time";
       this.$("kart-item").classList.toggle("defending",p.defending);
       const canDefend=["banana","shell","redShell"].includes(p.item);
-      this.$("defend-hint").hidden=!canDefend;this.$("defend-hint").textContent=p.defending?"FORSVAR AKTIVT":"HOLD V / LB · BESKYT";
-      const threat=this.race.incoming(p),warning=canDefend?"↯ RAKET BAG DIG · HOLD V / BESKYT":p.item==="horn"?"↯ RAKET BAG DIG · BRUG TRYKBØLGE":"↯ RAKET BAG DIG!";
+      const touchOnline=this.mode==="online"&&matchMedia("(pointer:coarse)").matches;
+      this.$("defend-hint").hidden=!canDefend;
+      this.$("defend-hint").textContent=p.defending?"FORSVAR AKTIVT":touchOnline?"HOLD BESKYT":"HOLD V / LB · BESKYT";
+      const threat=this.race.incoming(p),warning=canDefend?
+        (touchOnline?"RAKET · HOLD BESKYT":"↯ RAKET BAG DIG · HOLD V / BESKYT"):
+        p.item==="horn"?"↯ RAKET BAG DIG · BRUG TRYKBØLGE":"↯ RAKET BAG DIG!";
       const crossing=this.track.obstacles.find(o=>o.name&&o.s>p.road.s&&o.s-p.road.s<Math.max(300,p.speed*1.7));
       const alert=p.gustTimer?"≋ VINDSTØD · HOLD BREMSEN":threat?warning:crossing?"⚠ "+crossing.name+" krydser banen":p.magnetTimer?"MAGNETFELT":p.decoyTimer?"LOKKEBIL":p.repairTimer?"BESKYTTET":p.gliding?"SVÆV · BREMS FOR AT LANDE":p.zone==="water"?"UNDER VAND · DRIFT FOR OPDRIFT":p.zone==="magnet"?"MAGNETGREB":"";
       this.$("incoming-warning").hidden=!alert;this.$("incoming-warning").textContent=alert;
@@ -1477,9 +1556,16 @@
         ctx.strokeStyle="#ffb24c";ctx.lineWidth=2;ctx.stroke();ctx.restore();
       }
       ctx.fillStyle="#edffb1";ctx.fillRect(x(t.start.x)-3,y(t.start.y)-6,6,12);
-      for(const k of [...this.race.karts].reverse()){
+      // Draw the local driver last when two online racers share a map position.
+      const markers=[...this.race.karts].reverse();
+      if(this.mode==="online"){
+        markers.splice(markers.indexOf(this.race.player),1);
+        markers.push(this.race.player);
+      }
+      for(const k of markers){
         ctx.beginPath();ctx.arc(x(k.x),y(k.y),k===this.race.player?5.5:3.7,0,TAU);ctx.fillStyle=k.driver.color;ctx.fill();
         if(k===this.race.player){ctx.strokeStyle="#fff";ctx.lineWidth=2.5;ctx.stroke();}
+        else if(this.mode==="online"&&!k.isAI){ctx.strokeStyle="#55f4ff";ctx.lineWidth=2;ctx.stroke();}
       }
     }
     loop(timestamp){

@@ -63,7 +63,11 @@ window.loadKartView=()=>import("./kart-racer-3d.js?v=depth24");
             this.restore={mode:g.mode,selectedTrackId:g.selectedTrackId,selectedDriver:g.selectedDriver};
             this.active=true;this.ids=p.ids;this.host=p.ids[0];
             g.cup=null;g.mode="online";g.selectedDriver=this.seat.id;g.selectedTrackId=p.track;
-            g.startRace();$("kart-restart").hidden=true;$("race-label").textContent=description;
+            g.startRace();$("kart-restart").hidden=true;
+          }
+          if(p.racing&&this.active){
+            $("race-label").textContent=g.race.player.driver.name+" · "+p.connected+" online";
+            $("pause-race-status").textContent="Løbet fortsætter online. Rum "+description;
           }
           return;
         }
