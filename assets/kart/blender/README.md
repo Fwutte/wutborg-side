@@ -84,3 +84,21 @@ Each pivot has a matching set of `Far_` meshes. Three.js switches detail per
 camera at 13 world units with 10% hysteresis. Rødlyn and Max together use
 27,526 triangles up close and 15,592 at distance. The browser test exercises
 both levels and verifies that the other seven drivers retain their own rigs.
+
+## Månesegl · Luna
+
+Build the chassis from the repository root with Blender 4.3.
+
+```sh
+blender -b -t 2 --factory-startup --python-exit-code 1 -P scripts/build-kart-maanesegl.py
+```
+
+The game mounts Luna’s existing Sprint driver on the new chassis. The separate
+`Sail_L` and `Sail_R` hinges rotate about Z when boosting or braking, with a
+fixed position for reduced motion. The `MoonDrive` material connects the
+illuminated rims, wing edges and thrusters. Keep both exhausts aligned with
+`addKartEffects` at X ±0.511, Y 0.383 and Z −1.526 in game coordinates.
+
+Månesegl and Rødlyn use the same Blender mesh helpers in `scripts/kart_mesh.py`.
+Build each in a fresh Blender process. Run the `blender` browser scenario above
+to verify wheel alignment, pilot selection and the 16,000 triangle budget.

@@ -1032,6 +1032,29 @@
       if(!options.split)return this.view(race,false);
       for(const [i,player] of race.humans.entries())this.view({...race,player},true,i);
     }
+    drawMaanesegl(k){
+      const ctx=this.ctx,ice="#86faff",pearl="#eeeaff";
+      ctx.fillStyle="#10152e";ctx.fillRect(-28,-19,54,38);
+      for(const side of [-1,1]){
+        ctx.save();ctx.scale(1,side);
+        ctx.fillStyle="#10152e";ctx.fillRect(-26,15,17,10);ctx.fillRect(11,15,16,10);
+        ctx.fillStyle=k.driver.color;ctx.beginPath();ctx.moveTo(-29,0);
+        ctx.lineTo(-27,20);ctx.lineTo(-9,22);ctx.lineTo(5,14);ctx.lineTo(19,12);
+        ctx.lineTo(34,0);ctx.fill();
+        ctx.fillStyle=pearl;ctx.beginPath();ctx.moveTo(-26,15);ctx.lineTo(-11,21);
+        ctx.lineTo(14,11);ctx.lineTo(27,20);ctx.lineTo(35,3);ctx.lineTo(10,8);ctx.fill();
+        ctx.strokeStyle=ice;ctx.lineWidth=2;ctx.stroke();
+        ctx.fillStyle=k.braking?"#ff606e":"#ae1748";ctx.fillRect(-27,10,3,9);
+        ctx.fillStyle=k.boostTimer>0?"white":ice;ctx.fillRect(-31,5,4,7);
+        ctx.lineWidth=5;ctx.strokeStyle=pearl;ctx.beginPath();ctx.moveTo(-22,0);
+        ctx.quadraticCurveTo(-17,15,k.boostTimer>0?-32:-28,27);ctx.stroke();
+        ctx.restore();
+      }
+      ctx.fillStyle="#272045";ctx.beginPath();ctx.arc(-2,0,13,0,TAU);ctx.fill();
+      ctx.fillStyle=k.driver.color;ctx.beginPath();ctx.arc(-2,0,10,0,TAU);ctx.fill();
+      ctx.fillStyle=pearl;ctx.fillRect(-12,-2,19,4);
+      ctx.fillStyle="#253460";ctx.fillRect(4,-8,4,16);
+    }
     drawRodlyn(k){
       const ctx=this.ctx,gold=k.driver.accent;
       const disc=(x,y,r,color)=>{
@@ -1127,6 +1150,7 @@
       for(const k of [...race.karts].reverse()){
         ctx.save();ctx.translate(k.x,k.y);ctx.rotate(k.heading);ctx.scale(1+Math.min(.62,(k.airHeight||0)/360),1+Math.min(.62,(k.airHeight||0)/360));
         if(k.driver.id==="max")this.drawRodlyn(k);
+        else if(k.driver.id==="luna")this.drawMaanesegl(k);
         else{
           ctx.fillStyle="#192131";ctx.fillRect(-26,-24,16,48);ctx.fillRect(15,-24,14,48);
           ctx.fillStyle=k.driver.color;ctx.fillRect(-30,-17,65,34);ctx.fillStyle=k.driver.accent;ctx.fillRect(-5,-12,20,24);
@@ -1265,7 +1289,7 @@
       document.querySelectorAll("[data-driver]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.driver===this.selectedDriver)));
       document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===this.mode)));
       const d=DRIVERS.find(d=>d.id===this.selectedDriver);
-      this.$("driver-name").textContent=d.name;this.$("driver-class").textContent=d.id==="max"?"Rødlyn · "+d.className:d.className;
+      this.$("driver-name").textContent=d.name;this.$("driver-class").textContent=(d.id==="max"?"Rødlyn · ":d.id==="luna"?"Månesegl · ":"")+d.className;
       this.$("kart-top-speed").textContent=kmh(d.maxSpeed)+" km/t";
       this.$("stat-speed").style.width=`${clamp((d.maxSpeed/SPEED_SCALE-450)*.64,0,100)}%`;
       this.$("stat-acceleration").style.width=`${clamp((d.acceleration/SPEED_SCALE-260)/2.4,0,100)}%`;
