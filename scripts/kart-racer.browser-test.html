@@ -66,6 +66,7 @@ async function ready(){
    g.renderer.draw(g.race,.016,{paused:true,driver:D.DRIVERS[0]});
    check(g.renderer.karts.length===8,'all eight drivers use the Blender kart');
    let triangles=0,closeTriangles=0,lunaTriangles=0,lunaClose=0,frejaTriangles=0,ottoTriangles=0,novaTriangles=0;
+   const duoCounts=[];
    for(let i=0;i<8;i++){
     const visual=g.renderer.karts[i],driver=g.race.karts[i].driver;
     const asset=visual.body.children[0];
@@ -76,6 +77,30 @@ async function ready(){
     check(Boolean(visual.falcon)===(driver.id==='freja'),'only Freja drives Rosenfalk · '+driver.name);
     check(Boolean(visual.bull)===(driver.id==='otto'),'only Otto drives Tordentyr · '+driver.name);
     check(Boolean(visual.jade)===(driver.id==='nova'),'only Nova drives Jadevinge · '+driver.name);
+    check(Boolean(visual.polar)===(driver.id==='bjorn'),'only Bjørn drives Isbryder · '+driver.name);
+    check(Boolean(visual.solar)===(driver.id==='alma'),'only Alma drives Solhale · '+driver.name);
+    const rig=visual.polar||visual.solar;
+    if(rig){
+     const {left,right,glow}=rig;
+     const polar=Boolean(visual.polar),axis=polar?'y':'z';
+     check(left.position.x<0&&right.position.x>0&&left.rotation[axis]===0&&right.rotation[axis]===0,'symmetric pivots at rest · '+driver.name);
+     const offset=polar ? .687:.514,height=polar ? .414:.385;
+     check(visual.tailLamps?.name==='TailLamps'&&visual.flames.length===4,'brake lights and twin jets · '+driver.name);
+     check(visual.flames.every(f=>Math.abs(f.position.x)===offset&&f.position.y===height),'jet centres match both nozzles · '+driver.name);
+     if(polar)g.renderer.updatePolar(rig,.9,true,.2);
+     else g.renderer.updateSolar(rig,720,true,.2);
+     check(glow.emissiveIntensity>3,'boost lighting · '+driver.name);
+     if(g.renderer.reducedMotion.matches)check(left.rotation[axis]===0&&right.rotation[axis]===0,'reduced motion · '+driver.name);
+     else if(polar)check(left.rotation.y<-.3&&left.rotation.y===right.rotation.y,'both searchlights follow steering');
+     else check(left.rotation.z>.3&&right.rotation.z===-left.rotation.z,'fins spread symmetrically');
+     if(polar)g.renderer.updatePolar(rig,0,false,2);
+     else g.renderer.updateSolar(rig,0,false,2);
+     check(Math.abs(left.rotation[axis])<.001&&Math.abs(right.rotation[axis])<.001&&glow.emissiveIntensity<1,'returns to idle · '+driver.name);
+     let count=0;
+     asset.traverseVisible(m=>{if(m.isMesh)count+=(m.geometry.index?.count||m.geometry.attributes.position.count)/3;});
+     check(count>0&&count<16000,'vehicle and pilot triangle budget · '+driver.name);
+     duoCounts.push(driver.name+' '+count);
+    }
     if(visual.jade){
      const {panels,light}=visual.jade;
      check(panels.length===4&&panels.every((p,i)=>p.position.x*(i%2?1:-1)>0&&p.rotation.z===0),'four independent wing pivots at rest');
@@ -166,7 +191,7 @@ async function ready(){
    g.showMenu();g.renderer.draw(g.race,.016,{driver:D.DRIVERS[0]});
    check(g.renderer.renderer.info.render.calls<300,'menu remains below 300 draw calls');
    check(errors.length===0,'no Blender model runtime errors');
-   out.textContent='PASS · '+checks.length+' Blender checks · '+triangles+' distant / '+closeTriangles+' close / '+lunaTriangles+' distant / '+lunaClose+' close Luna triangles · '+frejaTriangles+' Freja triangles · '+ottoTriangles+' Otto triangles · '+novaTriangles+' Nova triangles · '+g.renderer.renderer.info.render.calls+' menu draw calls\n'+checks.join('\n');out.dataset.status='passed';return;
+   out.textContent='PASS · '+checks.length+' Blender checks · '+triangles+' distant / '+closeTriangles+' close / '+lunaTriangles+' distant / '+lunaClose+' close Luna triangles · '+frejaTriangles+' Freja triangles · '+ottoTriangles+' Otto triangles · '+novaTriangles+' Nova triangles · '+duoCounts.join(' / ')+' · '+g.renderer.renderer.info.render.calls+' menu draw calls\n'+checks.join('\n');out.dataset.status='passed';return;
   }
   g.autoGas=false;g.mode='single';g.startRace();g.audio.enabled=false;
   check(g.race.player.rank===8,'player starts eighth');

@@ -167,3 +167,24 @@ Reduced motion keeps the wings at rest. `Lucent` controls the jewel and
 engine lighting. Match the jets to (±0.465, 0.361, −1.565) in game coordinates.
 The `blender` scenario checks wing movement, exhausts and the combined
 16,000 triangle budget.
+
+## Isbryder · Bjørn and Solhale · Alma
+
+Build each model in a fresh Blender 4.3 process.
+
+```sh
+blender -b -t 2 --factory-startup --python-exit-code 1 -P scripts/build-kart-isbryder.py
+blender -b -t 2 --factory-startup --python-exit-code 1 -P scripts/build-kart-solhale.py
+```
+
+Both cars use the stock pilots. The common seat, steering wheel and axles
+in `kart_mesh.py` keep the contact points aligned with Sprint.
+
+- Isbryder turns `SpotL` and `SpotR` together around local Y. The grille
+  and headlight rings use `PolarLight`. Frost jets start at (±0.687, 0.414, −1.544).
+- Solhale tilts `FinL` and `FinR` out around local Z with speed and boost.
+  `Sunrise` lights the fins and rear sun. Sunset jets start at (±0.514, 0.385, −1.568).
+
+Motion stops while paused. Reduced motion keeps the pivots at rest while
+preserving boost lighting. The `blender` browser scenario checks both rigs,
+the jet alignment and the 16,000 triangle budget per kart including its pilot.

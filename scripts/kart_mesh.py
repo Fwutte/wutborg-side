@@ -122,3 +122,28 @@ def export_kart(stem):
     bpy.ops.export_scene.gltf(filepath=str(OUT/f'{stem}.glb'),export_format='GLB',export_yup=True,
                               export_texcoords=False,export_animations=False,export_cameras=False,
                               export_lights=False,export_normals=True,export_apply=True)
+
+
+def sprint_cockpit(seat, rim, grip, trim):
+    """Bucket and steering wheel at the stock pilot's contact points."""
+    hull(seat, [(-.651,0,.297,.549,1.088),(-.521,0,.383,.548,1.115),
+                (-.344,0,.429,.534,.743),(.397,0,.393,.538,.702)])
+    rib(seat,(0,.608,.472),(0,.978,.365),.039,8)
+    rib(trim,(-.221,.978,.365),(.221,.978,.365),.028,6)
+    rib(grip,(0,.978,.334),(0,.978,.399),.066,10)
+
+    def handle(a):
+        return (.235*cos(a),.978+.152*sin(a),.365+.092*sin(a))
+
+    for i in range(16):
+        rib(grip if i in (3,4,11,12) else rim,handle(tau*i/16),handle(tau*(i+1)/16),.028,6)
+
+
+def wheel_pivots(axle):
+    """Build the axles, then yield each centred wheel in game order."""
+    for front,z in [(True,.77),(False,-.76)]:
+        for side in (-1,1):
+            name='Wheel_'+('F' if front else 'R')+('L' if side<0 else 'R')
+            origins[name]=(side*.83,.35,z)
+            rib(axle,(side*.377,.35,z),(side*.83,.35,z),.052,8)
+            yield name,side,front
