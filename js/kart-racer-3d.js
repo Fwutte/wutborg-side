@@ -2,6 +2,7 @@ import * as THREE from "./vendor/three/three.module.js";
 import { mergeGeometries } from "./vendor/three/addons/utils/BufferGeometryUtils.js";
 import { GLTFLoader } from "./vendor/three/addons/loaders/GLTFLoader.js";
 
+import { buildCoins, syncCoins } from "./kart-racer-coins.js?v=magnet40";
 import { createPulseEffects, syncAmmo, placePulse, syncImpacts } from "./kart-racer-pulse.js?v=max28";
 import { buildAquarium } from "./kart-racer-aquarium.js?v=depth24";
 import { buildDistricts } from "./kart-racer-districts.js?v=depth24";
@@ -431,21 +432,8 @@ export class KartRacer3DRenderer {
         visual.position.copy(world(box,1));const aura=softSprite(this.artGlow,box.double?0xffde89:0x8effee,box.double?2.7:2.2,.24);visual.add(aura);this.scene.add(visual);this.itemMeshes.push(visual);
       }
     }
-    const coinMat=material("#ffda64",{metalness:.65,roughness:.25,emissive:"#b67c19",emissiveIntensity:.25});
     this.coinEntries=race.coins.length?race.coins:race.state==="ready"?track.coins:[];
-    if(this.coinEntries.length){
-      const g=new THREE.Group(),mesh=this.mesh(new THREE.CylinderGeometry(.31,.31,.09,16),coinMat,g);mesh.rotation.x=Math.PI/2;
-      const rim=this.mesh(new THREE.TorusGeometry(.265,.025,6,20),material("#ffefad",{metalness:.7,roughness:.2}),g,0,0,.057);
-      const back=rim.clone();back.position.z=-.057;g.add(back);
-      const emblem=this.mesh(new THREE.OctahedronGeometry(.15),coinMat,g,0,0,.065);emblem.scale.set(.65,1,.18);
-      const template=this.bake(g),entries=this.coinEntries.map(coin=>world(coin,.7));
-      // All animated coins share two draws instead of two per coin plus shadow draws.
-      for(const part of template.children){
-        const instances=this.instance(part.geometry,part.material,entries);
-        instances.instanceMatrix.setUsage(THREE.DynamicDrawUsage);instances.castShadow=false;instances.frustumCulled=false;
-        this.coinMeshes.push(instances);
-      }
-    }else coinMat.dispose();
+    buildCoins(this);
     const particleGeo=new THREE.SphereGeometry(1,4,3),particleMat=new THREE.MeshBasicMaterial({color:"#ffffff",transparent:true,opacity:.85,depthWrite:false});
     this.particles=new THREE.InstancedMesh(particleGeo,particleMat,160);this.particles.instanceMatrix.setUsage(THREE.DynamicDrawUsage);this.particles.frustumCulled=false;
     this.particleState=Array.from({length:160},()=>({life:0}));this.particleCursor=0;
@@ -1177,12 +1165,7 @@ export class KartRacer3DRenderer {
     this.itemMeshes.forEach((g,i)=>{
       g.rotation.y=t*1.5+i;g.rotation.z=Math.sin(t*1.5+i)*.15;g.position.y=g.userData.baseY+1+Math.sin(t*2.5+i)*.13;
     });
-    this.coinEntries.forEach((coin,i)=>{
-      const visible=preview||Boolean(race.coins[i]&&race.coins[i].cooldown<=0),dummy=this.scratch;
-      dummy.position.copy(world(coin,.7+Math.sin(t*3+i)*.1));dummy.rotation.set(0,t*2.6,0);dummy.scale.setScalar(visible?1:0);dummy.updateMatrix();
-      this.coinMeshes.forEach(mesh=>mesh.setMatrixAt(i,dummy.matrix));
-    });
-    this.coinMeshes.forEach(mesh=>mesh.instanceMatrix.needsUpdate=true);
+    syncCoins(this,race,list,options);
     while(this.trapMeshes.length<race.traps.length){
       const m=this.mesh(new THREE.CylinderGeometry(.64,.7,.045,14),material("#2c2147",{metalness:.45,roughness:.18}),this.scene);
       m.castShadow=false;this.trapMeshes.push(m);

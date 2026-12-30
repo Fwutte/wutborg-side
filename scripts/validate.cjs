@@ -99,6 +99,7 @@ checkModule("js/kart-racer.js", "kart racer game");
 checkModule("js/kart-racer-3d.js", "kart racer 3d renderer");
 checkModule("js/kart-racer-boost.js", "kart turbo pads");
 checkModule("js/kart-racer-pulse.js", "kart pulse orbs");
+checkModule("js/kart-racer-coins.js", "kart coins and magnet");
 checkModule("js/kart-racer-rocket.js", "kart rocket");
 checkModule("js/kart-racer-aquarium.js", "kart reef tunnel");
 checkModule("js/kart-racer-districts.js", "kart landmarks and gates");

@@ -98,6 +98,7 @@
   class Kart {
     constructor(driver,index=0,isAI=false){this.driver=driver;this.index=index;this.isAI=isAI;this.radius=19;}
     reset(track,slot=this.index){
+      this.magnetPulls=0;this.magnetFlash=0;
       this.zone=null;this.gatePasses=[];this.gliding=false;this.magnetTimer=this.decoyTimer=this.gustTimer=this.repairTimer=0;
       this.exitDrift=this.heldTurn=this.kerbTimer=this.impactTimer=this.passTimer=0;
       const {s,offset}=data.gridSlot(track,slot),p=track.at(s,offset);
@@ -237,7 +238,7 @@
     }
     update(dt,input,track){
       this.previousPose={x:this.x,y:this.y,elevation:this.elevation,heading:this.heading,airHeight:this.airHeight};
-      for(const key of ["magnetTimer","decoyTimer","repairTimer","spinTimer","boostTimer","quayTimer","starTimer","invincibleTimer","hop","rampCooldown","guardFlash","waveTimer","landingTimer","kerbTimer","impactTimer","passTimer"])this[key]=Math.max(0,this[key]-dt);
+      for(const key of ["magnetTimer","magnetFlash","decoyTimer","repairTimer","spinTimer","boostTimer","quayTimer","starTimer","invincibleTimer","hop","rampCooldown","guardFlash","waveTimer","landingTimer","kerbTimer","impactTimer","passTimer"])this[key]=Math.max(0,this[key]-dt);
       if(!this.spinTimer)this.failedLanding=false;
       this.driftPressed=Boolean(input.drift&&!this.driftHeld);
       this.driftHeld=Boolean(input.drift);
@@ -835,6 +836,17 @@
       this.pulseImpacts.push({x,y,elevation,wall,time:this.elapsed});
     }
     updateObjects(dt){
+      for(const coin of this.coins){
+        const pull=coin.pull;
+        if(!pull)continue;
+        pull.elapsed+=dt;
+        if(pull.elapsed<pull.duration)continue;
+        const k=pull.owner;
+        k.magnetPulls--;
+        k.magnetFlash=.14;
+        k.coins=Math.min(10,k.coins+1);
+        coin.pull=null;
+      }
       while(this.pulseImpacts.length&&this.elapsed-this.pulseImpacts[0].time>.32)this.pulseImpacts.shift();
       for(const k of this.karts){
         if(k.finished)continue;
@@ -850,7 +862,18 @@
         for(const box of this.itemBoxes)if(k.airHeight<32&&box.cooldown<=0&&(!k.item||!k.reserveItem)&&!k.itemRoulette&&distance(k,box)<34){
           box.cooldown=2.6;k.pendingItem=this.itemForRank(k.rank,k);k.pendingReserve=box.double&&!k.item&&!k.reserveItem?this.itemForRank(k.rank,k):null;k.itemRoulette=.8;
         }
-        for(const coin of this.coins)if(k.airHeight<32&&coin.cooldown<=0&&distance(k,coin)<(k.magnetTimer?175:29)){coin.cooldown=5;k.coins=Math.min(10,k.coins+1);}
+        if(k.airHeight<32)for(const coin of this.coins){
+          if(coin.cooldown>0||coin.pull)continue;
+          const range=distance(k,coin);
+          if(range>=(k.magnetTimer?260:29))continue;
+          // Reserve the pickup now. Only its owner gets the point on arrival.
+          coin.cooldown=5;
+          if(k.magnetTimer){
+            const lateral=(coin.y-k.y)*Math.cos(k.heading)-(coin.x-k.x)*Math.sin(k.heading);
+            coin.pull={owner:k,side:lateral<0?-1:1,elapsed:0,duration:.22+range*.001};
+            k.magnetPulls++;
+          }else k.coins=Math.min(10,k.coins+1);
+        }
         const route=this.track.routeAt(k.road),gap=route?.gap;
         if(route?.hidden&&!k.foundPath&&k.road.distance>this.track.widthAt(k.road.s)+60){
           k.foundPath=true;
@@ -1433,7 +1456,23 @@
       for(const ramp of t.ramps){ctx.save();ctx.translate(ramp.x,ramp.y);ctx.rotate(ramp.heading);ctx.fillStyle=ramp.big?"#ff8033":"#13bfe8";ctx.fillRect(-ramp.run,-ramp.halfWidth,ramp.run,ramp.halfWidth*2);ctx.translate(-ramp.run*.5,0);ctx.scale(2,2);ctx.strokeStyle="#fff1b3";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-20,-32);ctx.lineTo(15,0);ctx.lineTo(-20,32);ctx.stroke();ctx.restore();}
       for(const o of t.obstacles){const q=t.obstacleAt(o,race.elapsed);ctx.fillStyle=o.kind==="snowball"?"#fffaf0":o.kind==="ball"?"#ff5738":o.kind==="drone"?"#f376ff":"#634e49";ctx.beginPath();ctx.arc(q.x,q.y,o.radius,0,TAU);ctx.fill();ctx.strokeStyle="#ffd27c";ctx.lineWidth=4;ctx.stroke();}
       const start=t.at(0);ctx.save();ctx.translate(start.x,start.y);ctx.rotate(start.heading);ctx.fillStyle="white";ctx.fillRect(-8,-t.widthAt(0),16,t.widthAt(0)*2);ctx.restore();
-      for(const coin of race.coins)if(!coin.cooldown){ctx.beginPath();ctx.arc(coin.x,coin.y,13,0,TAU);ctx.fillStyle="#ffdb5d";ctx.fill();}
+      for(const coin of race.coins){
+        if(coin.cooldown&&!coin.pull)continue;
+        const pull=coin.pull,angle=Math.cos(race.elapsed*2.6+(coin.heading||0));
+        ctx.save();
+        if(pull){
+          const u=pull.elapsed/pull.duration,k=pull.owner;
+          const x=lerp(coin.x,k.x,u)+pull.side*58*Math.sin(Math.PI*u);
+          const y=lerp(coin.y,k.y-74,u)-42*Math.sin(Math.PI*u);
+          ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(k.x,k.y-74);
+          ctx.lineWidth=5;ctx.strokeStyle="#9ffffdcc";ctx.stroke();ctx.translate(x,y);
+        }else ctx.translate(coin.x,coin.y);
+        ctx.scale(.18+.82*Math.abs(angle),1);
+        ctx.beginPath();ctx.arc(0,0,24,0,TAU);ctx.fillStyle="#ffbf27";ctx.fill();
+        ctx.lineWidth=4;ctx.strokeStyle="#fff392";ctx.stroke();
+        ctx.fillStyle="#953e03";ctx.font="1000 32px sans-serif";ctx.textAlign="center";
+        ctx.fillText(angle>0?"W":"ϟ",0,11);ctx.restore();
+      }
       for(const box of race.itemBoxes)if(!box.cooldown){ctx.fillStyle="#7addec";ctx.fillRect(box.x-18,box.y-18,36,36);}
       for(const trap of race.traps){ctx.beginPath();ctx.arc(trap.x,trap.y,20,0,TAU);ctx.fillStyle="#302443";ctx.fill();}
       for(const shell of race.shells){
@@ -1478,6 +1517,13 @@
           }
         }
         if(k===p){ctx.strokeStyle="white";ctx.lineWidth=3;ctx.strokeRect(-33,-27,71,54);}ctx.restore();
+        if(k.magnetTimer||k.magnetPulls||k.magnetFlash){
+          ctx.save();ctx.translate(k.x,k.y-74);ctx.lineWidth=17;
+          ctx.beginPath();ctx.moveTo(-21,-18);ctx.arc(0,0,21,Math.PI,0,true);ctx.lineTo(21,-18);
+          ctx.strokeStyle="#ff2445";ctx.stroke();ctx.fillStyle="#acffff";
+          for(const side of [-1,1])ctx.fillRect(side*21-9,-30,18,14);
+          ctx.restore();
+        }
       }
       ctx.restore();
     }
@@ -1868,7 +1914,9 @@
         p.item==="horn"?"↯ RAKET BAG DIG · BRUG TRYKBØLGE":"↯ RAKET BAG DIG!";
       const crossing=this.track.obstacles.find(o=>o.name&&o.s>p.road.s&&o.s-p.road.s<Math.max(300,p.speed*1.7));
       const alert=p.gustTimer?"≋ VINDSTØD · HOLD BREMSEN":threat?warning:crossing?"⚠ "+crossing.name+" krydser banen":p.magnetTimer?"MAGNETFELT":p.decoyTimer?"LOKKEBIL":p.repairTimer?"BESKYTTET":p.gliding?"SVÆV · BREMS FOR AT LANDE":p.zone==="water"?"UNDER VAND · DRIFT FOR OPDRIFT":p.zone==="magnet"?"MAGNETGREB":"";
-      this.$("incoming-warning").hidden=!alert;this.$("incoming-warning").textContent=alert;
+      const warningBadge=this.$("incoming-warning");
+      warningBadge.hidden=!alert;warningBadge.textContent=alert;
+      warningBadge.classList.toggle("magnetic",alert==="MAGNETFELT");
       this.$("kart-touch-defend").hidden=this.mode==="time";this.$("kart-touch-defend").disabled=!canDefend;
       const airborne=p.airHeight>0&&!p.spinTimer;
       const driftButton=document.querySelector('[data-kart-control="drift"]');

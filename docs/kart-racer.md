@@ -1,5 +1,19 @@
 # Wutborg Kart
 
+## Coins and magnet
+
+Coins have a diameter of 1.24 scene units. The W and lightning faces share
+two instanced draws for all coins on the circuit. The magnet attracts
+coins within 260 track units for five seconds. This covers the offset coin
+rows from the middle lane. Normal collection still requires a distance
+under 29. Both require a kart height below 32.
+A magnetic pickup starts the five-second respawn clock immediately. The
+first driver reserves the coin, which follows the moving kart until it
+arrives, even if the field expires in flight. The ten-coin cap still applies.
+
+Run `node scripts/kart-racer-coins.test.mjs` to check geometry, flight,
+pickup ownership and scoring.
+
 ## Course profiles and aquarium
 
 Revision 24 separates times and ghosts from the previous profiles. The
