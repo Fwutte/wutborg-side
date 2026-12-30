@@ -1062,6 +1062,36 @@
       ctx.fillStyle=blue;ctx.beginPath();ctx.arc(-3,0,9,0,TAU);ctx.fill();
       ctx.fillStyle=ice;ctx.fillRect(-11,-2,15,4);
     }
+    drawSkybrud(k){
+      const ctx=this.ctx,blue="#163fcf",navy="#0c1631",ice="#55f2ff",gold="#ffca31";
+      const oval=(x,y,w,h,color)=>{
+        ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,TAU);ctx.fill();
+      };
+      const plate=(color,...points)=>{
+        ctx.fillStyle=color;ctx.beginPath();
+        for(const [x,y] of points)ctx.lineTo(x,y);
+        ctx.closePath();ctx.fill();
+      };
+      if(k.boostTimer>0){
+        oval(-43,0,19,7,blue);oval(-40,0,14,5,ice);oval(-37,0,10,3,"white");
+      }
+      oval(0,0,32,17,navy);oval(2,0,30,16,k.driver.color);
+      for(const side of [-1,1]){
+        ctx.save();ctx.scale(1,side);
+        oval(-16,18,10,6,navy);oval(16,18,10,6,navy);
+        oval(-16,15,12,6,k.driver.color);
+        plate(blue,[24,21],[33,4],[32,0],[11,0],[12,4],[27,7]);
+        plate(ice,[28,5],[22,14],[25,8]);
+        plate(blue,[-21,4],[-25,25],[-33,26],[-27,4]);
+        plate(ice,[-26,6],[-32,26],[-29,24]);
+        oval(-28,0,5,7,ice);
+        plate(navy,[1,7],[-13,17],[-6,7]);
+        oval(-7,10,3,2,gold);
+        ctx.restore();
+      }
+      oval(0,0,12,11,"white");oval(-4,0,9,4,blue);oval(-6,0,7,2,ice);
+      plate(gold,[15,2],[22,-3],[22,0],[30,-2],[20,4],[20,1]);
+    }
     drawSolhale(k){
       const ctx=this.ctx,coral="#e92e54",cream=k.driver.accent,plum="#31132e";
       const oval=(x,y,w,h,angle,color)=>{
@@ -1308,6 +1338,7 @@
         else if(k.driver.id==="nova")this.drawJadevinge(k);
         else if(k.driver.id==="bjorn")this.drawIsbryder(k);
         else if(k.driver.id==="alma")this.drawSolhale(k);
+        else if(k.driver.id==="storm")this.drawSkybrud(k);
         else{
           ctx.fillStyle="#192131";ctx.fillRect(-26,-24,16,48);ctx.fillRect(15,-24,14,48);
           ctx.fillStyle=k.driver.color;ctx.fillRect(-30,-17,65,34);ctx.fillStyle=k.driver.accent;ctx.fillRect(-5,-12,20,24);
@@ -1446,7 +1477,7 @@
       document.querySelectorAll("[data-driver]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.driver===this.selectedDriver)));
       document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===this.mode)));
       const d=DRIVERS.find(d=>d.id===this.selectedDriver);
-      const carName={max:"Rødlyn",luna:"Månesegl",freja:"Rosenfalk",otto:"Tordentyr",nova:"Jadevinge",bjorn:"Isbryder",alma:"Solhale"}[d.id];
+      const carName={max:"Rødlyn",luna:"Månesegl",freja:"Rosenfalk",otto:"Tordentyr",nova:"Jadevinge",bjorn:"Isbryder",alma:"Solhale",storm:"Skybrud"}[d.id];
       this.$("driver-name").textContent=d.name;
       this.$("driver-class").textContent=carName?carName+" · "+d.className:d.className;
       this.$("kart-top-speed").textContent=kmh(d.maxSpeed)+" km/t";

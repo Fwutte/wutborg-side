@@ -65,7 +65,7 @@ async function ready(){
    g.mode='single';g.startRace();g.audio.enabled=false;g.togglePause(true);
    g.renderer.draw(g.race,.016,{paused:true,driver:D.DRIVERS[0]});
    check(g.renderer.karts.length===8,'all eight drivers use the Blender kart');
-   let triangles=0,closeTriangles=0,lunaTriangles=0,lunaClose=0,frejaTriangles=0,ottoTriangles=0,novaTriangles=0;
+   let triangles=0,closeTriangles=0,lunaTriangles=0,lunaClose=0,stormTriangles=0,stormClose=0,frejaTriangles=0,ottoTriangles=0,novaTriangles=0;
    const duoCounts=[];
    for(let i=0;i<8;i++){
     const visual=g.renderer.karts[i],driver=g.race.karts[i].driver;
@@ -79,6 +79,19 @@ async function ready(){
     check(Boolean(visual.jade)===(driver.id==='nova'),'only Nova drives Jadevinge · '+driver.name);
     check(Boolean(visual.polar)===(driver.id==='bjorn'),'only Bjørn drives Isbryder · '+driver.name);
     check(Boolean(visual.solar)===(driver.id==='alma'),'only Alma drives Solhale · '+driver.name);
+    check(Boolean(visual.thunder)===(driver.id==='storm'),'only Storm drives Skybrud · '+driver.name);
+    if(visual.thunder){
+     const {left,right,rotor,glow}=visual.thunder;
+     check(left.position.x<0&&right.position.x>0&&rotor,'two wings and turbine');
+     check(visual.tailLamps?.name==='TailLamps'&&visual.flames.length===2,'brake lights and single jet');
+     check(visual.flames.every(f=>f.position.x===0&&f.position.y===.49)&&visual.flames[0].position.z===-1.569,'jet aligned to turbine');
+     g.renderer.updateThunder(visual.thunder,710,true,.3);
+     check(glow.emissiveIntensity>3,'turbine lights under boost');
+     if(g.renderer.reducedMotion.matches)check(!left.rotation.z&&!right.rotation.z&&!rotor.rotation.z,'static wings and turbine');
+     else check(left.rotation.z<-.3&&left.rotation.z===-right.rotation.z&&rotor.rotation.z>0,'wings rise in unison and rotor spins');
+     g.renderer.updateThunder(visual.thunder,0,false,1);
+     check(Math.abs(left.rotation.z)<.001&&glow.emissiveIntensity<1,'wings and lights return to idle');
+    }
     const rig=visual.polar||visual.solar;
     if(rig){
      const {left,right,glow}=rig;
@@ -158,10 +171,12 @@ async function ready(){
      const after=new T.Box3().setFromObject(wheel).getCenter(new T.Vector3());
      check(before.distanceTo(after)<.025,'wheel spins about its axle without orbiting');
     });
-    const {head,torso,eyes,scarf,ears}=visual.pilot;
+    const {head,torso,eyes,scarf,ears,plume}=visual.pilot;
     check(Boolean(scarf)===(driver.id==="max"),'scarf on Maximus only · '+driver.name);
     check(Boolean(ears)===(driver.id==="luna"),'lynx ears on Luna only · '+driver.name);
-    check(Boolean(eyes)===(driver.id==="max"||driver.id==="luna"),'blink rig for '+driver.name);
+    check(Boolean(plume)===(driver.id==="storm"),'dragon crest on Storm only · '+driver.name);
+    if(plume)check(plume.parent===head,'crest follows head');
+    check(Boolean(eyes)===(driver.id==="max"||driver.id==="luna"||driver.id==="storm"),'blink rig for '+driver.name);
     if(eyes){
      check(eyes.parent===head,'eyes follow head');
      if(scarf)check(scarf.parent===torso,'scarf follows suit');
@@ -179,19 +194,20 @@ async function ready(){
      }
      const distant=countAt(20),close=countAt(6);
      if(ears){lunaTriangles=distant;lunaClose=close;}
+     else if(plume){stormTriangles=distant;stormClose=close;}
      else{triangles=distant;closeTriangles=close;}
      check(distant<16000&&close>distant&&close<28000,'opponent and close detail budgets · '+driver.name);
      check(levels.every(l=>l.getCurrentLevel()===0),'all pivots switch back to close detail');
     }
    }
-   check(lunaTriangles>0&&triangles>0,'both custom pilots present');
+   check(lunaTriangles>0&&triangles>0&&stormTriangles>0,'three custom pilots present');
    const first=g.renderer.karts[0].body.children[0].getObjectByName('Chassis').children[0];
    const second=g.renderer.karts[1].body.children[0].getObjectByName('Chassis').children[0];
    check(first.geometry!==second.geometry&&first.material!==second.material,'rivals own separate GPU resources');
    g.showMenu();g.renderer.draw(g.race,.016,{driver:D.DRIVERS[0]});
    check(g.renderer.renderer.info.render.calls<300,'menu remains below 300 draw calls');
    check(errors.length===0,'no Blender model runtime errors');
-   out.textContent='PASS · '+checks.length+' Blender checks · '+triangles+' distant / '+closeTriangles+' close / '+lunaTriangles+' distant / '+lunaClose+' close Luna triangles · '+frejaTriangles+' Freja triangles · '+ottoTriangles+' Otto triangles · '+novaTriangles+' Nova triangles · '+duoCounts.join(' / ')+' · '+g.renderer.renderer.info.render.calls+' menu draw calls\n'+checks.join('\n');out.dataset.status='passed';return;
+   out.textContent='PASS · '+checks.length+' Blender checks · '+triangles+' distant / '+closeTriangles+' close / '+lunaTriangles+' distant / '+lunaClose+' close Luna triangles · '+stormTriangles+' distant / '+stormClose+' close Storm triangles · '+frejaTriangles+' Freja triangles · '+ottoTriangles+' Otto triangles · '+novaTriangles+' Nova triangles · '+duoCounts.join(' / ')+' · '+g.renderer.renderer.info.render.calls+' menu draw calls\n'+checks.join('\n');out.dataset.status='passed';return;
   }
   g.autoGas=false;g.mode='single';g.startRace();g.audio.enabled=false;
   check(g.race.player.rank===8,'player starts eighth');

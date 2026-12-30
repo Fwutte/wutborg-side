@@ -13,6 +13,8 @@ import { SCALE, world, material, createLandscape, createBoulevard } from "./kart
 import { reflectionEnvironment, glowTexture, softSprite, energyShieldMaterial } from "./game-art-3d.js?v=20260911-art";
 const TAU=Math.PI*2;
 const jetStyles={
+  arc:{radius:1.04,halo:0x338bff,size:2.08,
+    palette:[[1,1,1,1],[.51,1,1,1],[.03,.62,1,.97],[.12,.13,1,.84],[.58,.01,1,0]]},
   frost:{radius:.54,halo:0x65caff,size:1.36,
     palette:[[1,1,1,1],[.77,.99,1,1],[.1,.69,1,.97],[.12,.25,1,.79],[.54,.11,1,0]]},
   sunset:{radius:.52,halo:0xff651a,size:1.31,
@@ -75,7 +77,7 @@ function tintOpal(geometry){
 
 export async function loadKartModel(){
   const rig=["PilotHead","PilotBody","PilotLeft","PilotRight"];
-  const [sprint,rodlyn,max,maanesegl,luna,rosenfalk,tordentyr,jadevinge,isbryder,solhale]=await Promise.all([
+  const [sprint,rodlyn,max,maanesegl,luna,rosenfalk,tordentyr,jadevinge,isbryder,solhale,skybrud,storm]=await Promise.all([
     readKart(new URL("../assets/kart/blender/wutborg-sprint.glb?v=20261215-pilot",import.meta.url)),
     readKart(new URL("../assets/kart/blender/rodlyn.glb?v=rodlyn27",import.meta.url)).catch(error=>{
       console.warn("Rødlyn kunne ikke hentes. Maximus kører i Sprint.",error);
@@ -112,6 +114,14 @@ export async function loadKartModel(){
     readKart(new URL("../assets/kart/blender/solhale.glb?v=duo35",import.meta.url)).catch(error=>{
       console.warn("Solhale kunne ikke hentes. Alma kører i Sprint.",error);
       return null;
+    }),
+    readKart(new URL("../assets/kart/blender/skybrud.glb?v=storm36",import.meta.url)).catch(error=>{
+      console.warn("Skybrud kunne ikke hentes. Storm kører i Sprint.",error);
+      return null;
+    }),
+    readKart(new URL("../assets/kart/blender/storm.glb?v=storm36",import.meta.url),[...rig,"StormEyes","StormCrest"]).catch(error=>{
+      console.warn("Storm kunne ikke hentes. Standardkøreren bruges.",error);
+      return null;
     })
   ]);
   sprint.variants={};
@@ -120,7 +130,7 @@ export async function loadKartModel(){
   const variants=[
     ["max",rodlyn,max],["luna",maanesegl,luna],["freja",rosenfalk,null],
     ["otto",tordentyr,null],["nova",jadevinge,null],
-    ["bjorn",isbryder,null],["alma",solhale,null]
+    ["bjorn",isbryder,null],["alma",solhale,null],["storm",skybrud,storm]
   ];
   for(const [id,vehicle,pilot] of variants){
     if(!vehicle&&!pilot)continue;
@@ -689,7 +699,13 @@ export class KartRacer3DRenderer {
       return left&&right&&glow?{left,right,glow}:null;
     };
     const polar=pair("Spot","PolarLight"),solar=pair("Fin","Sunrise");
-    if(polar||solar){
+    const thunder=pair("Foil","Plasma");
+    if(thunder){
+      thunder.rotor=asset.getObjectByName("Rotor");
+      const badge=this.sign(driver.name.toUpperCase()+"  "+number,"#08132f","#e1fbff",.625,.143);
+      badge.rotation.y=Math.PI;badge.position.set(0,.935,-1.49);
+      body.add(badge);
+    }else if(polar||solar){
       const badge=this.sign(driver.name.toUpperCase()+"  "+number,polar?"#0a1a36":"#300e2d",polar?"#e1faff":"#ffe1a3",.578,.133);
       badge.rotation.y=Math.PI;
       badge.position.set(0,polar ? .385:.333,polar?-1.534:-1.494);
@@ -729,13 +745,15 @@ export class KartRacer3DRenderer {
       body.add(plate,wing);
     }
     const [head,torso,left,right]=["Head","Body","Left","Right"].map(n=>asset.getObjectByName("Pilot"+n));
-    const eyes=asset.getObjectByName("MaxEyes")||asset.getObjectByName("LunaEyes");
+    const eyes=asset.getObjectByName("MaxEyes")||asset.getObjectByName("LunaEyes")||asset.getObjectByName("StormEyes");
+    const plume=asset.getObjectByName("StormCrest");
     const scarf=asset.getObjectByName("MaxScarf");
     const ears=asset.getObjectByName("LunaEarL")&&["L","R"].map(side=>asset.getObjectByName("LunaEar"+side));
     if(head){
       if(eyes){
-        for(const pivot of [head,torso,left,right,eyes,...(ears||[]),scarf])if(pivot)addPilotDetailLevels(pivot);
+        for(const pivot of [head,torso,left,right,eyes,plume,...(ears||[]),scarf])if(pivot)addPilotDetailLevels(pivot);
         head.attach(eyes);
+        if(plume)head.attach(plume);
         ears?.forEach(ear=>head.attach(ear));
         if(scarf)torso.attach(scarf);
       }
@@ -751,12 +769,12 @@ export class KartRacer3DRenderer {
         case "nova":crest(new THREE.OctahedronGeometry(.2),0,.78,0);break;
         case "bjorn":for(const side of [-1,1])crest(new THREE.SphereGeometry(.15,10,7),side*.32,.56,0);break;
         case "alma":for(let i=-2;i<=2;i++)crest(new THREE.SphereGeometry(.1,8,6),i*.13,.71-i*i*.028,0);break;
-        case "storm":for(let i=-1;i<=1;i++)crest(new THREE.ConeGeometry(.115,.34,5),0,.7,i*.18);break;
+        case "storm":if(!plume)for(let i=-1;i<=1;i++)crest(new THREE.ConeGeometry(.115,.34,5),0,.7,i*.18);break;
       }
     }
-    const parts={turbines,moon,falcon,bull,jade,polar,solar};
+    const parts={turbines,moon,falcon,bull,jade,polar,solar,thunder};
     return {...this.addKartEffects({group,body,wheels,...parts}),...parts,tailLamps,
-      pilot:head&&{head,torso,left,right,eyes,scarf,ears}};
+      pilot:head&&{head,torso,left,right,eyes,scarf,ears,plume}};
   }
   updateFalcon(falcon,speed,boost,dt){
     const {propeller,impeller,burner}=falcon;
@@ -778,6 +796,15 @@ export class KartRacer3DRenderer {
     const angle=damp(polar.left.rotation.y,target,12,dt);
     polar.left.rotation.y=polar.right.rotation.y=angle;
     polar.glow.emissiveIntensity=boost?3.9:.92;
+  }
+  updateThunder(thunder,speed,boost,dt){
+    const power=Math.min(1,Math.abs(speed)/710),motion=!this.reducedMotion.matches;
+    const target=motion?(boost ? .37:.09*power):0;
+    const angle=damp(thunder.right.rotation.z,target,boost?10:7,dt);
+    thunder.right.rotation.z=angle;
+    thunder.left.rotation.z=-angle;
+    if(motion&&thunder.rotor)thunder.rotor.rotation.z+=dt*(1.8+power*7+(boost?5:0));
+    thunder.glow.emissiveIntensity=boost?3.5:.86+power*.69;
   }
   updateSolar(solar,speed,boost,dt){
     const power=Math.min(1,Math.abs(speed)/680);
@@ -817,8 +844,9 @@ export class KartRacer3DRenderer {
     flare.position.set(x,y,z-.249);flare.visible=false;body.add(flare);
     return [flame,flare];
   }
-  addKartEffects({group,body,wheels,turbines,moon,falcon,bull,jade,polar,solar}){
+  addKartEffects({group,body,wheels,turbines,moon,falcon,bull,jade,polar,solar,thunder}){
     const flames=[];
+    if(thunder)flames.push(...this.boostJet(body,0,.49,-1.569,"arc"));
     if(polar)for(const x of [-.687,.687])flames.push(...this.boostJet(body,x,.414,-1.544,"frost"));
     if(solar)for(const x of [-.514,.514])flames.push(...this.boostJet(body,x,.385,-1.568,"sunset"));
     if(falcon)flames.push(...this.boostJet(body,0,.458,-1.555));
@@ -988,7 +1016,7 @@ export class KartRacer3DRenderer {
       e.body.rotation.z=e.body.userData.roll+(k.trickTimer>0&&k.airHeight>0?(1-k.trickTimer/.8)*TAU:0);
       e.body.position.y=(k.hop>0?Math.sin(k.hop/.25*Math.PI)*.25:0)+Math.sin(t*17+i)*Math.min(k.speed/18000,.02)-(k.landingTimer>0?Math.sin(k.landingTimer/.32*Math.PI)*.045:0);
       if(e.pilot){
-        const {head,torso,left,right,eyes,scarf,ears}=e.pilot,turn=k.steer||0;
+        const {head,torso,left,right,eyes,scarf,ears,plume}=e.pilot,turn=k.steer||0;
         const jump=Math.min(1,(k.airHeight||0)/60),hit=k.spinTimer||k.impactTimer?1:0;
         const cheer=k.finished&&k.rank===1?1:Math.sin(Math.PI*(k.passTimer||0)/.55)*.54;
         const pose=(part,axis,value)=>part.rotation[axis]=damp(part.rotation[axis],value,11,dt);
@@ -997,9 +1025,13 @@ export class KartRacer3DRenderer {
         if(eyes){
           const motion=!this.reducedMotion.matches;
           const rush=Math.min(1,Math.abs(k.speed)/720),gust=motion?Math.sin(15*t)*rush:0;
-          const blink=motion?Math.max(0,1-Math.abs((t+(ears?1.12:0))%3.8-2.8)/.094):0;
+          const blink=motion?Math.max(0,1-Math.abs((t+(ears?1.12:plume ? .53:0))%3.8-2.8)/.094):0;
           eyes.scale.y=1-.96*blink;
           pose(head,"z",-.145*turn+(motion&&preview ? .041*Math.sin(2*t) : 0));
+          if(plume){
+            pose(plume,"x",motion?-.1*rush-(k.boostTimer>0 ? .23:0)+gust*.027:0);
+            pose(plume,"z",motion?-turn*.12+gust*.02:0);
+          }
           if(scarf){
             pose(scarf,"x",rush*.16+gust*.061+jump*.17);
             pose(scarf,"y",turn*.28+gust*.09);
@@ -1047,6 +1079,7 @@ export class KartRacer3DRenderer {
         ring.emissiveIntensity=boost?3.2:.69+Math.min(1,Math.abs(k.speed)/700);
       }
       if(e.polar&&!options.paused)this.updatePolar(e.polar,k.steer||0,k.boostTimer>0,dt);
+      if(e.thunder&&!options.paused)this.updateThunder(e.thunder,k.speed,k.boostTimer>0,dt);
       if(e.solar&&!options.paused)this.updateSolar(e.solar,k.speed,k.boostTimer>0,dt);
       if(e.jade&&!options.paused)this.updateJade(e.jade,k.steer||0,k.boostTimer>0,k.gliding?1:flying,dt);
       if(e.bull&&!options.paused)this.updateBull(e.bull,k.speed,k.boostTimer>0,dt);

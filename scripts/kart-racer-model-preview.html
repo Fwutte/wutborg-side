@@ -10,11 +10,11 @@
 </head>
 <body>
 <canvas id="view" aria-label="Ny Wutborg-racerbil i 3D. Træk for at dreje bilen."></canvas>
-<header><small>WUTBORG MOTOR CLUB / 06 + 07</small><h1>MØD DIN<br><em>NYE KART.</em></h1><p>Mød Isbryder og Solhale.<br>Vælg en kører, og se bilen<br>fra alle sider.</p><span class="tag">ISBRYDER</span></header>
+<header><small>WUTBORG MOTOR CLUB / 08</small><h1>MØD DIN<br><em>NYE KART.</em></h1><p>Mød Storm i Skybrud.<br>Vælg en kører, og se bilen<br>fra alle sider.</p><span class="tag">SKYBRUD</span></header>
 <footer><div><p id="driver-name">Bjørn · Stærk</p><div class="drivers" role="group" aria-label="Vælg kører"></div><div id="status" role="status">Henter bilen…</div></div><a href="../kart-racer.html">Ud på banen ↗</a></footer>
 <script type="module">
 import * as T from '../js/vendor/three/three.module.js';
-import {KartRacer3DRenderer,loadKartModel} from '../js/kart-racer-3d.js?v=duo35';
+import {KartRacer3DRenderer,loadKartModel} from '../js/kart-racer-3d.js?v=storm36';
 import {reflectionEnvironment,glowTexture} from '../js/game-art-3d.js?v=20260911-art';
 const canvas=document.getElementById('view'),status=document.getElementById('status');
 try{
@@ -30,13 +30,13 @@ try{
  let visual,angle=-.64,drag=null;
  function select(driver){
   if(visual){r.scene.remove(visual.group);const geos=new Set(),mats=new Set();visual.group.traverse(m=>{if(m.isMesh)geos.add(m.geometry);if(m.material)mats.add(m.material);});geos.forEach(g=>g.dispose());mats.forEach(m=>{if(m.map&&m.map!==r.artGlow)m.map.dispose();m.dispose();});}
-  document.querySelector('.tag').textContent=({max:'RØDLYN',luna:'MÅNESEGL',freja:'ROSENFALK',otto:'TORDENTYR',nova:'JADEVINGE',bjorn:'ISBRYDER',alma:'SOLHALE'})[driver.id]||'WUTBORG SPRINT';
+  document.querySelector('.tag').textContent=({max:'RØDLYN',luna:'MÅNESEGL',freja:'ROSENFALK',otto:'TORDENTYR',nova:'JADEVINGE',bjorn:'ISBRYDER',alma:'SOLHALE',storm:'SKYBRUD'})[driver.id]||'WUTBORG SPRINT';
   visual=r.createKart(driver);visual.group.position.y=.07;visual.group.rotation.y=angle;r.scene.add(visual.group);
   document.getElementById('driver-name').textContent=driver.name+' · '+driver.className;
   document.querySelectorAll('[data-driver]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.driver===driver.id)));
  }
  for(const driver of window.WutborgKartData.DRIVERS){const b=document.createElement('button');b.type='button';b.dataset.driver=driver.id;b.style.setProperty('--paint',driver.color);b.setAttribute('aria-label',driver.name);b.addEventListener('click',()=>select(driver));document.querySelector('.drivers').append(b);}
- select(window.WutborgKartData.DRIVERS[5]);
+ select(window.WutborgKartData.DRIVERS[7]);
  canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,angle};canvas.setPointerCapture(e.pointerId);});
  canvas.addEventListener('pointermove',e=>{if(drag){angle=drag.angle+(e.clientX-drag.x)*.009;visual.group.rotation.y=angle;}});
  canvas.addEventListener('pointerup',()=>drag=null);canvas.addEventListener('pointercancel',()=>drag=null);
@@ -44,6 +44,7 @@ try{
  addEventListener('resize',resize);resize();
  let previous=0;
  r.renderer.setAnimationLoop(time=>{
+  if(visual.thunder)r.updateThunder(visual.thunder,0,false,Math.min(.05,(time-previous)/1000));
   if(visual.bull)r.updateBull(visual.bull,0,false,Math.min(.05,(time-previous)/1000));
   if(visual.falcon)r.updateFalcon(visual.falcon,0,false,Math.min(.05,(time-previous)/1000));
   previous=time;

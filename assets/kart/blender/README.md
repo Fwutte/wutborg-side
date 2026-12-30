@@ -188,3 +188,22 @@ in `kart_mesh.py` keep the contact points aligned with Sprint.
 Motion stops while paused. Reduced motion keeps the pivots at rest while
 preserving boost lighting. The `blender` browser scenario checks both rigs,
 the jet alignment and the 16,000 triangle budget per kart including its pilot.
+
+## Skybrud · Storm
+
+Build the kart and thunder dragon independently with Blender 4.3.
+
+```sh
+blender -b -t 2 --factory-startup --python-exit-code 1 -P scripts/build-kart-skybrud.py
+blender -b -t 2 --factory-startup --python-exit-code 1 -P scripts/build-kart-storm.py
+```
+
+The two rear wings (`FoilL`, `FoilR`) rise on opposite local Z rotations.
+The six-blade `Rotor` spins inside the stationary nozzle. `Plasma` controls
+the light strips and turbine. A single jet starts at (0, 0.49, −1.569).
+Reduced motion keeps the wings and rotor still while retaining the lights.
+
+`StormEyes` and `StormCrest` attach to `PilotHead` independently for blinking
+and wind response. All six pilot pivots have close and distant geometry.
+The `blender` scenario checks both detail budgets and the active wing rig.
+The menu portrait `storm.png` is a transparent render of the assembled head.
