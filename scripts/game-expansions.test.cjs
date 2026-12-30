@@ -14,8 +14,14 @@ for(const track of TRACKS.slice(3)) {
   Object.assign(kart,ramp,{speed:250,velocityHeading:ramp.heading,road:track.nearest(ramp.x,ramp.y)});
   race.updateObjects(1/60);assert.ok(kart.airVelocity>0,'ramps launch a moving kart');
   const originalVelocity=kart.airVelocity;race.updateObjects(1/60);assert.equal(kart.airVelocity,originalVelocity,'one launch per pass');
+  kart.update(1/60,{...EMPTY,accelerate:true,drift:true},track);
+  for(let i=0;i<300&&kart.airHeight;i++)kart.update(1/60,{...EMPTY,accelerate:true},track);
+  assert.equal(kart.airHeight,0);assert.ok(kart.boostTimer>0,'a completed roll awards turbo');
+  assert.equal(kart.tricks,1);
   kart.airHeight=1;kart.airVelocity=-160;kart.update(1/60,{...EMPTY,drift:true},track);
-  assert.equal(kart.airHeight,0);assert.ok(kart.boostTimer>0,'timed landing awards turbo');
+  assert.equal(kart.airHeight,0);assert.ok(kart.spinTimer>0,'a last-moment press causes a spin');
+  assert.equal(kart.boostTimer,0);assert.equal(kart.tricks,1);
+  kart.reset(track);
   const middle=track.length*(track.shortcut[0]+track.shortcut[1])/2;
   const p=track.at(middle,track.shortcutOffset(middle));
   Object.assign(kart,p,{speed:220,velocityHeading:p.heading,road:track.nearest(p.x,p.y)});
