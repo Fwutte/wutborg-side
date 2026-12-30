@@ -1,4 +1,4 @@
-window.loadKartView=()=>import("./kart-racer-3d.js?v=depth24");
+window.loadKartView=()=>import("./kart-racer-3d.js?v=rodlyn27");
 (() => {
   "use strict";
   // A production origin must be configured explicitly. Never accept a server URL from a query string.

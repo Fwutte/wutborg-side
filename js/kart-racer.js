@@ -1032,6 +1032,28 @@
       if(!options.split)return this.view(race,false);
       for(const [i,player] of race.humans.entries())this.view({...race,player},true,i);
     }
+    drawRodlyn(k){
+      const ctx=this.ctx,gold=k.driver.accent;
+      const disc=(x,y,r,color)=>{
+        ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();
+      };
+      ctx.fillStyle="#10192a";ctx.fillRect(-28,-19,59,38);
+      for(const side of [-1,1]){
+        ctx.save();ctx.scale(1,side);
+        ctx.fillStyle="#121628";ctx.fillRect(-25,15,16,9);ctx.fillRect(15,15,14,9);
+        ctx.fillStyle=k.driver.color;ctx.beginPath();ctx.moveTo(-29,0);
+        ctx.lineTo(-29,19);ctx.lineTo(-13,21);ctx.lineTo(1,15);ctx.lineTo(22,21);
+        ctx.lineTo(32,16);ctx.lineTo(35,0);ctx.fill();
+        ctx.fillStyle=gold;ctx.fillRect(9,1,25,3);ctx.fillRect(-29,15,19,3);
+        ctx.fillStyle="#ddfaff";ctx.fillRect(29,9,3,7);
+        ctx.fillStyle=k.braking?"#ff7359":"#ab1626";ctx.fillRect(-30,12,4,8);
+        disc(-27,6,6,"#182338");disc(-27,6,4,k.boostTimer>0?"#57efff":"#ff9b2b");
+        ctx.restore();
+      }
+      disc(0,0,13,"#152239");disc(-2,0,10,k.driver.color);
+      ctx.fillStyle=gold;ctx.fillRect(-12,-2,16,4);
+      ctx.fillStyle="#284864";ctx.fillRect(3,-8,4,16);
+    }
     view(race,split,i=0){
       const c=this.canvas,w=c.clientWidth,h=c.clientHeight/(split?2:1),dpr=Math.min(window.devicePixelRatio||1,1.5);
       if(c.width!==Math.round(w*dpr)||c.height!==Math.round(c.clientHeight*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(c.clientHeight*dpr);}
@@ -1101,8 +1123,12 @@
       const ghost=race.ghost?.pose(race.elapsed);
       if(ghost){ctx.save();ctx.translate(ghost.x,ghost.y);ctx.rotate(ghost.heading);ctx.globalAlpha=.35;ctx.fillStyle="#a3f4ff";ctx.fillRect(-30,-17,65,34);ctx.strokeStyle="#efffff";ctx.lineWidth=3;ctx.strokeRect(-33,-27,71,54);ctx.restore();}
       for(const k of [...race.karts].reverse()){
-        ctx.save();ctx.translate(k.x,k.y);ctx.rotate(k.heading);ctx.scale(1+Math.min(.62,(k.airHeight||0)/360),1+Math.min(.62,(k.airHeight||0)/360));ctx.fillStyle="#192131";ctx.fillRect(-26,-24,16,48);ctx.fillRect(15,-24,14,48);
-        ctx.fillStyle=k.driver.color;ctx.fillRect(-30,-17,65,34);ctx.fillStyle=k.driver.accent;ctx.fillRect(-5,-12,20,24);
+        ctx.save();ctx.translate(k.x,k.y);ctx.rotate(k.heading);ctx.scale(1+Math.min(.62,(k.airHeight||0)/360),1+Math.min(.62,(k.airHeight||0)/360));
+        if(k.driver.id==="max")this.drawRodlyn(k);
+        else{
+          ctx.fillStyle="#192131";ctx.fillRect(-26,-24,16,48);ctx.fillRect(15,-24,14,48);
+          ctx.fillStyle=k.driver.color;ctx.fillRect(-30,-17,65,34);ctx.fillStyle=k.driver.accent;ctx.fillRect(-5,-12,20,24);
+        }
         if(k.item==="shell"&&this.pulseIcon.naturalWidth){
           for(let n=0;n<k.itemCharges;n++){
             const defending=k.defending&&n===k.itemCharges-1;
@@ -1237,7 +1263,7 @@
       document.querySelectorAll("[data-driver]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.driver===this.selectedDriver)));
       document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===this.mode)));
       const d=DRIVERS.find(d=>d.id===this.selectedDriver);
-      this.$("driver-name").textContent=d.name;this.$("driver-class").textContent=d.className;
+      this.$("driver-name").textContent=d.name;this.$("driver-class").textContent=d.id==="max"?"Rødlyn · "+d.className:d.className;
       this.$("kart-top-speed").textContent=kmh(d.maxSpeed)+" km/t";
       this.$("stat-speed").style.width=`${clamp((d.maxSpeed/SPEED_SCALE-450)*.64,0,100)}%`;
       this.$("stat-acceleration").style.width=`${clamp((d.acceleration/SPEED_SCALE-260)/2.4,0,100)}%`;

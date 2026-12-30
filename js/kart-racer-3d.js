@@ -22,15 +22,35 @@ const renderPose=(kart,alpha=1)=>{
 };
 const rng=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
 
-// Load once before the first scene. A missing model keeps the procedural karts.
-export async function loadKartModel(){
-  const response=await fetch(new URL("../assets/kart/blender/wutborg-sprint.glb?v=20261215-pilot",import.meta.url),{signal:AbortSignal.timeout(8000)});
+// Keep the removable driver rig in one asset. Additional bodies only carry
+// their chassis, wheels and mechanical pivots and share the same driving pose.
+async function readKart(url){
+  const response=await fetch(url,{signal:AbortSignal.timeout(8000)});
   if(!response.ok)throw new Error(`Kart model HTTP ${response.status}`);
-  const gltf=await new GLTFLoader().parseAsync(await response.arrayBuffer(),"");
+  const {scene}=await new GLTFLoader().parseAsync(await response.arrayBuffer(),"");
   for(const name of ["Chassis","Wheel_FL","Wheel_FR","Wheel_RL","Wheel_RR"]){
-    if(!gltf.scene.getObjectByName(name))throw new Error(`Kart model missing ${name}`);
+    if(!scene.getObjectByName(name))throw new Error(`Kart model missing ${name}`);
   }
-  return gltf.scene;
+  return scene;
+}
+
+export async function loadKartModel(){
+  const [sprint,rodlyn]=await Promise.all([
+    readKart(new URL("../assets/kart/blender/wutborg-sprint.glb?v=20261215-pilot",import.meta.url)),
+    readKart(new URL("../assets/kart/blender/rodlyn.glb?v=rodlyn27",import.meta.url)).catch(error=>{
+      console.warn("Rødlyn kunne ikke hentes. Max kører i Sprint.",error);
+      return null;
+    })
+  ]);
+  if(rodlyn){
+    const chassis=rodlyn.getObjectByName("Chassis");
+    for(const part of ["PilotHead","PilotBody","PilotLeft","PilotRight"]){
+      const pivot=sprint.getObjectByName(part);
+      if(pivot)chassis.add(pivot.clone(true));
+    }
+    sprint.variants={max:rodlyn};
+  }
+  return sprint;
 }
 
 // One transparent draw, limited to narrow wedges along the screen edges.
@@ -533,7 +553,8 @@ export class KartRacer3DRenderer {
     return this.addKartEffects({group,body,wheels});
   }
   createBlenderKart(driver){
-    const group=new THREE.Group(),body=new THREE.Group(),asset=this.kartModel.clone(true);
+    const variant=this.kartModel.variants?.[driver.id];
+    const group=new THREE.Group(),body=new THREE.Group(),asset=(variant||this.kartModel).clone(true);
     // Every scene owns its GPU resources; rebuilding a course cannot dispose the
     // template or another kart's geometry/materials. Reuse within this one kart.
     const geometries=new Map(),materials=new Map();
@@ -560,16 +581,26 @@ export class KartRacer3DRenderer {
       pivot.add(wheel);return {pivot,wheel,front:name.startsWith("F"),radius:.342};
     });
     const number=String(window.WutborgKartData.DRIVERS.indexOf(driver)+1).padStart(2,"0");
-    // Match the slopes of the bonnet and airfoil in build-kart-model.py.
-    const plate=this.sign(number,"#13202d",driver.accent,.275,.36);
-    plate.rotation.x=-Math.atan2(.66,.264);
-    plate.position.set(0,.691,.87);
-    const wing=this.sign(driver.name.toUpperCase()+"  "+number,"#13202d",driver.accent,1.08,.285);
-    wing.rotation.order="YXZ";
-    wing.rotation.y=Math.PI;
-    wing.rotation.x=-Math.atan2(.24,.18);
-    wing.position.set(0,1.106,-1.245);
-    body.add(plate,wing);
+    const fans=["Fan_L","Fan_R"].map(name=>asset.getObjectByName(name)).filter(Boolean);
+    const turbines=fans.length===2?{fans,ring:[...materials.values()].find(m=>m.name==="Combustion")}:null;
+    if(turbines){
+      const numberPlate=this.sign(number,"#101a30","#fff4d8",.286,.331);
+      numberPlate.rotation.x=-Math.atan2(.57,.165);
+      numberPlate.position.set(0,.676,.885);
+      const badge=this.sign(driver.name.toUpperCase()+"  "+number,"#08132a","#ffd65b",.536,.151);
+      badge.rotation.y=Math.PI;badge.position.set(0,.716,-1.449);
+      body.add(numberPlate,badge);
+    }else{
+      const plate=this.sign(number,"#13202d",driver.accent,.275,.36);
+      plate.rotation.x=-Math.atan2(.66,.264);
+      plate.position.set(0,.691,.87);
+      const wing=this.sign(driver.name.toUpperCase()+"  "+number,"#13202d",driver.accent,1.08,.285);
+      wing.rotation.order="YXZ";
+      wing.rotation.y=Math.PI;
+      wing.rotation.x=-Math.atan2(.24,.18);
+      wing.position.set(0,1.106,-1.245);
+      body.add(plate,wing);
+    }
     const [head,torso,left,right]=["Head","Body","Left","Right"].map(n=>asset.getObjectByName("Pilot"+n));
     if(head){
       torso.attach(head);torso.attach(left);torso.attach(right);
@@ -587,14 +618,15 @@ export class KartRacer3DRenderer {
         case "storm":for(let i=-1;i<=1;i++)crest(new THREE.ConeGeometry(.115,.34,5),0,.7,i*.18);break;
       }
     }
-    return {...this.addKartEffects({group,body,wheels}),tailLamps,pilot:head&&{head,torso,left,right}};
+    return {...this.addKartEffects({group,body,wheels,turbines}),turbines,tailLamps,pilot:head&&{head,torso,left,right}};
   }
-  addKartEffects({group,body,wheels}){
+  addKartEffects({group,body,wheels,turbines}){
     const flames=[];
+    const [offset,height,tip]=turbines?[.389,.435,-1.515]:[.43,.42,-1.225];
     for(const side of [-1,1]){
-      const flame=this.mesh(new THREE.ConeGeometry(.18,.95,10),new THREE.MeshBasicMaterial({color:"#7cecff"}),body,side*.43,.42,-1.70);
+      const flame=this.mesh(new THREE.ConeGeometry(.18,.95,10),new THREE.MeshBasicMaterial({color:"#7cecff"}),body,side*offset,height,tip-.475);
       flame.rotation.x=-Math.PI/2;flame.visible=false;flames.push(flame);
-      const flare=softSprite(this.artGlow,0x63dfff,1.4,.7);flare.position.set(side*.43,.42,-1.45);body.add(flare);flare.visible=false;flames.push(flare);
+      const flare=softSprite(this.artGlow,0x63dfff,1.4,.7);flare.position.set(side*offset,height,tip-.225);body.add(flare);flare.visible=false;flames.push(flare);
     }
     const shield=this.mesh(new THREE.SphereGeometry(1.45,24,16),energyShieldMaterial("#ffe88f",.22),group,0,.8,0);shield.visible=false;shield.castShadow=false;
     const shadow=this.mesh(new THREE.PlaneGeometry(3.1,3.1),new THREE.MeshBasicMaterial({map:this.artGlow,color:"#071824",transparent:true,opacity:.5,depthWrite:false}),this.scene);
@@ -781,6 +813,15 @@ export class KartRacer3DRenderer {
       e.wave.visible=k.waveTimer>0;e.wave.scale.setScalar(Math.max(.1,(1-(k.waveTimer||0)/.55)*240*SCALE));e.wave.material.opacity=(k.waveTimer||0)*1.3;
       e.wheels.forEach(w=>{if(w.front)w.pivot.rotation.y=-(k.steeringAngle||0);w.wheel.rotation.x=(k.wheelTravel||0)*SCALE/(w.radius||.26);});
       this.updateSparks(e,k,t);
+      if(e.turbines){
+        const {fans,ring}=e.turbines,boost=k.boostTimer>0;
+        if(!options.paused&&!this.reducedMotion.matches){
+          const step=dt*(1.9+Math.min(1,Math.abs(k.speed)/720)*6+(boost?2:0));
+          fans[0].rotation.z+=step;fans[1].rotation.z-=step;
+        }
+        ring.emissive.setHex(boost?0x25ddff:0xff6a12);
+        ring.emissiveIntensity=boost?3.2:.69+Math.min(1,Math.abs(k.speed)/700);
+      }
       if(e.tailLamps)e.tailLamps.emissiveIntensity=k.braking?3.5:.45;
       e.flames.forEach(f=>{f.visible=k.boostTimer>0;f.scale.y=1+Math.sin(t*38)*.22;});
       e.shield.visible=k.starTimer>0||k.invincibleTimer>0;e.shield.rotation.y=t;

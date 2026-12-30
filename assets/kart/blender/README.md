@@ -50,3 +50,18 @@ node scripts/kart-racer-rocket.test.mjs
 The test checks both shot directions, resource sharing, switching back to a
 pulse and orientation across the nine tracks. The 256px icon is a separate
 transparent render of the same model with its engine active.
+
+## Rødlyn · Max
+
+Build the original chassis, wheels and turbines from the repository root with Blender 4.3.
+
+```sh
+blender -b -t 2 --factory-startup --python-exit-code 1 -P scripts/build-kart-rodlyn.py
+```
+
+The loader pairs `rodlyn.glb` with the four pilot pivots from Sprint. Each
+instance gets its own materials and wheel pivots. The two rear `Fan_L` and
+`Fan_R` nodes spin about local Z. Keep their centres aligned with the boost
+outlets in `addKartEffects`. Run the browser test at
+`scripts/kart-racer.browser-test.html?scenario=blender` to check all eight
+drivers, wheel rotation and the 16,000 triangle budget including Max.
