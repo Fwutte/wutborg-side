@@ -10,11 +10,11 @@
 </head>
 <body>
 <canvas id="view" aria-label="Ny Wutborg-racerbil i 3D. Træk for at dreje bilen."></canvas>
-<header><small>WUTBORG MOTOR CLUB / 02</small><h1>MØD DIN<br><em>NYE KART.</em></h1><p>Mød Lunas Månesegl.<br>Vælg en kører, og se bilen<br>fra alle sider.</p><span class="tag">MÅNESEGL</span></header>
-<footer><div><p id="driver-name">Luna · Smidig</p><div class="drivers" role="group" aria-label="Vælg kører"></div><div id="status" role="status">Henter bilen…</div></div><a href="../kart-racer.html">Ud på banen ↗</a></footer>
+<header><small>WUTBORG MOTOR CLUB / 03</small><h1>MØD DIN<br><em>NYE KART.</em></h1><p>Mød Frejas Rosenfalk.<br>Vælg en kører, og se bilen<br>fra alle sider.</p><span class="tag">ROSENFALK</span></header>
+<footer><div><p id="driver-name">Freja · Lynstart</p><div class="drivers" role="group" aria-label="Vælg kører"></div><div id="status" role="status">Henter bilen…</div></div><a href="../kart-racer.html">Ud på banen ↗</a></footer>
 <script type="module">
 import * as T from '../js/vendor/three/three.module.js';
-import {KartRacer3DRenderer,loadKartModel} from '../js/kart-racer-3d.js?v=lynx31';
+import {KartRacer3DRenderer,loadKartModel} from '../js/kart-racer-3d.js?v=falk32';
 import {reflectionEnvironment,glowTexture} from '../js/game-art-3d.js?v=20260911-art';
 const canvas=document.getElementById('view'),status=document.getElementById('status');
 try{
@@ -30,19 +30,24 @@ try{
  let visual,angle=-.64,drag=null;
  function select(driver){
   if(visual){r.scene.remove(visual.group);const geos=new Set(),mats=new Set();visual.group.traverse(m=>{if(m.isMesh)geos.add(m.geometry);if(m.material)mats.add(m.material);});geos.forEach(g=>g.dispose());mats.forEach(m=>{if(m.map&&m.map!==r.artGlow)m.map.dispose();m.dispose();});}
-  document.querySelector('.tag').textContent=driver.id==='max'?'RØDLYN':driver.id==='luna'?'MÅNESEGL':'WUTBORG SPRINT';
+  document.querySelector('.tag').textContent=({max:'RØDLYN',luna:'MÅNESEGL',freja:'ROSENFALK'})[driver.id]||'WUTBORG SPRINT';
   visual=r.createKart(driver);visual.group.position.y=.07;visual.group.rotation.y=angle;r.scene.add(visual.group);
   document.getElementById('driver-name').textContent=driver.name+' · '+driver.className;
   document.querySelectorAll('[data-driver]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.driver===driver.id)));
  }
  for(const driver of window.WutborgKartData.DRIVERS){const b=document.createElement('button');b.type='button';b.dataset.driver=driver.id;b.style.setProperty('--paint',driver.color);b.setAttribute('aria-label',driver.name);b.addEventListener('click',()=>select(driver));document.querySelector('.drivers').append(b);}
- select(window.WutborgKartData.DRIVERS[1]);
+ select(window.WutborgKartData.DRIVERS[2]);
  canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,angle};canvas.setPointerCapture(e.pointerId);});
  canvas.addEventListener('pointermove',e=>{if(drag){angle=drag.angle+(e.clientX-drag.x)*.009;visual.group.rotation.y=angle;}});
  canvas.addEventListener('pointerup',()=>drag=null);canvas.addEventListener('pointercancel',()=>drag=null);
  function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;r.renderer.setSize(w,h,false);r.camera.aspect=w/h;r.camera.fov=w<600?40:34;const distance=w<600?Math.max(1,.95/r.camera.aspect):1;r.camera.position.set(4*distance,.7+1.95*distance,5.6*distance);r.camera.lookAt(w<600?0:-.75,.7,0);r.scene.fog.near=12*distance;r.scene.fog.far=40*distance;r.camera.updateProjectionMatrix();}
  addEventListener('resize',resize);resize();
- r.renderer.setAnimationLoop(()=>{r.renderer.render(r.scene,r.camera);});
+ let previous=0;
+ r.renderer.setAnimationLoop(time=>{
+  if(visual.falcon)r.updateFalcon(visual.falcon,0,false,Math.min(.05,(time-previous)/1000));
+  previous=time;
+  r.renderer.render(r.scene,r.camera);
+ });
  status.textContent='Træk for at dreje · 8 kørere';status.dataset.status='ready';
 }catch(error){status.textContent='Bilen kunne ikke vises: '+error.message;status.dataset.status='failed';console.error(error);}
 </script>

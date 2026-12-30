@@ -65,7 +65,7 @@ async function ready(){
    g.mode='single';g.startRace();g.audio.enabled=false;g.togglePause(true);
    g.renderer.draw(g.race,.016,{paused:true,driver:D.DRIVERS[0]});
    check(g.renderer.karts.length===8,'all eight drivers use the Blender kart');
-   let triangles=0,closeTriangles=0,lunaTriangles=0,lunaClose=0;
+   let triangles=0,closeTriangles=0,lunaTriangles=0,lunaClose=0,frejaTriangles=0;
    for(let i=0;i<8;i++){
     const visual=g.renderer.karts[i],driver=g.race.karts[i].driver;
     const asset=visual.body.children[0];
@@ -73,6 +73,18 @@ async function ready(){
     check(Boolean(visual.pilot?.head&&visual.pilot.left&&visual.pilot.right),'animated driver present for '+driver.name);
     check(Boolean(visual.turbines)===(driver.id==='max'),'only Maximus drives Rødlyn · '+driver.name);
     check(Boolean(visual.moon)===(driver.id==='luna'),'only Luna drives Månesegl · '+driver.name);
+    check(Boolean(visual.falcon)===(driver.id==='freja'),'only Freja drives Rosenfalk · '+driver.name);
+    if(visual.falcon){
+     const {propeller,impeller,burner}=visual.falcon;
+     check(propeller.position.z>1&&impeller.position.z< -1,'front propeller and rear impeller');
+     check(propeller.rotation.z===0&&impeller.rotation.z===0,'propeller and impeller paused');
+     check(visual.flames.length===2&&visual.flames.every(f=>f.position.x===0),'single centreline exhaust with glow');
+     g.renderer.updateFalcon(visual.falcon,680,true,.016);
+     check(burner.emissiveIntensity>3,'jet lights up under boost');
+     if(!g.renderer.reducedMotion.matches)check(propeller.rotation.z>0&&impeller.rotation.z<0,'rotors turn in opposite directions');
+     asset.traverseVisible(m=>{if(m.isMesh)frejaTriangles+=(m.geometry.index?.count||m.geometry.attributes.position.count)/3;});
+     check(frejaTriangles>0&&frejaTriangles<16000,'Rosenfalk and pilot triangle budget');
+    }
     if(visual.moon){
      const {sails,drive}=visual.moon;
      check(sails.length===2&&sails[0].position.x<0&&sails[1].position.x>0,'left and right wing hinges');
@@ -127,7 +139,7 @@ async function ready(){
    g.showMenu();g.renderer.draw(g.race,.016,{driver:D.DRIVERS[0]});
    check(g.renderer.renderer.info.render.calls<300,'menu remains below 300 draw calls');
    check(errors.length===0,'no Blender model runtime errors');
-   out.textContent='PASS · '+checks.length+' Blender checks · '+triangles+' distant / '+closeTriangles+' close / '+lunaTriangles+' distant / '+lunaClose+' close Luna triangles · '+g.renderer.renderer.info.render.calls+' menu draw calls\n'+checks.join('\n');out.dataset.status='passed';return;
+   out.textContent='PASS · '+checks.length+' Blender checks · '+triangles+' distant / '+closeTriangles+' close / '+lunaTriangles+' distant / '+lunaClose+' close Luna triangles · '+frejaTriangles+' Freja triangles · '+g.renderer.renderer.info.render.calls+' menu draw calls\n'+checks.join('\n');out.dataset.status='passed';return;
   }
   g.autoGas=false;g.mode='single';g.startRace();g.audio.enabled=false;
   check(g.race.player.rank===8,'player starts eighth');

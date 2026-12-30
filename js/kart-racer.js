@@ -1032,6 +1032,36 @@
       if(!options.split)return this.view(race,false);
       for(const [i,player] of race.humans.entries())this.view({...race,player},true,i);
     }
+    drawRosenfalk(k){
+      const ctx=this.ctx,navy="#121c34",gold="#ffcb64",ruby="#ce1649";
+      const oval=(x,y,w,h,paint)=>{
+        ctx.fillStyle=paint;ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,TAU);ctx.fill();
+      };
+      if(k.boostTimer>0){
+        oval(-39,0,15,6,"#ff7b32");oval(-36,0,11,4,"#fff6bb");
+      }
+      oval(-1,0,32,18,navy);
+      oval(0,0,31,16,k.driver.color);
+      for(const side of [-1,1]){
+        ctx.save();ctx.scale(1,side);
+        ctx.fillStyle=navy;ctx.fillRect(-23,14,15,10);ctx.fillRect(10,14,15,10);
+        ctx.fillStyle=k.driver.accent;ctx.fillRect(-21,22,11,2);ctx.fillRect(12,22,11,2);
+        oval(-14,15,15,5,k.driver.color);oval(21,13,9,4,k.driver.color);
+        oval(29,13,2,3,"#fff5b4");oval(-28,15,2,3,k.braking?"#ff9379":ruby);
+        ctx.fillStyle=ruby;ctx.fillRect(-27,0,8,26);
+        ctx.fillStyle=k.driver.color;ctx.fillRect(-26,0,6,23);
+        ctx.fillStyle=k.driver.accent;ctx.fillRect(-27,13,8,7);
+        ctx.fillStyle=navy;ctx.fillRect(32,0,3,11);
+        ctx.fillStyle=gold;ctx.fillRect(32,9,3,3);
+        ctx.restore();
+      }
+      ctx.fillStyle=gold;ctx.fillRect(-32,-6,5,12);ctx.fillRect(26,-9,4,18);
+      ctx.fillStyle=k.boostTimer>0?"white":"#ff286d";ctx.fillRect(-33,-5,3,10);
+      oval(34,0,4,4,gold);oval(12,0,4,10,"#237ea1");
+      oval(-3,0,13,13,navy);oval(-3,0,11,11,k.driver.color);
+      ctx.fillStyle=k.driver.accent;ctx.fillRect(-14,-2,21,4);
+      oval(5,0,3,9,navy);
+    }
     drawMaanesegl(k){
       const ctx=this.ctx,ice="#86faff",pearl="#eeeaff";
       ctx.fillStyle="#10152e";ctx.fillRect(-28,-19,54,38);
@@ -1157,6 +1187,7 @@
         ctx.save();ctx.translate(k.x,k.y);ctx.rotate(k.heading);ctx.scale(1+Math.min(.62,(k.airHeight||0)/360),1+Math.min(.62,(k.airHeight||0)/360));
         if(k.driver.id==="max")this.drawRodlyn(k);
         else if(k.driver.id==="luna")this.drawMaanesegl(k);
+        else if(k.driver.id==="freja")this.drawRosenfalk(k);
         else{
           ctx.fillStyle="#192131";ctx.fillRect(-26,-24,16,48);ctx.fillRect(15,-24,14,48);
           ctx.fillStyle=k.driver.color;ctx.fillRect(-30,-17,65,34);ctx.fillStyle=k.driver.accent;ctx.fillRect(-5,-12,20,24);
@@ -1295,7 +1326,9 @@
       document.querySelectorAll("[data-driver]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.driver===this.selectedDriver)));
       document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===this.mode)));
       const d=DRIVERS.find(d=>d.id===this.selectedDriver);
-      this.$("driver-name").textContent=d.name;this.$("driver-class").textContent=(d.id==="max"?"Rødlyn · ":d.id==="luna"?"Månesegl · ":"")+d.className;
+      const carName={max:"Rødlyn",luna:"Månesegl",freja:"Rosenfalk"}[d.id];
+      this.$("driver-name").textContent=d.name;
+      this.$("driver-class").textContent=carName?carName+" · "+d.className:d.className;
       this.$("kart-top-speed").textContent=kmh(d.maxSpeed)+" km/t";
       this.$("stat-speed").style.width=`${clamp((d.maxSpeed/SPEED_SCALE-450)*.64,0,100)}%`;
       this.$("stat-acceleration").style.width=`${clamp((d.acceleration/SPEED_SCALE-260)/2.4,0,100)}%`;

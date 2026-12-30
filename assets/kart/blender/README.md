@@ -120,3 +120,18 @@ Luna and Maximus use `scripts/driver_mesh.py` for coloured mesh generation and
 export. Each build produces both levels of detail on the same animation pivots.
 The vehicle and driver load separately, so a failed download only replaces the
 missing component with the corresponding part of Sprint.
+
+## Rosenfalk · Freja
+
+Rebuild the air racer with Blender 4.3 from the repository root.
+
+```sh
+blender -b -t 2 --factory-startup --python-exit-code 1 -P scripts/build-kart-rosenfalk.py
+```
+
+Freja uses the Sprint driver rig. The front `Propeller` and rear `Impeller`
+rotate around their local Z axes in opposite directions. The engine speed
+follows the kart speed. Reduced motion stops both rotors and keeps the
+`Afterburner` colour cue. Align the single boost flame in `falconJet` with
+the nozzle at (0, 0.458, −1.555) in game coordinates. The `blender` browser
+scenario checks the pivots and the combined 16,000 triangle budget.
