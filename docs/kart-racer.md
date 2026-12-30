@@ -31,7 +31,7 @@ With neutral steering the flight path follows the bend and retains the lane.
 
 Bugthoppet uses a shorter trajectory to fit the far side of the water gap.
 Skysejlet has a stronger updraft and braking still brings the glider down.
-The trick input window, roll, scoring and landing bonuses are unchanged.
+An airborne drift press starts a trick immediately. Release locks the move for this jump.
 Reduced motion keeps the lens fixed and disables animated deck lighting,
 slipstream filaments and touchdown particles.
 
@@ -189,10 +189,13 @@ gliding and wall-driving physics are outside this update.
   targeted rockets get a warning. C or brake plus item fires projectiles backward;
   AI braking does not inadvertently reverse its shots. Pause/recovery clears defence.
 - Established drifts survive braking while enough speed remains. Three spark
-  levels have their own sound cues. Press drift during the first 0.38 seconds
-  after a ramp launches the kart to latch a trick, animate a roll, and earn a
-  1.1-second landing boost. Holding drift at landing gives a smaller 0.45-second
-  boost. Every course now has at least two ramps, and rivals can perform tricks.
+  levels have their own sound cues. Tap drift in the air for a side roll (0.8 seconds).
+  Hold for 0.3 seconds to switch to a backflip (1.2 seconds total), or 0.7
+  seconds for a twisting backflip (1.65 seconds total). A full meter means
+  the kart is ready to land. A clean trick earns 1.1 seconds of boost at
+  racing speed. An unfinished trick forces a 0.8-second spin. Carrying drift
+  from the ground through touchdown gives the smaller 0.45-second boost.
+  Every course now has at least two ramps, and rivals can perform tricks.
 - Start turbo uses the visible 2 cue; early holding briefly stalls the engine.
   With auto-accelerate, use the drift button for the same timing challenge.
 - Time trial begins with exactly three turbo uses, no reserve or item pickups.

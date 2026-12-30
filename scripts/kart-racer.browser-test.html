@@ -43,6 +43,12 @@ async function ready(){
    check(field(0,'rank').textContent==='3'&&field(1,'rank').textContent==='7'&&field(0,'lap').textContent==='3/3'&&field(1,'coins').textContent==='2','separate scores');
    check(field(0,'notice').hidden&&field(1,'notice').textContent.includes('Raket'),'only the target sees the warning');
    check(field(0,'power').hidden&&field(1,'effect').textContent.includes('SUPER-TURBO'),'independent drift meter');
+   Object.assign(a,{airHeight:120,trickLevel:2,trickTime:.5});
+   Object.assign(b,{airHeight:160,trickLevel:3,trickTime:.9});refresh();
+   check(field(0,'effect').textContent==='Baglæns salto'&&field(1,'effect').textContent==='Skruesalto','each seat displays its own airborne move');
+   a.airHeight=0;a.land(false);refresh();
+   check(field(0,'effect').textContent==='Mislykket landing'&&field(1,'effect').textContent==='Skruesalto','a failed landing only spins the affected driver');
+   b.clearTrick();b.airHeight=0;
    r.consumeItem(a);refresh();
    check(field(0,'ammo').textContent==='×2'&&field(0,'reserveName').textContent==='Oliespor'&&field(1,'ammo').hidden,'remaining shots and reserve');
    r.consumeItem(a);r.consumeItem(a);refresh();
@@ -243,7 +249,7 @@ async function ready(){
    const jump=g.race,driver=jump.player,ramp=g.track.ramps[0];jump.state='racing';jump.karts=[driver];
    Object.assign(driver,ramp,{speed:250,velocityHeading:ramp.heading,road:g.track.nearest(ramp.x,ramp.y)});jump.updateObjects(1/60);
    g.input.setControl('drift',true,11);g.update(1/60);g.input.reset();g.updateUI(w.performance.now());
-   check(driver.trickReady&&doc.getElementById('race-moment').textContent==='TRICK!','timed airborne press triggers trick feedback');
+   check(driver.trickLevel===1&&doc.getElementById('drift-label').textContent.includes('SIDERULNING'),'airborne press starts a roll and shows progress');
    g.update(1/60);g.renderer.draw(jump,.08,{paused:false,alpha:1});check(Math.abs(g.renderer.karts[0].body.rotation.z)>.01,'airborne trick animates the kart');
    for(let i=0;i<190&&driver.airHeight>0;i++)g.update(1/60);
    check(driver.tricks===1&&driver.boostTimer>0&&driver.boostKind==='TRICK-TURBO','completed trick delivers its landing boost');

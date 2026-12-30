@@ -41,13 +41,14 @@ for(const track of TRACKS){
     const lip=track.at(ramp.s,ramp.halfWidth);
     const y=(lip.elevation+ramp.rise)*SCALE+.075;
     assert.ok(surface.array.some((v,i)=>i%3===1&&Math.abs(v-y)<.00001),"lip meets takeoff height");
-    for(const speed of [350,703,960]){
+    for(const [speed,hold,level] of [[350,3,1],[703,23,2],[960,48,3]]){
       const r=approach(track,ramp.s-ramp.run-30,speed),k=r.player;
       if(speed>900)k.boostTimer=2;
       const cameras=speed===703?[makeCamera(16/9,false),makeCamera(9/19,false),makeCamera(16/9,true)]:[];
       let frames=0,height=0,previous=k.elevation;
       for(let i=0;i<320;i++){
-        k.update(dt,gas,track);r.updateObjects(dt);
+        k.update(dt,{...gas,drift:frames>0&&frames<=hold},track);r.updateObjects(dt);
+        if(frames===hold)assert.equal(k.trickLevel,level);
         for(const view of cameras){
           view.updateCamera(r,dt);
           view.camera.updateMatrixWorld();
@@ -66,6 +67,7 @@ for(const track of TRACKS){
       }
       assert.ok(frames*dt>(ramp.big?2.45:1.9)&&height>(ramp.big?245:150));
       assert.ok(!k.rampFlight&&!k.airHeight&&k.landingTimer>0);
+      assert.equal(k.tricks,1);assert.equal(k.failedLanding,false);
       assert.ok(!k.offroad&&!k.recoveries&&!k.impactTimer,track.name+" / "+ramp.fraction);
       jumps++;
     }
@@ -87,7 +89,7 @@ for(const side of [-1,1]){
   const r=approach(track,ramp.s,701),k=r.player;
   r.updateObjects(dt);
   k.update(dt,{...gas,drift:true},track);
-  assert.equal(k.trickTimer,.8);
+  assert.equal(k.trickLevel,1);assert.ok(k.airbornePose().roll>0);
   for(let i=0;i<200&&k.airHeight;i++)k.update(dt,gas,track);
   assert.equal(k.tricks,1);assert.equal(k.boostKind,"TRICK-TURBO");
   assert.equal(k.boostTimer,1.1);

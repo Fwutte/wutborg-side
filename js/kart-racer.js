@@ -5,6 +5,39 @@
   const {SPEED_SCALE,DRIVERS,ITEM_TYPES,TRACKS,DIFFICULTIES,CUP_POINTS,TAU,clamp,mod,lerp,angleDelta,driftStages,driftLevel}=data;
   const STEP=1/60,STORAGE_KEY="wutborg.kart.v2";
   const EMPTY={steer:0,accelerate:false,brake:false,drift:false,itemPressed:false,lookBack:false,defend:false,launch:false};
+  const airTricks=[
+    null,
+    {name:"Siderulning",hold:0,duration:.8,color:"#79efff"},
+    {name:"Baglæns salto",hold:.3,duration:1.2,color:"#ffcd62"},
+    {name:"Skruesalto",hold:.7,duration:1.65,color:"#edaaff"}
+  ];
+  const landingSpinDuration=.8;
+  const smooth=t=>t*t*(3-2*t);
+  // All three share the take-off pose. Each branch begins where the previous
+  // one left off, so holding the button never snaps the kart to a new angle.
+  function trickPose(level,time){
+    const first=airTricks[2].hold,second=airTricks[3].hold;
+    const turn=(from,to)=>smooth(clamp((time-from)/(to-from),0,1));
+    const duration=airTricks[level].duration;
+    if(time<first){
+      const lift=Math.sin(time/first*Math.PI/2);
+      return {pitch:-.47*lift,roll:.66*lift};
+    }
+    if(level===1){
+      const t=turn(first,duration);
+      return {pitch:-.47*(1-t),roll:lerp(.66,TAU,t)};
+    }
+    if(time<second){
+      const t=(time-first)/(second-first);
+      return {pitch:lerp(-.47,-2.36,t*t),roll:lerp(.66,.38,smooth(t))};
+    }
+    const t=clamp((time-second)/(duration-second),0,1);
+    // Hermite interpolation matches the somersault's entry speed and
+    // decelerates to a level, wheels-down finish.
+    const slope=2*(2.36-.47)/(second-first)*(duration-second);
+    const pitch=lerp(-2.36,-TAU,smooth(t))-slope*t*(1-t)*(1-t);
+    return {pitch,roll:lerp(.38,level===3?TAU:0,smooth(t))};
+  }
   const roadWidth=(track,s)=>track.widthAt?.(s)??track.halfWidth;
   const TURBO_SPEED=185*SPEED_SCALE,TRACTION=980;
   const boostPower=k=>k.quayTimer>0?310*SPEED_SCALE:TURBO_SPEED;
@@ -77,12 +110,62 @@
         yawRate:0,steeringAngle:0,reverseHold:0,slipAngle:0,longitudinalAcceleration:0,lateralAcceleration:0,wheelTravel:0,previousPose:null,
         aiProfile:DIFFICULTIES.normal,aiPlanTimer:0,aiPlanLane:0,aiTargetLane:offset,aiDriftCooldown:0,aiHazardSpeed:Infinity,
         slipstream:0,slipstreamTarget:null,gear:1,rpm:1200,shiftTimer:0,throttle:0,braking:false,
-        driftHeld:false,trickWindow:0,trickReady:false,trickTimer:0,tricks:0,landingTimer:0,boostKind:"",overtakes:0,blocks:0});
+        driftHeld:false,driftPressed:false,failedLanding:false,tricks:0,landingTimer:0,boostKind:"",overtakes:0,blocks:0});
+      this.clearTrick();
+    }
+    clearTrick(){
+      this.trickLevel=0;
+      this.trickTime=0;
+      this.trickLocked=false;
+    }
+    get trick(){return airTricks[this.trickLevel];}
+    get trickComplete(){return Boolean(this.trick&&this.trickTime>=this.trick.duration);}
+    get landingAngle(){
+      return this.failedLanding&&this.spinTimer>0?TAU*smooth(1-this.spinTimer/landingSpinDuration):0;
+    }
+    airbornePose(){
+      return this.trick&&!this.trickComplete?trickPose(this.trickLevel,this.trickTime):null;
+    }
+    updateTrick(dt){
+      if(this.spinTimer||this.finished)return;
+      if(!this.trickLevel){
+        if(!this.driftPressed)return;
+        this.trickLevel=1;
+      }
+      if(!this.driftHeld)this.trickLocked=true;
+      this.trickTime+=dt;
+      while(!this.trickLocked&&this.trickLevel<3&&this.trickTime+1e-9>=airTricks[this.trickLevel+1].hold){
+        this.trickLevel++;
+      }
+      if(this.trickTime+1e-9>=this.trick.duration)this.trickTime=this.trick.duration;
+    }
+    land(held){
+      this.gliding=false;
+      this.rampFlight=false;
+      this.airVelocity=0;
+      this.landingTimer=.32;
+      if(this.trick&&!this.trickComplete){
+        // A bad landing is a driving error even on protected launch ramps.
+        this.cancelDrift();
+        this.exitDrift=0;
+        this.yawRate=0;
+        this.boostTimer=this.quayTimer=0;
+        this.boostKind="";
+        this.failedLanding=true;
+        this.spinTimer=landingSpinDuration;
+        this.speed*=.65;
+      }else if((this.trickComplete||held)&&this.speed>120&&!this.spinTimer){
+        this.boostTimer=Math.max(this.boostTimer,this.trickComplete?1.1:.45);
+        this.boostKind=this.trickComplete?"TRICK-TURBO":"LANDINGSTURBO";
+        if(this.trickComplete)this.tricks++;
+        this.boosts++;
+      }
+      this.clearTrick();
     }
     cancelDrift(){this.drifting=false;this.driftTimer=0;this.driftDirection=0;}
     applySpin(duration=.85){
       if(this.starTimer>0||this.invincibleTimer>0||this.finished)return false;
-      this.exitDrift=0;this.cancelDrift();this.defending=false;this.trickReady=false;this.yawRate=0;this.spinTimer=duration;this.invincibleTimer=duration+1.3;this.speed*=.38;this.coins=Math.max(0,this.coins-2);
+      this.exitDrift=0;this.cancelDrift();this.defending=false;this.clearTrick();this.failedLanding=false;this.yawRate=0;this.spinTimer=duration;this.invincibleTimer=duration+1.3;this.speed*=.38;this.coins=Math.max(0,this.coins-2);
       return true;
     }
     releaseDrift(){
@@ -97,7 +180,7 @@
       this.x=p.x;this.y=p.y;this.elevation=p.elevation;this.slope=p.slope;this.heading=p.heading;this.velocityHeading=p.heading;
       this.lastS=p.s;this.lastX=p.x;this.lastY=p.y;this.road=track.nearest(p.x,p.y);
       this.airHeight=0;this.airVelocity=0;this.rampFlight=false;this.rampCooldown=0;this.speed=50;this.yawRate=0;this.steer=0;this.visualSteer=0;this.steeringAngle=0;this.reverseHold=0;this.slipAngle=0;
-      this.defending=false;this.trickReady=false;this.trickWindow=0;this.trickTimer=0;this.landingTimer=0;this.driftHeld=false;
+      this.defending=false;this.clearTrick();this.failedLanding=false;this.driftPressed=false;this.landingTimer=0;this.driftHeld=false;
       this.previousPose=null;this.braking=false;this.longitudinalAcceleration=0;this.lateralAcceleration=0;this.invincibleTimer=1.8;this.spinTimer=0;this.cancelDrift();this.slipstream=0;this.slipstreamTarget=null;this.gear=1;this.rpm=1200;this.shiftTimer=0;this.recoveries++;this.stuckTime=0;
     }
     rideRamp(ramp,lane,canLaunch,gap=false){
@@ -114,7 +197,8 @@
       this.airHeight=rise;
       this.airVelocity=ramp.launch*(gap?1:lerp(.86,1.04,clamp((this.speed-200)/640,0,1)));
       this.rampFlight=!gap;
-      this.rampCooldown=2;this.trickWindow=.38;this.trickReady=false;
+      this.rampCooldown=2;
+      if(this.driftPressed)this.updateTrick(0);
       return true;
     }
     velocity(){return {x:Math.cos(this.velocityHeading)*this.speed,y:Math.sin(this.velocityHeading)*this.speed};}
@@ -153,16 +237,16 @@
     }
     update(dt,input,track){
       this.previousPose={x:this.x,y:this.y,elevation:this.elevation,heading:this.heading,airHeight:this.airHeight};
-      for(const key of ["magnetTimer","decoyTimer","repairTimer","spinTimer","boostTimer","quayTimer","starTimer","invincibleTimer","hop","rampCooldown","guardFlash","waveTimer","trickTimer","landingTimer","kerbTimer","impactTimer","passTimer"])this[key]=Math.max(0,this[key]-dt);
-      const driftPressed=Boolean(input.drift&&!this.driftHeld);this.driftHeld=Boolean(input.drift);
-      if(this.airHeight>0&&driftPressed&&this.trickWindow>0&&!this.trickReady&&!this.spinTimer){this.trickReady=true;this.trickTimer=.8;}
-      this.trickWindow=Math.max(0,this.trickWindow-dt);
+      for(const key of ["magnetTimer","decoyTimer","repairTimer","spinTimer","boostTimer","quayTimer","starTimer","invincibleTimer","hop","rampCooldown","guardFlash","waveTimer","landingTimer","kerbTimer","impactTimer","passTimer"])this[key]=Math.max(0,this[key]-dt);
+      if(!this.spinTimer)this.failedLanding=false;
+      this.driftPressed=Boolean(input.drift&&!this.driftHeld);
+      this.driftHeld=Boolean(input.drift);
       const throttle=clamp(Number(input.accelerate)||0,0,1),brake=clamp(Number(input.brake)||0,0,1)*(this.drifting&&input.drift?.55:1),steer=clamp(Number(input.steer)||0,-1,1);
       this.braking=brake>0&&this.speed>0;
       const oldVelocity=this.velocity(),oldSpeed=this.speed,grounded=this.airHeight===0&&this.airVelocity<=0;
       const zone=track.zoneAt?.(this.road.s)||null;
       if(grounded&&zone==="glide"&&this.zone!==zone&&this.speed>170&&!this.spinTimer){
-        this.airVelocity=244;this.airHeight=1;this.gliding=true;this.trickWindow=.48;
+        this.airVelocity=244;this.airHeight=1;this.gliding=true;
       }
       this.zone=zone;
       const branch=track.routeAt(this.road);
@@ -294,12 +378,12 @@
         if(this.gliding){
           const lift=zone==="glide"?clamp((this.speed-240)*.48,-55,74)-this.airHeight*.34:-152;
           this.airVelocity=lerp(this.airVelocity,lift-218*brake,1-Math.exp(-2.2*dt));
-        }else this.airVelocity-=(zone==="water"?146:280)*dt;this.airHeight=Math.max(0,this.airHeight+this.airVelocity*dt);
-        if(this.airHeight===0){
-          this.gliding=false;this.rampFlight=false;this.airVelocity=0;this.landingTimer=.32;
-          if((this.trickReady||input.drift)&&this.speed>120&&!this.spinTimer){this.boostTimer=Math.max(this.boostTimer,this.trickReady?1.1:.45);this.boostKind=this.trickReady?"TRICK-TURBO":"LANDINGSTURBO";if(this.trickReady)this.tricks++;this.boosts++;}
-          this.trickReady=false;this.trickWindow=0;
-        }
+        }else this.airVelocity-=(zone==="water"?146:280)*dt;
+        const height=this.airHeight+this.airVelocity*dt;
+        // Count only the airborne fraction of the final physics step.
+        this.updateTrick(height<0?this.airHeight/-this.airVelocity:dt);
+        this.airHeight=Math.max(0,height);
+        if(!this.airHeight)this.land(input.drift);
       }
       if(grounded&&!this.shortcut&&Math.abs(this.road.distance-roadWidth(track,this.road.s))<10&&this.speed>120)this.kerbTimer=.09;
       const wall=track.corridor(this.road);
@@ -518,7 +602,10 @@
         drift=!brake&&!unsafe&&!launchAhead&&Math.sign(bend)===kart.driftDirection&&Math.abs(bend)>.00048&&kart.driftTimer<profile.driftCharge;
         if(!drift)kart.aiDriftCooldown=1.1;
       }
-      if(kart.airHeight>0&&kart.trickWindow>.22&&!kart.trickReady)drift=true;
+      if(kart.airHeight>0){
+        // Rivals tap on ascent. A drift carried off a ramp needs a release first.
+        drift=!kart.trickLevel&&!kart.driftHeld&&kart.airVelocity>125;
+      }
       const defend=Boolean(race?.incoming(kart)&&["banana","shell","redShell"].includes(kart.item));
       return {steer,accelerate:brake?false:clamp((targetSpeed-speed)/24+.35,0,1),brake,
         drift,defend,itemPressed:!defend&&this.shouldUseItem(kart,race,cornerSpeed,cruise)};
@@ -717,7 +804,7 @@
       const launch=item==="shell"?{slot:k.itemCharges-1,guard:k.defending,air:k.airHeight,backwards}:null;
       this.consumeItem(k);
       if(item==="magnet")k.magnetTimer=5;
-      if(item==="repair"){k.spinTimer=0;k.repairTimer=1.6;k.invincibleTimer=Math.max(k.invincibleTimer,1.6);}
+      if(item==="repair"){k.spinTimer=0;k.failedLanding=false;k.repairTimer=1.6;k.invincibleTimer=Math.max(k.invincibleTimer,1.6);}
       if(item==="decoy")k.decoyTimer=6;
       if(item==="gust"){
         k.waveTimer=.55;
@@ -797,7 +884,7 @@
         if(k.airHeight<4)for(let i=0;i<pads.length;i++){
           if(data.onBoostPad(k,pads[i])){index=i;break;}
         }
-        if(index!==-1&&index!==k.padIndex){
+        if(index!==-1&&index!==k.padIndex&&!k.failedLanding){
           const quay=pads[index].quay,duration=quay?3.4:1.3;
           if(quay)k.quayTimer=duration;
           // The marked run-up protects a clean line during the last stretch over water.
@@ -851,7 +938,7 @@
   }
   class InputManager {
     constructor(){
-      this.keys=new Set();this.pointers=new Map();this.stick=null;this.itemPressed=false;this.enabled=false;this.previousItem=false;this.recoveryPressed=false;this.commandPad=null;this.previousCommands={pause:false,recover:false};
+      this.driftTaps=new Set();this.keys=new Set();this.pointers=new Map();this.stick=null;this.itemPressed=false;this.enabled=false;this.previousItem=false;this.recoveryPressed=false;this.commandPad=null;this.previousCommands={pause:false,recover:false};
       if(typeof document==="undefined")return;
       window.addEventListener("keydown",e=>{
         if(!this.enabled||/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target?.tagName))return;
@@ -861,12 +948,14 @@
           this.keys.add(e.code);return;
         }
         if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space","ShiftLeft","ShiftRight","KeyW","KeyA","KeyS","KeyD","KeyX","KeyZ","KeyC","KeyV"].includes(e.code)){
+          if(!e.repeat&&["ShiftLeft","ShiftRight","KeyX"].includes(e.code))this.driftTaps.add(Boolean(this.split&&e.code==="ShiftRight"));
           e.preventDefault();if((e.code==="Space"||e.code==="KeyZ")&&!this.keys.has(e.code))this.itemPressed=true;this.keys.add(e.code);
         }
       });
       window.addEventListener("keyup",e=>this.keys.delete(e.code));
     }
     setControl(name,active,pointer=0){
+      if(active&&name==="drift")this.driftTaps.add(false);
       if(active){this.pointers.set(pointer,name);if(name==="item")this.itemPressed=true;if(name==="recover")this.recoveryPressed=true;}else this.pointers.delete(pointer);
     }
     bindStick(base){
@@ -941,6 +1030,7 @@
         defend ||= pad.buttons[4]?.pressed;launch ||= trigger(7)>.1||pad.buttons[0]?.pressed||pad.buttons[5]?.pressed;
         const item=Boolean(pad.buttons[2]?.pressed);if(item&&!this[edge])fired=true;this[edge]=item;
       }else this[edge]=false;
+      if(this.driftTaps.delete(second))drift=true;
       const input={steer,accelerate:brake?false:accelerate,brake,drift,itemPressed:Boolean(fired),lookBack:Boolean(lookBack),defend:Boolean(defend),launch:Boolean(launch)};
       if(!second&&!this.split&&this.stick&&Math.abs(this.stick.steer)>Math.abs(steer)){
         input.steer=this.stick.steer;input.analogSteer=true;
@@ -948,7 +1038,7 @@
       if(second)this.secondItem=false;else this.itemPressed=false;return input;
     }
     read(autoGas=false){return this.readSeat(false,autoGas);}
-    reset(){this.releaseStick(this.stick?.pointer);this.secondItem=this.secondRecover=this.previousSecond=false;this.keys.clear();this.pointers.clear();this.itemPressed=false;this.previousItem=false;this.recoveryPressed=false;}
+    reset(){this.driftTaps.clear();this.releaseStick(this.stick?.pointer);this.secondItem=this.secondRecover=this.previousSecond=false;this.keys.clear();this.pointers.clear();this.itemPressed=false;this.previousItem=false;this.recoveryPressed=false;}
   }
   class AudioManager {
     constructor(){this.enabled=true;this.context=null;this.mix={music:.7,engine:.85,effects:1};}
@@ -1360,7 +1450,12 @@
       const ghost=race.ghost?.pose(race.elapsed);
       if(ghost){ctx.save();ctx.translate(ghost.x,ghost.y);ctx.rotate(ghost.heading);ctx.globalAlpha=.35;ctx.fillStyle="#a3f4ff";ctx.fillRect(-30,-17,65,34);ctx.strokeStyle="#efffff";ctx.lineWidth=3;ctx.strokeRect(-33,-27,71,54);ctx.restore();}
       for(const k of [...race.karts].reverse()){
-        ctx.save();ctx.translate(k.x,k.y);ctx.rotate(k.heading);ctx.scale(1+Math.min(.62,(k.airHeight||0)/360),1+Math.min(.62,(k.airHeight||0)/360));
+        ctx.save();ctx.translate(k.x,k.y);ctx.rotate(k.heading+k.landingAngle);ctx.scale(1+Math.min(.62,(k.airHeight||0)/360),1+Math.min(.62,(k.airHeight||0)/360));
+        const pose=k.airbornePose();
+        if(pose){
+          ctx.rotate(Math.sin(pose.roll)*.28);
+          ctx.scale(.18+.82*Math.abs(Math.cos(pose.pitch)),.18+.82*Math.abs(Math.cos(pose.roll)));
+        }
         if(k.driver.id==="max")this.drawRodlyn(k);
         else if(k.driver.id==="luna")this.drawMaanesegl(k);
         else if(k.driver.id==="freja")this.drawRosenfalk(k);
@@ -1438,8 +1533,8 @@
           const defend=["banana","shell","redShell"].includes(k.item);
           message=defend?"Raket · hold "+block:k.item==="horn"?"Raket · "+use:"Raket bag dig!";
         }else if(k.gustTimer)message="Vindstød · brems!";
-        else if(k.rampFlight&&k.trickWindow>0&&!k.trickReady&&!k.spinTimer){
-          message="Drift nu!";kind="trick";
+        else if(k.airHeight>0&&!k.trick&&!k.spinTimer){
+          message=k.driftHeld?"Slip og tryk igen":"Hold drift for trick";kind="trick";
         }else{
           const crossing=race.track.obstacles.find(o=>o.name&&o.s>k.road.s&&o.s-k.road.s<Math.max(300,k.speed*1.7));
           if(crossing)message=crossing.name+" krydser!";
@@ -1447,13 +1542,14 @@
       }
       ui.notice.hidden=!message;ui.notice.dataset.kind=kind;write(ui.notice,message);
       const level=driftLevel(k.driftTimer),stage=driftStages[level];
-      const effect=k.guardFlash?"Blokeret!":k.trickReady?"Trick!":k.drifting?level?stage.name+" · slip":"Lader turbo":
+      const effect=k.failedLanding?"Mislykket landing":k.trick?k.trick.name+(k.trickComplete?" ✓":""):
+        k.guardFlash?"Blokeret!":k.drifting?level?stage.name+" · slip":"Lader turbo":
         k.boostTimer?k.boostKind||"Turbo!":k.slipstream>.95?"Slipstrøm!":k.gliding?"Brems for at lande":"";
       ui.power.hidden=k.finished||!effect||countdown||go;
       write(ui.effect,effect);
-      ui.power.style.setProperty("--charge",k.drifting?stage.color:"#ffe05e");
-      ui.charge.hidden=!k.drifting;
-      ui.charge.style.setProperty("--amount",Math.min(1,k.driftTimer/driftStages[3].time));
+      ui.power.style.setProperty("--charge",k.trick?.color||(k.drifting?stage.color:"#ffe05e"));
+      ui.charge.hidden=!(k.drifting||k.trick);
+      ui.charge.style.setProperty("--amount",k.trick?k.trickTime/k.trick.duration:Math.min(1,k.driftTimer/driftStages[3].time));
     };
   }
 
@@ -1677,6 +1773,7 @@
     update(dt){
       if(this.paused)return;
       const player=this.race.player,coins=player?.coins||0,boosts=player?.boosts||0,spin=player?.spinTimer||0,charge=player?.driftTimer||0,item=player?.item,state=this.race.state,lap=player?.lap;
+      const previousTrick=player?.trickLevel;
       const controls=this.input.enabled?this.input.read(this.autoGas):EMPTY;this.lookBack=controls.lookBack;
       if(this.lobby?.active)this.lobby.input(controls);
       else if(this.input.split){
@@ -1691,6 +1788,7 @@
       if(state==="countdown"&&this.race.state==="racing")this.audio.tone(840,.3,"triangle");
       if(player?.coins>coins)this.audio.tone(1200,.08);
       if(player?.boosts>boosts){this.audio.tone(720,.2,"triangle");this.showToast(player.boostKind||"TURBO!");}
+      if(player?.trickLevel>previousTrick)this.audio.tone([0,550,735,980][player.trickLevel],.09,"triangle",.12);
       const stage=driftLevel(player?.driftTimer);
       if(stage>driftLevel(charge))this.audio.tone([0,660,880,1100][stage],.12,"triangle",.15);
       if(player?.item&&player.item!==item)this.audio.tone(990,.12,"triangle",.14);
@@ -1772,30 +1870,42 @@
       const alert=p.gustTimer?"≋ VINDSTØD · HOLD BREMSEN":threat?warning:crossing?"⚠ "+crossing.name+" krydser banen":p.magnetTimer?"MAGNETFELT":p.decoyTimer?"LOKKEBIL":p.repairTimer?"BESKYTTET":p.gliding?"SVÆV · BREMS FOR AT LANDE":p.zone==="water"?"UNDER VAND · DRIFT FOR OPDRIFT":p.zone==="magnet"?"MAGNETGREB":"";
       this.$("incoming-warning").hidden=!alert;this.$("incoming-warning").textContent=alert;
       this.$("kart-touch-defend").hidden=this.mode==="time";this.$("kart-touch-defend").disabled=!canDefend;
-      // Show the cue on approach, and clear the sightline as soon as the window closes.
+      const airborne=p.airHeight>0&&!p.spinTimer;
+      const driftButton=document.querySelector('[data-kart-control="drift"]');
+      const action=airborne?"TRICK":"DRIFT";
+      if(driftButton.textContent!==action){
+        driftButton.textContent=action;
+        driftButton.setAttribute("aria-label",airborne?"Hold for et længere lufttrick":"Drift");
+      }
       if(!this.toastUntil){
         const approaching=!p.airHeight&&p.speed>150&&!p.rampCooldown&&this.track.ramps.some(ramp=>
           ramp.s>=p.road.s&&ramp.s-p.road.s<p.speed*.85&&Math.abs(p.road.lateral)<ramp.halfWidth&&
           Math.abs(angleDelta(p.velocityHeading,ramp.heading))<1);
-        const prompt=this.race.state==="racing"&&!p.spinTimer&&(approaching||p.rampFlight&&p.trickWindow>0&&!p.trickReady);
+        const prompt=this.race.state==="racing"&&!p.spinTimer&&(approaching||airborne&&!p.trick);
         const toast=this.$("kart-toast");
         toast.classList.toggle("visible",prompt);
-        if(prompt)toast.textContent=approaching?"DRIFT ved afsæt · Landingsturbo":"Tryk DRIFT nu!";
+        if(prompt)toast.textContent=approaching?"Tryk DRIFT i luften":p.driftHeld?"Slip og tryk igen for trick":"Tryk for rulning · Hold for salto";
       }
       const moment=this.$("race-moment");
-      moment.hidden=!(p.trickReady||p.guardFlash>0||p.waveTimer>0||p.boostTimer>0);
-      moment.textContent=p.guardFlash>0?"BLOKERET!":p.waveTimer>0?"TRYKBØLGE!":p.trickReady?"TRICK!":p.boostKind||"TURBO!";
-      moment.dataset.kind=p.trickReady?"trick":p.guardFlash>0?"guard":"boost";
+      moment.hidden=!(p.failedLanding||p.guardFlash||p.waveTimer||(!p.trick&&p.boostTimer));
+      moment.textContent=p.failedLanding?"SKÆV LANDING!":p.guardFlash?"BLOKERET!":p.waveTimer?"TRYKBØLGE!":p.boostKind||"TURBO!";
+      moment.dataset.kind=p.failedLanding?"miss":p.guardFlash?"guard":"boost";
       this.$("launch-hint").hidden=this.race.state!=="countdown";
       this.$("launch-hint").textContent=this.race.startTooEarly?"SLIP · Vent på 2":this.race.startCharge>.18?"HOLD!":this.race.countdown<=2.15&&this.race.countdown>1?"GIV GAS NU!":this.autoGas?"Hold DRIFT ved 2":"Hold GAS ved 2";
       document.querySelector('[data-kart-control="item"]').setAttribute("aria-label",ammo?"Skyd Puls, "+ammo:"Brug item");
       this.$("kart-item").setAttribute("aria-label",ammo?"Skyd Puls, "+ammo:item?`Brug ${item.name}: ${item.help}`:this.mode==="time"?"Alle tre turboer er brugt":"Ingen item. Saml en itemboks på banen.");
       this.$("touch-item-icon").textContent=item?.icon||"◆";
       const level=driftLevel(p.driftTimer),stage=driftStages[level],meter=this.$("drift-meter");
-      this.$("drift-fill").style.width=Math.min(100,p.driftTimer/driftStages[3].time*100)+"%";
-      meter.dataset.level=String(level);meter.style.setProperty("--drift",stage.color);
-      this.$("drift-label").textContent=p.drifting?(level?stage.name+" · SLIP":"LADER TURBO"):p.boostTimer>0?"TURBO!":p.offroad?"TILBAGE PÅ ASFALTEN":"DRIFT";
-      this.$("drift-meter").classList.toggle("active",p.drifting||p.boostTimer>0);
+      const progress=p.trick?p.trickTime/p.trick.duration:Math.min(1,p.driftTimer/driftStages[3].time);
+      this.$("drift-fill").style.width=(progress*100)+"%";
+      meter.dataset.level=String(p.trickLevel||level);
+      meter.classList.toggle("trick",Boolean(p.trick));
+      meter.hidden=!moment.hidden&&!p.trick&&!p.drifting;
+      meter.style.setProperty("--drift",p.trick?.color||stage.color);
+      this.$("drift-label").textContent=p.trick?
+        p.trickLevel+" · "+p.trick.name.toUpperCase()+(p.trickComplete?" ✓":""):
+        p.drifting?(level?stage.name+" · SLIP":"LADER TURBO"):p.boostTimer>0?"TURBO!":p.offroad?"TILBAGE PÅ ASFALTEN":"DRIFT";
+      meter.classList.toggle("active",Boolean(p.trick||p.drifting||p.boostTimer));
       this.$("kart-countdown").hidden=this.race.state!=="countdown"&&!(this.race.state==="racing"&&this.race.elapsed<.7);
       this.$("kart-countdown").textContent=this.race.state==="countdown"?Math.ceil(this.race.countdown):"KØR!";
       document.body.classList.toggle("kart-boosting",p.boostTimer>0&&!this.paused);this.drawMinimap();

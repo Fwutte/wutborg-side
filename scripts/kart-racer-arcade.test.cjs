@@ -93,12 +93,65 @@ test('braking inside a drift reduces speed without discarding its charge',()=>{
  for(let i=0;i<10;i++)k.update(1/60,{...gas,steer:.7,drift:true,brake:true},straight);
  assert.ok(k.drifting);assert.ok(k.speed<before);assert.ok(k.driftTimer>=charge);
 });
-test('an early airborne drift press latches a trick until landing; late presses do not',()=>{
- const k=kartFor();k.airHeight=1;k.airVelocity=160;k.trickWindow=.38;
- k.update(1/60,{...gas,drift:true},straight);assert.ok(k.trickReady);
- for(let i=0;i<100&&k.airHeight>0;i++)k.update(1/60,gas,straight);
- assert.equal(k.tricks,1);assert.ok(k.boostTimer>.9);assert.equal(k.boostKind,'TRICK-TURBO');
- const late=kartFor();late.airHeight=25;late.airVelocity=-70;late.trickWindow=0;late.update(1/60,{...gas,drift:true},straight);assert.equal(late.trickReady,false);
+test('a late press starts immediately, release locks the trick and a clean landing counts once',()=>{
+ const k=kartFor();
+ k.airHeight=260;k.airVelocity=0;
+ for(let i=0;i<27;i++)k.update(1/60,gas,straight);
+ assert.ok(k.airVelocity<0);
+ k.update(1/60,{...gas,drift:true},straight);
+ assert.equal(k.trickLevel,1);assert.ok(k.airbornePose().roll>0);
+ k.update(1/60,gas,straight);
+ while(k.airHeight)k.update(1/60,{...gas,drift:true},straight);
+ assert.equal(k.tricks,1);assert.equal(k.boosts,1);assert.equal(k.boostKind,'TRICK-TURBO');
+ assert.equal(k.trickLevel,0);assert.equal(k.spinTimer,0);
+});
+test('holding selects three continuous moves at 0.3 and 0.7 seconds',()=>{
+ for(const [frames,level] of [[1,1],[17,1],[18,2],[41,2],[42,3],[120,3]]){
+  const k=kartFor();k.airHeight=10;k.airVelocity=340;
+  let previous;
+  for(let i=0;k.airHeight;i++){
+   k.update(1/60,{...gas,drift:i<frames},straight);
+   const pose=k.airbornePose();
+   if(i===frames-1)assert.equal(k.trickLevel,level);
+   if(pose&&previous){
+    assert.ok(Math.abs(previous.pitch-pose.pitch)<.28);
+    assert.ok(Math.abs(previous.roll-pose.roll)<.32);
+   }
+   previous=pose;
+   if(i===100){assert.equal(k.trickLevel,level);assert.ok(k.trickComplete);assert.equal(pose,null);}
+  }
+  assert.equal(k.tricks,1);assert.equal(k.boosts,1);assert.equal(k.spinTimer,0);
+ }
+});
+test('landing in any unfinished trick forces one spin even with launch protection',()=>{
+ for(const frames of [1,28,51]){
+  const k=kartFor();k.airHeight=190;k.airVelocity=50;k.invincibleTimer=4;k.coins=5;k.boostTimer=2;
+  for(let i=0;i<frames;i++)k.update(1/60,{...gas,drift:true},straight);
+  assert.ok(k.airbornePose());k.airHeight=.1;k.airVelocity=-80;
+  k.update(1/60,gas,straight);
+  assert.ok(k.failedLanding&&k.spinTimer>0);assert.equal(k.tricks,0);assert.equal(k.boostTimer,0);
+  assert.equal(k.coins,5);assert.equal(k.trickLevel,0);
+  for(let i=0;i<24;i++)k.update(1/60,gas,straight);
+  assert.ok(Math.abs(k.landingAngle-Math.PI)<.001);
+  for(let i=0;i<26;i++)k.update(1/60,gas,straight);
+  assert.equal(k.spinTimer,0);assert.equal(k.failedLanding,false);
+ }
+});
+test('only time before touchdown counts on the last simulation step',()=>{
+ for(const [height,success] of [[.5,false],[1.5,true]]){
+  const k=kartFor();
+  Object.assign(k,{airHeight:height,airVelocity:-100,trickTime:.79,trickLevel:1,trickLocked:true});
+  k.update(1/60,gas,straight);
+  assert.equal(k.airHeight,0);assert.equal(k.failedLanding,!success);
+  assert.equal(k.tricks,Number(success));
+ }
+});
+test('a short touch is consumed once and carried ground drift does not start a trick',()=>{
+ const input=new InputManager();input.setControl('drift',true,1);input.setControl('drift',false,1);
+ assert.ok(input.read().drift);assert.equal(input.read().drift,false);
+ const k=kartFor();k.driftHeld=true;k.airHeight=10;k.airVelocity=-20;
+ while(k.airHeight)k.update(1/60,{...gas,drift:true},straight);
+ assert.equal(k.tricks,0);assert.equal(k.spinTimer,0);assert.equal(k.boostKind,'LANDINGSTURBO');
 });
 test('turbo retains speed over off-road while ordinary driving slows down',()=>{
  const offroad={...straight,halfWidth:10},plain=kartFor(),boosted=kartFor();plain.y=boosted.y=100;plain.road=boosted.road=offroad.nearest(0,100);boosted.boostTimer=1.7;

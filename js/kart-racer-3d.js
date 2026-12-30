@@ -1038,15 +1038,30 @@ export class KartRacer3DRenderer {
       if(k.landingTimer>0&&!e.landed&&!this.reducedMotion.matches&&!options.paused){
         for(let j=0;j<20;j++){
           const a=j*TAU/20;
-          this.emitParticle(e.group.position,j%3?"#d5faff":"#ffdc80",Math.cos(a)*7,Math.sin(a)*7);
+          this.emitParticle(e.group.position,k.failedLanding?"#ff774f":j%3?"#d5faff":"#ffdc80",Math.cos(a)*7,Math.sin(a)*7);
         }
       }
       e.landed=k.landingTimer>0;
-      e.body.rotation.y=k.spinTimer>0?Math.sin(k.spinTimer*16)*Math.PI:0;
-      e.body.rotation.x=damp(e.body.rotation.x,THREE.MathUtils.clamp((k.longitudinalAcceleration||0)/440,-1,1)*.065,8,dt);
-      e.body.userData.roll=damp(e.body.userData.roll||0,-THREE.MathUtils.clamp((k.lateralAcceleration||0)/760,-1,1)*.12,8,dt);
-      e.body.rotation.z=e.body.userData.roll+(k.trickTimer>0&&k.airHeight>0?(1-k.trickTimer/.8)*TAU:0);
-      e.body.position.y=(k.hop>0?Math.sin(k.hop/.25*Math.PI)*.25:0)+Math.sin(t*17+i)*Math.min(k.speed/18000,.02)-(k.landingTimer>0?Math.sin(k.landingTimer/.32*Math.PI)*.045:0);
+      const trick=k.airbornePose?.();
+      const motion=!this.reducedMotion.matches;
+      const chassis=e.body.userData;
+      chassis.pitch=damp(chassis.pitch||0,THREE.MathUtils.clamp((k.longitudinalAcceleration||0)/440,-1,1)*.065,8,dt);
+      chassis.roll=damp(chassis.roll||0,-THREE.MathUtils.clamp((k.lateralAcceleration||0)/760,-1,1)*.12,8,dt);
+      const spin=k.failedLanding?(motion?k.landingAngle:.22*Math.sin(k.spinTimer*12)):
+        k.spinTimer>0?Math.sin(k.spinTimer*16)*Math.PI:0;
+      e.body.rotation.set(chassis.pitch,spin,chassis.roll);
+      e.body.position.set(0,0,0);
+      if(trick){
+        const pitch=motion?trick.pitch:.12*Math.sin(trick.pitch);
+        const roll=motion?trick.roll:.18*Math.sin(trick.roll);
+        // Keep the centre of mass on the flight path while the wheels swing over it.
+        e.body.rotation.set(pitch,0,roll);
+        e.body.position.set(0,-.83,0).applyQuaternion(e.body.quaternion);
+        e.body.position.y+=.83;
+        e.body.rotation.x+=chassis.pitch;
+        e.body.rotation.z+=chassis.roll;
+      }
+      e.body.position.y+=(k.hop>0?Math.sin(k.hop/.25*Math.PI)*.25:0)+Math.sin(t*17+i)*Math.min(k.speed/18000,.02)-(k.landingTimer>0?Math.sin(k.landingTimer/.32*Math.PI)*.045:0);
       if(e.pilot){
         const {head,torso,left,right,eyes,scarf,ears,plume,blinkOffset}=e.pilot,turn=k.steer||0;
         const jump=Math.min(1,(k.airHeight||0)/60),hit=k.spinTimer||k.impactTimer?1:0;
