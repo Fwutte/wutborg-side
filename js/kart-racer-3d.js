@@ -50,11 +50,11 @@ export async function loadKartModel(){
   const [sprint,rodlyn,max]=await Promise.all([
     readKart(new URL("../assets/kart/blender/wutborg-sprint.glb?v=20261215-pilot",import.meta.url)),
     readKart(new URL("../assets/kart/blender/rodlyn.glb?v=rodlyn27",import.meta.url)).catch(error=>{
-      console.warn("Rødlyn kunne ikke hentes. Max kører i Sprint.",error);
+      console.warn("Rødlyn kunne ikke hentes. Maximus kører i Sprint.",error);
       return null;
     }),
     readKart(new URL("../assets/kart/blender/max.glb?v=max28",import.meta.url),[...rig,"MaxEyes","MaxScarf"]).catch(error=>{
-      console.warn("Max kunne ikke hentes. Bruger den oprindelige kører.",error);
+      console.warn("Maximus kunne ikke hentes. Bruger den oprindelige kører.",error);
       return null;
     })
   ]);
@@ -607,7 +607,7 @@ export class KartRacer3DRenderer {
       const numberPlate=this.sign(number,"#101a30","#fff4d8",.286,.331);
       numberPlate.rotation.x=-Math.atan2(.57,.165);
       numberPlate.position.set(0,.676,.885);
-      const badge=this.sign(driver.name.toUpperCase()+"  "+number,"#08132a","#ffd65b",.536,.151);
+      const badge=this.sign(driver.name.toUpperCase()+"  "+number,"#08132a","#ffd65b",.56,.127);
       badge.rotation.y=Math.PI;badge.position.set(0,.716,-1.449);
       body.add(numberPlate,badge);
     }else{

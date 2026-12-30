@@ -354,7 +354,7 @@
     return track;
   }
   const DRIVERS = [
-    { id:"max", name:"Max", color:"#f45140", accent:"#ffdb7c", className:"Allround", maxSpeed:562, acceleration:407, handling:2.5, weight:1 },
+    { id:"max", name:"Maximus", color:"#f45140", accent:"#ffdb7c", className:"Allround", maxSpeed:562, acceleration:407, handling:2.5, weight:1 },
     { id:"luna", name:"Luna", color:"#8d76ef", accent:"#e2d8ff", className:"Smidig", maxSpeed:540, acceleration:453, handling:2.8, weight:.85 },
     { id:"freja", name:"Freja", color:"#f080a8", accent:"#fff0d6", className:"Lynstart", maxSpeed:535, acceleration:480, handling:2.65, weight:.8 },
     { id:"otto", name:"Otto", color:"#f0bc41", accent:"#ffedba", className:"Topfart", maxSpeed:599, acceleration:362, handling:2.28, weight:1.3 },
