@@ -4,8 +4,6 @@ const list = document.querySelector("ul");
 const choose = get("choose");
 const photos = get("photos");
 const send = get("send");
-const uploader = get("uploader");
-const credit = get("credit");
 const status = get("status");
 const error = get("error");
 const queue = new Map();
@@ -52,53 +50,7 @@ function remove(item) {
   update();
 }
 
-const names = new Map();
-let selectedName = "";
-
-function addName(name) {
-  const key = name.toLocaleLowerCase("da-DK");
-  if (!name || names.has(key)) return;
-  names.set(key, name);
-  get("names").append(new Option(name, name));
-}
-
-async function loadNames() {
-  let cursor = "";
-  do {
-    const response = await fetch("/bryllup/album-data?cursor=" + encodeURIComponent(cursor), {
-      cache: "no-store", credentials: "omit"
-    });
-    if (!response.ok) return;
-    const data = await response.json();
-    for (const file of data.photos) addName(file.uploader || "");
-    cursor = data.cursor;
-  } while (cursor);
-}
-
-choose.onclick = () => {
-  uploader.value = selectedName;
-  uploader.setCustomValidity("");
-  credit.showModal();
-  uploader.focus();
-  uploader.select();
-  // Suggestions must never delay opening the form or block manual entry.
-  loadNames().catch(() => {});
-};
-get("cancel").onclick = () => credit.close();
-uploader.oninput = () => uploader.setCustomValidity("");
-get("nameForm").onsubmit = event => {
-  event.preventDefault();
-  const name = uploader.value.normalize("NFC").trim().replace(/\s+/g, " ");
-  if (!name || name.length > 60 || /[\p{Cc}\p{Bidi_Control}]/u.test(name)) {
-    uploader.setCustomValidity("Skriv dit navn eller kaldenavn.");
-    uploader.reportValidity();
-    return;
-  }
-  selectedName = name;
-  credit.close();
-  // Open the native picker synchronously within the user's OK action on mobile.
-  photos.click();
-};
+choose.onclick = () => photos.click();
 photos.onchange = () => {
   error.textContent = "";
   for (const file of photos.files) {
@@ -112,14 +64,14 @@ photos.onchange = () => {
     img.loading = "lazy";
     img.onerror = () => img.remove(); // Some browsers can upload HEIC but cannot display it.
     const name = document.createElement("span");
-    name.textContent = selectedName + " · " + file.name;
+    name.textContent = file.name;
     name.title = file.name;
     const state = document.createElement("strong");
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = "×";
     button.setAttribute("aria-label", "Fjern " + file.name);
-    const item = { file, row, state, uploader: selectedName, id: crypto.randomUUID(), url: URL.createObjectURL(file) };
+    const item = { file, row, state, id: crypto.randomUUID(), url: URL.createObjectURL(file) };
     img.src = item.url;
     button.onclick = () => remove(item);
     row.append(img, name, state, button);
@@ -145,10 +97,7 @@ form.onsubmit = async event => {
     try {
       response = await fetch("/bryllup/upload", {
         method: "POST", body: item.file, signal: controller.signal, redirect: "error",
-        headers: {
-          "X-Upload-Id": item.id,
-          "X-Photo-Name": encodeURIComponent(item.uploader)
-        }
+        headers: { "X-Upload-Id": item.id }
       });
     } catch {
       // Keep the file and upload ID for a retry, even after a timeout.
@@ -156,7 +105,6 @@ form.onsubmit = async event => {
       clearTimeout(timer);
     }
     if (response?.status === 204) {
-      addName(item.uploader);
       saved++;
       remove(item);
       continue;
@@ -167,10 +115,6 @@ form.onsubmit = async event => {
       item.state.textContent = "Ukendt format";
       error.textContent = "Vælg JPEG, PNG, WebP, HEIC, HEIF eller AVIF.";
       continue;
-    }
-    if (response?.status === 422) {
-      error.textContent = "Tjek navnet, og brug højst 60 tegn.";
-      break;
     }
     if (response?.status === 403) {
       error.textContent = "Åbn uploadsiden igen, og prøv forfra.";

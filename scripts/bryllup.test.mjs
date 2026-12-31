@@ -12,7 +12,7 @@ async function upload({method = 'POST', body = photo, headers = {}, put = assert
     method, body: method === 'POST' ? body : null,
     headers: {
       Origin: origin,
-      'X-Upload-Id': id, 'X-Photo-Name': encodeURIComponent('  Søren   Øst  '), 'Content-Length': String(body.length), ...headers
+      'X-Upload-Id': id, 'Content-Length': String(body.length), ...headers
     }
   });
   const result = await onRequest({request, env: { WEDDING_PHOTOS: {put}, WEDDING_UPLOADS_CLOSED: String(closed) }});
@@ -31,26 +31,23 @@ test('Upload rejects reads and cross-origin submissions and respects closure', a
 
 test('Reject unsafe names, size mismatches and renamed files before storage', async () => {
   assert.equal(await upload({headers: {'X-Upload-Id': '../test'}}), 400);
-  for (const name of ['', '%20', 'a'.repeat(61), '%zz', '%00']) {
-    assert.equal(await upload({headers:{'X-Photo-Name':name}}),422);
-  }
   assert.equal(await upload({headers: {'Content-Length': '25000001'}}), 413);
   assert.equal(await upload({headers: {'Content-Length': '1'}}), 400);
   assert.equal(await upload({body: '<svg onload="alert(1)"></svg>', headers: {'Content-Type':'image/png'}}), 415);
 });
 
-test('Upload without credentials preserves bytes and prevents overwrites on retry', async () => {
+test('Upload without name or credentials preserves bytes and prevents overwrites on retry', async () => {
   let writes = 0;
   const put = async (path, data, options) => {
     assert.equal(path, id + '.webp');
     assert.deepEqual(Buffer.from(data), photo);
     assert.deepEqual(options.onlyIf, {etagDoesNotMatch: '*'});
-    assert.deepEqual(options.customMetadata,{uploader:'Søren Øst'});
+    assert.equal(options.customMetadata, undefined);
     writes++;
     return writes === 1 ? {} : null;
   };
   assert.equal(await upload({put}), 204);
-  assert.equal(await upload({put}), 204);
+  assert.equal(await upload({put, headers:{'X-Photo-Name':'Old client'}}), 204);
   assert.equal(writes, 2);
   assert.equal(await upload({put: async () => { throw Error('offline'); }}), 503);
 });

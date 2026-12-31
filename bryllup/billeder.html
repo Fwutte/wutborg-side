@@ -7,8 +7,8 @@
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#fff9ef">
   <title>Del dine billeder · Vores bryllup</title>
-  <link rel="stylesheet" href="/css/bryllup.css?v=name">
-  <script type="module" src="/js/bryllup.js?v=name"></script>
+  <link rel="stylesheet" href="/css/bryllup.css?v=direct">
+  <script type="module" src="/js/bryllup.js?v=direct"></script>
 </head>
 <body>
   <main>
@@ -28,16 +28,5 @@
       <button id="send" hidden>Del offentligt</button>
     </form>
   </main>
-  <dialog id="credit" aria-labelledby="nameLabel">
-    <form id="nameForm">
-      <label id="nameLabel" for="uploader">Navn i det offentlige album</label>
-      <input id="uploader" list="names" maxlength="60" autocomplete="given-name" placeholder="Vælg eller skriv dit navn" required autofocus>
-      <datalist id="names"></datalist>
-      <div class="actions">
-        <button id="cancel" type="button">Annuller</button>
-        <button type="submit">OK</button>
-      </div>
-    </form>
-  </dialog>
 </body>
 </html>
