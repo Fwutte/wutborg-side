@@ -8,6 +8,8 @@ const uploader = get("uploader");
 const credit = get("credit");
 const status = get("status");
 const error = get("error");
+const transfer = get("transfer");
+const progress = get("progress");
 const queue = new Map();
 let busy = false;
 let saved = 0;
@@ -37,12 +39,11 @@ function update() {
   const count = queue.size;
   choose.classList.toggle("selected", !!count);
   choose.querySelector("span").textContent = count || saved ? "Vælg flere billeder" : "Vælg billeder";
-  send.hidden = !count;
-  send.textContent = busy ? "Sender …" : "Upload " + count + (count === 1 ? " billede" : " billeder");
+  send.hidden = busy || !count;
+  send.textContent = "Upload " + count + (count === 1 ? " billede" : " billeder");
   choose.disabled = send.disabled = busy;
   for (const button of list.querySelectorAll("button")) button.disabled = busy;
-  status.textContent = busy ? "Hold siden åben. " + count + " tilbage." :
-    saved ? (count ? "" : "Tak! ") + saved + (saved === 1 ? " billede er gemt." : " billeder er gemt.") : "";
+  if (!busy) status.textContent = saved ? (count ? "" : "Tak! ") + saved + (saved === 1 ? " billede er gemt." : " billeder er gemt.") : "";
 }
 
 function remove(item) {
@@ -105,6 +106,7 @@ get("nameForm").onsubmit = event => {
   photos.click();
 };
 photos.onchange = () => {
+  transfer.hidden = true;
   error.textContent = "";
   for (const file of photos.files) {
     if (!file.size || file.size > 25_000_000) {
@@ -135,55 +137,108 @@ photos.onchange = () => {
   update();
 };
 
+// Fetch does not expose upload progress. XHR reports bytes handed to the network.
+function upload(item, onProgress) {
+  return new Promise(resolve => {
+    const xhr = new XMLHttpRequest();
+    let idleTimer;
+    // Allow slow uploads to continue while they are still making progress.
+    function resetTimer() {
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => xhr.abort(), 180000);
+    }
+    function finish(code) {
+      clearTimeout(idleTimer);
+      resolve(code);
+    }
+    try {
+      xhr.open("POST", "/bryllup/upload");
+      xhr.setRequestHeader("X-Upload-Id", item.id);
+      xhr.setRequestHeader("X-Photo-Name", encodeURIComponent(item.uploader));
+      xhr.upload.onprogress = event => {
+        resetTimer();
+        onProgress(Math.min(event.loaded, item.file.size));
+      };
+      xhr.upload.onload = () => {
+        resetTimer();
+        onProgress(item.file.size);
+      };
+      xhr.onloadend = () => finish(xhr.status);
+      resetTimer();
+      xhr.send(item.file);
+    } catch {
+      finish(0);
+    }
+  });
+}
+
 form.onsubmit = async event => {
   event.preventDefault();
   if (busy || !queue.size) return;
+  const batch = [...queue.values()];
+  const total = batch.reduce((sum, item) => sum + item.file.size, 0);
+  let sent = 0;
+  let completed = 0;
+  let next = 0;
+  let stopped = false;
+
+  function displayProgress() {
+    // Reserve completion for the storage acknowledgement, even after the last byte.
+    const done = completed === batch.length;
+    const percent = done ? 100 : Math.min(99, Math.floor(100 * sent / total));
+    progress.value = percent;
+    get("percent").textContent = percent + " %";
+    get("phase").textContent = done ? "Gemt" : sent === total ? "Gemmer …" : "Sender billeder …";
+    const text = completed + " af " + batch.length + " gemt · Hold siden åben";
+    if (!done && status.textContent !== text) status.textContent = text;
+  }
+
+  async function worker() {
+    while (!stopped && next < batch.length) {
+      const item = batch[next++];
+      item.state.className = "";
+      item.state.textContent = "Sender …";
+      let loaded = 0;
+      const code = await upload(item, bytes => {
+        sent += bytes - loaded;
+        loaded = bytes;
+        item.state.textContent = bytes === item.file.size ? "Gemmer …" :
+          Math.floor(100 * bytes / item.file.size) + " %";
+        displayProgress();
+      });
+      if (code === 204) {
+        sent += item.file.size - loaded;
+        completed++;
+        saved++;
+        addName(item.uploader);
+        remove(item);
+        displayProgress();
+        continue;
+      }
+
+      // Keep the original file and ID for retries. Let the other in-flight upload finish.
+      sent -= loaded;
+      item.state.className = "failed";
+      item.state.textContent = code === 415 ? "Ukendt format" : "Ikke gemt";
+      if (stopped) return;
+      stopped = code !== 415;
+      error.textContent = ({
+        415: "Vælg JPEG, PNG, WebP, HEIC, HEIF eller AVIF.",
+        422: "Tjek navnet, og brug højst 60 tegn.",
+        403: "Åbn uploadsiden igen, og prøv forfra."
+      })[code] || "Upload blev afbrudt. Tjek forbindelsen, og prøv igen.";
+      displayProgress();
+    }
+  }
+
   error.textContent = "";
   busy = true;
   update();
-  for (const item of queue.values()) {
-    item.state.className = "";
-    item.state.textContent = "Sender …";
-    let response;
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 180000);
-    try {
-      response = await fetch("/bryllup/upload", {
-        method: "POST", body: item.file, signal: controller.signal, redirect: "error",
-        headers: {
-          "X-Upload-Id": item.id,
-          "X-Photo-Name": encodeURIComponent(item.uploader)
-        }
-      });
-    } catch {
-      // Keep the file and upload ID for a retry, even after a timeout.
-    } finally {
-      clearTimeout(timer);
-    }
-    if (response?.status === 204) {
-      addName(item.uploader);
-      saved++;
-      remove(item);
-      continue;
-    }
-    item.state.className = "failed";
-    item.state.textContent = "Ikke gemt";
-    if (response?.status === 415) {
-      item.state.textContent = "Ukendt format";
-      error.textContent = "Vælg JPEG, PNG, WebP, HEIC, HEIF eller AVIF.";
-      continue;
-    }
-    if (response?.status === 422) {
-      error.textContent = "Tjek navnet, og brug højst 60 tegn.";
-      break;
-    }
-    if (response?.status === 403) {
-      error.textContent = "Åbn uploadsiden igen, og prøv forfra.";
-    } else {
-      error.textContent = "Upload blev afbrudt. Tjek forbindelsen, og prøv igen.";
-    }
-    break;
-  }
+  transfer.hidden = false;
+  displayProgress();
+  transfer.scrollIntoView({ block: "nearest" });
+  await Promise.all([worker(), worker()]);
   busy = false;
+  transfer.hidden = completed !== batch.length;
   update();
 };

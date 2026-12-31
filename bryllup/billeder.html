@@ -7,8 +7,8 @@
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#fff9ef">
   <title>Del dine billeder · Vores bryllup</title>
-  <link rel="stylesheet" href="/css/bryllup.css?v=navn2">
-  <script type="module" src="/js/bryllup.js?v=navn2"></script>
+  <link rel="stylesheet" href="/css/bryllup.css?v=progress1">
+  <script type="module" src="/js/bryllup.js?v=progress1"></script>
 </head>
 <body>
   <main>
@@ -24,6 +24,13 @@
       </button>
       <p id="error" role="alert"></p>
       <ul></ul>
+      <div id="transfer" hidden>
+        <div class="summary">
+          <label for="progress" id="phase">Sender billeder</label>
+          <strong id="percent"></strong>
+        </div>
+        <progress id="progress" max="100" value="0"></progress>
+      </div>
       <p id="status" role="status"></p>
       <button id="send" hidden>Upload billeder</button>
     </form>

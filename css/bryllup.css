@@ -78,3 +78,36 @@ li button, .selected { color: #87263a; background: transparent }
 .actions button { font-size: 16px; padding: 12px 6px }
 #cancel { color: #87263a; background: transparent }
 #confirmName:disabled { cursor: default; opacity: .45 }
+#transfer { margin-top: 20px; color: #7d1e30; font-variant-numeric: tabular-nums }
+.summary { display: flex; justify-content: space-between; align-items: baseline; gap: 8px }
+#progress {
+  display: block;
+  appearance: none;
+  border: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  width: 100%;
+  height: 14px;
+  margin-top: 8px;
+  background: #f0dad5;
+  accent-color: #87263a;
+}
+#progress::-webkit-progress-bar { background: #f0dad5 }
+#progress::-webkit-progress-value { background: #87263a; border-radius: 12px }
+#progress::-moz-progress-bar { background: #87263a; border-radius: 12px }
+#transfer:not([hidden]) + #status { font-size: 15px; margin: 8px 0 0 }
+@media (prefers-reduced-motion: no-preference) {
+  #transfer:has(progress:not([value="100"])) #phase::before {
+    content: "";
+    display: inline-block;
+    width: .75em;
+    height: .75em;
+    margin-right: 8px;
+    vertical-align: -.1em;
+    border-radius: 50%;
+    border: 2px solid #e8c6ba;
+    border-top-color: currentColor;
+    animation: sending .9s linear infinite;
+  }
+  @keyframes sending { to { transform: rotate(360deg) } }
+}
