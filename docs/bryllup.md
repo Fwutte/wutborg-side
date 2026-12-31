@@ -1,6 +1,6 @@
 # Bryllupsbilleder
 
-Gæstesiden er `/bryllup/billeder`. Den korte adresse `/bryllup-billeder` viderestiller hertil. Der er intet offentligt galleri. Gæster kan kun sende billeder med gyldig kode. Alle med linket kan sende filer, så del det kun med gæsterne.
+Gæstesiden er `/bryllup/billeder`. Den korte adresse `/bryllup-billeder` viderestiller hertil. Albummet på `/admin` er offentligt. Gæster kan kun sende billeder med gyldig kode. Alle med linket kan sende filer, så del det kun med gæsterne.
 
 ## Før åbning
 
@@ -20,6 +20,4 @@ Kør `node scripts/bryllup.test.mjs` og `node scripts/private-preview/active-sit
 
 ## Skrivebeskyttet album
 
-Åbn det private link til `/admin#album=…` på egen enhed. Browseren husker adgangen i 30 dage med en sikker HttpOnly-cookie begrænset til /bryllup/album. I den periode virker /admin direkte. Linket giver adgang til originalerne, også eventuelle GPS-oplysninger. Del det ikke med gæsterne. Luk adgangen på en delt enhed ved at rydde webstedsdata og fjerne linket fra historikken.
-
-Brug en separat tilfældig hemmelighed på mindst 24 tegn (base64url) som WEDDING_ADMIN i Pages-produktion. Ved tab eller videresendelse skal den udskiftes, og siden skal genudgives. Hold link og QR-kode uden for Git. API’et accepterer kun GET og bruger kun list og get i bryllupslageret. Billedformater uden browserunderstøttelse kan hentes som originaler.
+Alle med adressen `/admin` kan se og hente originalfiler uden login, også eventuelle GPS-oplysninger. Gæstesiden oplyser om dette inden upload. Behold selve R2-lageret privat. Albummet accepterer kun GET og bruger kun list og get i bryllupslageret. Billedformater uden browserunderstøttelse kan hentes som originaler. Gæsternes QR-kode er kun nødvendig for at sende billeder.

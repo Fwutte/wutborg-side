@@ -12,14 +12,9 @@ let page = 0;
 let current = 0;
 let controller;
 
-function accessHeaders() {
-  const link = new URLSearchParams(location.hash.slice(1)).get("album");
-  return link ? { "X-Album-Link": link } : {};
-}
-
 async function request(query, signal) {
   const response = await fetch("/bryllup/album" + query, {
-    signal, cache: "no-store", redirect: "error", headers: accessHeaders()
+    signal, cache: "no-store", redirect: "error", credentials: "omit"
   });
   if (!response.ok) throw new Error(String(response.status));
   return response;
@@ -133,9 +128,8 @@ async function refresh() {
     message.textContent = photos.length === 0 ? "Der er ingen billeder endnu." :
       photos.length === 1 ? "1 billede" : photos.length + " billeder · Nyeste først";
     draw(0);
-  } catch (error) {
-    message.textContent = error.message === "401" ? "Åbn dit private link for at se albummet." :
-      "Albummet kunne ikke hentes. Prøv igen om lidt.";
+  } catch {
+    message.textContent = "Albummet kunne ikke hentes. Prøv igen om lidt.";
   } finally {
     get("refresh").disabled = false;
   }
@@ -151,5 +145,4 @@ dialog.onkeydown = event => {
   if (event.key === "ArrowLeft") show(current - 1);
   if (event.key === "ArrowRight") show(current + 1);
 };
-window.addEventListener("hashchange", () => location.reload());
 refresh();
