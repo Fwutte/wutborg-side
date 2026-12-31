@@ -1,3 +1,4 @@
+import { shadowParts, syncShadow } from "./kart-racer-shadow.js?v=shadow42";
 import * as THREE from "./vendor/three/three.module.js";
 import { mergeGeometries } from "./vendor/three/addons/utils/BufferGeometryUtils.js";
 import { GLTFLoader } from "./vendor/three/addons/loaders/GLTFLoader.js";
@@ -461,10 +462,7 @@ export class KartRacer3DRenderer {
     this.districtMotion=buildDistricts(this,track);
     this.turboMotion=buildTurboPads(this.scene,track);
     const preview=race.karts.length?race.karts:[{driver:driver||window.WutborgKartData.DRIVERS[0],speed:0}];
-    preview.forEach(k=>{const visual=this.createKart(k.driver);const hologram=new THREE.Group(),holo=new THREE.MeshBasicMaterial({color:"#94dfff",transparent:true,opacity:.43,wireframe:true});
-      this.box(hologram,holo,0,.4,0,1.65,.66,2.4);
-      this.mesh(new THREE.SphereGeometry(.48,8,6),holo,hologram,0,1.14,0);
-      hologram.position.z=-2.7;visual.group.add(hologram);
+    preview.forEach(k=>{const visual=this.createKart(k.driver);
       if(track.zone==="glide"&&!visual.jade){
         const wings=new THREE.Group();
         for(const side of [-1,1]){
@@ -474,7 +472,6 @@ export class KartRacer3DRenderer {
         }
         visual.wings=wings;visual.body.add(wings);
       }
-      visual.hologram=hologram;
       this.karts.push(visual);this.scene.add(visual.group);});
     this.ghostMesh=null;
     if(race.ghost?.saved){
@@ -944,6 +941,7 @@ export class KartRacer3DRenderer {
     return [flame,flare];
   }
   addKartEffects({group,body,wheels,turbines,moon,falcon,bull,jade,polar,solar,thunder}){
+    const replica=shadowParts(body);
     const flames=[];
     if(thunder)flames.push(...this.boostJet(body,0,.49,-1.569,"arc"));
     if(polar)for(const x of [-.687,.687])flames.push(...this.boostJet(body,x,.414,-1.544,"frost"));
@@ -974,7 +972,7 @@ export class KartRacer3DRenderer {
       glow.position.set(side*.91,.22,-1.03);glow.visible=false;group.add(glow);return glow;
     });
     group.add(sparks);
-    return {group,body,wheels,flames,shield,guard,held,halo,wave,sparks,hubs,shadow,wake:makeWake(group)};
+    return {group,body,wheels,shadowParts:replica,flames,shield,guard,held,halo,wave,sparks,hubs,shadow,wake:makeWake(group)};
   }
   syncProjectiles(race,t){
     this.rocketClock.value=this.reducedMotion.matches?0:t;
@@ -1188,7 +1186,7 @@ export class KartRacer3DRenderer {
         pose(left,"x",turn*.19-1.85*cheer);pose(right,"x",-turn*.19-jump*.46);
       }
       if(k.kerbTimer&&!this.reducedMotion.matches)e.body.position.y+=Math.sin(t*56)*.023;
-      e.hologram.visible=k.decoyTimer>0;
+      syncShadow(this,e,k,t,motion);
       syncAmmo(e,k,this.pulseFx,dt,this.reducedMotion.matches);
       e.guard.visible=Boolean(k.defending&&k.item!=="shell");
       if(e.guard.visible){

@@ -194,4 +194,43 @@ test('star respects the shell boundary, bridges, immunity, other stars and expir
  v.invincibleTimer=0;v.starTimer=1;r.resolveKartCollisions();assert.equal(v.spinTimer+k.spinTimer,0);
  v.starTimer=k.starTimer=0;r.resolveKartCollisions();assert.equal(v.spinTimer,0);
 });
+test('shadow launches, returns exactly once after six seconds and keeps the spare item',()=>{
+ const r=raceFor(),k=kartFor();r.giveItem(k,'decoy');r.giveItem(k,'decoy');
+ assert.ok(r.useItem(k));assert.equal(k.decoyTimer,6);assert.equal(k.boostTimer,1.45);
+ assert.equal(r.useItem(k),false);assert.equal(k.item,'decoy');
+ for(let i=1;i<=360;i++){
+  k.update(1/60,gas,straight);
+  if(i===90){assert.equal(k.shadowOffset.unfold,1);assert.equal(k.boostTimer,0);}
+  if(i===350)assert.ok(k.shadowOffset.unfold<.5);
+ }
+ assert.equal(k.decoyTimer,0);assert.equal(k.boostTimer,1.25);assert.equal(k.boosts,2);
+ for(let i=0;i<100;i++)k.update(1/60,gas,straight);
+ assert.equal(k.boostTimer,0);assert.equal(k.blocks,0);
+});
+test('a shadow intercepts exactly one rocket, pulse or oil without charging a second turbo',()=>{
+ for(const type of ['RAKET','PULS','OLIE']){
+  const r=raceFor(),k=r.player,owner=r.karts[1];
+  r.itemBoxes=[];r.coins=[];r.karts=[k,owner];place(k,r.track,900);place(owner,r.track,100);k.coins=4;
+  r.giveItem(k,'decoy');r.giveItem(k,'horn');r.useItem(k);
+  const object={x:k.x,y:k.y,elevation:k.elevation,heading:k.heading,speed:0,owner,life:2,homing:type==='RAKET',target:k,bounces:0};
+  if(type==='OLIE')r.traps.push(object);
+  else{if(type==='RAKET')object.x-=120;r.shells.push(object);}
+  r.updateObjects(1/60);
+  assert.equal(k.blocks,1);assert.equal(k.spinTimer,0);assert.equal(k.coins,4);assert.equal(k.item,'horn');
+  assert.equal(k.decoySaved,({PULS:"pulsen",RAKET:"raketten",OLIE:"oliepletten"})[type]);assert.ok(k.decoyFlash);assert.equal(k.decoyTimer,0);
+  assert.equal(r.traps.length+r.shells.length,0);
+  r.shells.push({...object,x:k.x,life:2,homing:false});r.updateObjects(1/60);
+  assert.ok(k.spinTimer);assert.equal(k.blocks,1);assert.equal(k.coins,2);
+  for(let i=0;i<380;i++)k.update(1/60,gas,straight);
+  assert.equal(k.boosts,1);assert.equal(k.decoyFlash,0);
+ }
+});
+test('a shadow never consumes an expired projectile or a rocket under a bridge',()=>{
+ const r=raceFor(),k=r.player;place(k,r.track,900);r.giveItem(k,'decoy');r.useItem(k);
+ const shot={x:k.x,y:k.y,elevation:k.elevation,owner:r.karts[1],homing:true,target:k,speed:0,heading:0,life:2};
+ r.shells=[{...shot,life:.001},{...shot,x:k.x-100,elevation:k.elevation-95}];
+ r.updateObjects(1/60);
+ assert.equal(k.blocks,0);assert.equal(k.decoyTimer,6);
+ r.start('max');assert.equal(r.player.decoyTimer,0);
+});
 console.log(`Arcade: ${checks} checks passed.`);

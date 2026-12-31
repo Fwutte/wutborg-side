@@ -1,5 +1,24 @@
 # Wutborg Kart
 
+## Skyggebil
+
+The item ID stays `decoy`. This is a race item, independent of the recorded
+time-trial ghost. It grants 1.45 seconds of boost and a single interception
+for six seconds. That interception can stop a targeted rocket on approach,
+a direct rocket or pulse hit, or another driver's oil. The first block
+breaks the copy. If it returns untouched, it grants 1.25 seconds of boost.
+A longer active boost always wins. The item cannot consume a second copy
+while the first is active. The visual double never collects items or
+participates in the rankings.
+
+The replica uses the kart and pilot geometry captured before power-ups
+attach. It builds one indexed surface on first activation and reuses it
+until the race scene is disposed. The replica follows the kart's local
+frame including jumps and banking. The simulation owns the timer and the
+block so both cameras agree. Run `node scripts/kart-racer-arcade.test.cjs`
+for the item rules, `node scripts/kart-racer-shadow.test.mjs` for the
+eight models and the browser multiplayer scenario for seat feedback.
+
 ## Coins and magnet
 
 Coins have a diameter of 1.24 scene units. The W and lightning faces share

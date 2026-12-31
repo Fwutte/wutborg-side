@@ -366,7 +366,7 @@
   const ITEM_TYPES = {
     magnet:{name:"Magnetfelt",icon:"⊃",color:"#6fffd4",help:"Saml mønter på afstand i fem sekunder"},
     gust:{name:"Vindstød",icon:"≋",color:"#bde8ff",help:"Brems rivalerne foran dig. De kan bremse let for at stå imod"},
-    decoy:{name:"Lokkebil",icon:"◈",color:"#bcaaff",help:"Et hologram fanger én målsøgende raket"},
+    decoy:{name:"Skyggebil",icon:"◈",color:"#bcaaff",help:"Turbo nu. Skyggen tager én raket, Puls eller olieplet. Ellers får du turbo igen efter 6 sekunder."},
     repair:{name:"Reparation",icon:"✚",color:"#a8ed75",help:"Ret bilen op, også mens du snurrer, og få kort beskyttelse"},
     mushroom:{ name:"Turbo", icon:"»", color:"#ffbe54", help:"Et ekstra skud fart" },
     banana:{ name:"Oliespor", icon:"●", color:"#b69cff", help:"Læg en fælde bag dig" },

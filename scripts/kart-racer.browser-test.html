@@ -53,6 +53,10 @@ async function ready(){
    check(field(0,'ammo').textContent==='×2'&&field(0,'reserveName').textContent==='Oliespor'&&field(1,'ammo').hidden,'remaining shots and reserve');
    r.consumeItem(a);r.consumeItem(a);refresh();
    check(field(0,'item').textContent==='Oliespor'&&field(0,'reserve').hidden&&field(1,'item').textContent==='Raket','reserve promoted for correct driver');
+   b.cancelDrift();r.consumeItem(b);r.giveItem(b,'decoy');r.useItem(b);refresh();
+   check(field(1,'effect').textContent.includes('Skyggebil')&&field(1,'notice').textContent==='Skyggen dækker dig','shadow countdown and protection on second seat');
+   b.blockWithShadow("raketten");r.shells=[];refresh();
+   check(field(1,'effect').textContent==='Skyggen tog raketten!'&&!field(0,'effect').textContent.includes('Skyggen'),'shadow block belongs to the correct driver');
    a.finished=true;a.finishTime=22.54;b.wrongWay=1;refresh();
    check(field(0,'notice').textContent.includes('0:22.54')&&field(1,'notice').textContent==='Vend om!','finish and wrong way on different halves');
    g.$('kart-pause-floating').click();check(g.paused,'shared pause control');
