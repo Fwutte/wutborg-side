@@ -51,3 +51,41 @@ test('Preserve image bytes and prevent overwrites on retry', async () => {
   assert.equal(writes, 2);
   assert.equal(await upload({put: async () => { throw Error('offline'); }}), 503);
 });
+
+import { onRequest as album } from '../functions/bryllup/album.js';
+const albumToken = crypto.randomUUID();
+const file = id + '.webp';
+const albumRequest = (method, headers, query = '', bucket = {}) => album({
+  request: new Request(origin + '/bryllup/album' + query, { method, headers }),
+  env: { WEDDING_ADMIN: albumToken, WEDDING_KEY: key, WEDDING_PHOTOS: bucket }
+});
+const access = { 'X-Album-Link': albumToken };
+
+test('Album refuses writes, guest access and arbitrary object names', async () => {
+  for (const method of ['POST','PUT','PATCH','DELETE']) {
+    assert.equal((await albumRequest(method,access,'?file='+file)).status,405);
+  }
+  for (const headers of [{},{'X-Album-Link':key},{Authorization:'Bearer '+key},{Cookie:'__Secure-wedding_album='+key}]) {
+    assert.equal((await albumRequest('GET',headers)).status,401);
+    assert.equal((await albumRequest('GET',headers,'?file='+file)).status,401);
+  }
+  assert.equal((await albumRequest('GET',access,'?file=other.svg')).status,404);
+});
+
+test('Private link lists photos, issues a scoped cookie and streams original bytes', async () => {
+  const object = {key:file, uploaded:new Date(), size:photo.length};
+  const result = await albumRequest('GET',access,'',{
+    list: async () => ({ objects:[object,{key:'ignore.txt'}],truncated:true,cursor:'more' })
+  });
+  assert.equal(result.status,200);
+  assert.match(result.headers.get('cache-control'),/no-store/);
+  const cookie = result.headers.get('set-cookie');
+  assert.match(cookie,/Path=\/bryllup\/album; Max-Age=2592000; Secure; HttpOnly; SameSite=Strict/);
+  assert.deepEqual(await result.json(), { photos:[{...object,uploaded:object.uploaded.toISOString()}],cursor:'more' });
+  const image = await albumRequest('GET',{Cookie:cookie.split(';')[0]},'?file='+file,{
+    get: async name => name===file ? {body:photo,size:photo.length} : null
+  });
+  assert.equal(image.headers.get('content-type'),'image/webp');
+  assert.match(image.headers.get('cache-control'),/no-store/);
+  assert.deepEqual(Buffer.from(await image.arrayBuffer()),photo);
+});

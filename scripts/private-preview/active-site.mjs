@@ -10,6 +10,7 @@ export const pausedRoots = [
 ];
 const paused = /(?:^|\/)(?:oenskelandet|ønskelandet|(?:ny)?boligenergi)(?:[./_-]|$)/i;
 const blocked = /(?:^|\/)(?:previews|private-source|runtime-lib|\.git|\.env(?:\..*)?|\.dev\.vars.*|owner\.json|.*\.(?:key|pem))(?:\/|$)/i;
+const weddingFunctions = new Set(['functions/bryllup/upload.js', 'functions/bryllup/album.js']);
 const required = [
   'public/index.html','public/_headers','public/_redirects','public/madplan/index.html',
   'public/madplan/freezer-model.js','public/madplan/prepper.js','public/minispil.html',
@@ -38,7 +39,7 @@ export async function buildActiveSite(repo, output) {
   const files = execFileSync('git', ['ls-files', '-z'], {cwd:repo,encoding:'utf8'}).split('\0').filter(Boolean);
   let copied = 0;
   for (const filename of files) {
-    const server = filename.startsWith('functions/api/') || filename === 'functions/bryllup/upload.js';
+    const server = filename.startsWith('functions/api/') || weddingFunctions.has(filename);
     const web = filename === 'bryllup/billeder.html' || /^[^/]+\.html$/.test(filename) || ['_headers','_redirects'].includes(filename) ||
       /^(assets|css|js|madplan)\//.test(filename);
     if ((!server && !web) || paused.test(filename)) continue;
@@ -87,7 +88,7 @@ export async function checkActiveSite(output) {
       assert.equal(await fs.readFile(full,'utf8'),inactiveHandler,'Unexpected route code at '+file);
       continue;
     }
-    if (file === 'functions/bryllup/upload.js') continue;
+    if (weddingFunctions.has(file)) continue;
     assert.match(file,/^(public|functions\/api)\//);
     assert.doesNotMatch(file,paused);
     if (/^public\/(?:[^/]+\.html|_headers|_redirects)$/.test(file))

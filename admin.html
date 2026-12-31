@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Bryllupsalbum · Privat</title>
+  <link rel="stylesheet" href="/css/bryllup.css">
+  <link rel="stylesheet" href="/css/album.css">
+  <script type="module" src="/js/album.js"></script>
+</head>
+<body>
+  <main class="open">
+    <div class="label">Privat album</div>
+    <h1>Vores <em>bryllup</em></h1>
+    <p id="message" role="status"></p>
+    <section>
+      <div class="bar">
+        <button id="refresh">Opdatér</button>
+      </div>
+      <div id="grid"></div>
+      <nav class="bar" aria-label="Bladr i albummet" hidden>
+        <button id="prev">Forrige</button>
+        <span id="page"></span>
+        <button id="next">Næste</button>
+      </nav>
+    </section>
+    <noscript>Slå JavaScript til for at åbne albummet.</noscript>
+  </main>
+  <dialog aria-label="Vis billede">
+    <div class="bar">
+      <a id="download" download>Hent original</a>
+      <button id="close">Luk</button>
+    </div>
+    <img id="large" alt="Bryllupsbillede">
+    <p id="fallback" hidden>Browseren kan ikke vise formatet. Hent originalen for at åbne den på din enhed.</p>
+    <p id="caption"></p>
+    <div class="bar">
+      <button id="back">Forrige</button>
+      <button id="forward">Næste</button>
+    </div>
+  </dialog>
+</body>
+</html>

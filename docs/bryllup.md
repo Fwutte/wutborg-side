@@ -17,3 +17,9 @@ Hent billederne fra Cloudflare-dashboardet under R2 Object Storage med en konto,
 ## Test
 
 Kør `node scripts/bryllup.test.mjs` og `node scripts/private-preview/active-site.test.mjs`. Brug kun en lokal R2-binding og testkode under udvikling.
+
+## Skrivebeskyttet album
+
+Åbn det private link til `/admin#album=…` på egen enhed. Browseren husker adgangen i 30 dage med en sikker HttpOnly-cookie begrænset til /bryllup/album. I den periode virker /admin direkte. Linket giver adgang til originalerne, også eventuelle GPS-oplysninger. Del det ikke med gæsterne. Luk adgangen på en delt enhed ved at rydde webstedsdata og fjerne linket fra historikken.
+
+Brug en separat tilfældig hemmelighed på mindst 24 tegn (base64url) som WEDDING_ADMIN i Pages-produktion. Ved tab eller videresendelse skal den udskiftes, og siden skal genudgives. Hold link og QR-kode uden for Git. API’et accepterer kun GET og bruger kun list og get i bryllupslageret. Billedformater uden browserunderstøttelse kan hentes som originaler.
