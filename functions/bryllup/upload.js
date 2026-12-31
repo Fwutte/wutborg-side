@@ -16,9 +16,10 @@ function photoType(bytes) {
 }
 
 export async function onRequest({ request, env }) {
-  if (request.method !== "POST") return reply(405);
+  if (!["POST", "OPTIONS"].includes(request.method)) return reply(405);
   const { WEDDING_PHOTOS: bucket, WEDDING_KEY: key } = env;
   if (!bucket || !key || key.length < 16) return reply(503);
+  if (request.method === "OPTIONS") return reply(204);
   if (request.headers.get("Origin") !== new URL(request.url).origin ||
       request.headers.get("Authorization") !== "Bearer " + key) return reply(403);
 

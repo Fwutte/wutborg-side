@@ -22,6 +22,8 @@ async function upload({method = 'POST', body = photo, headers = {}, put = assert
 }
 
 test('No public reads, invalid keys, cross-origin submissions or missing configuration', async () => {
+  assert.equal(await upload({method: 'OPTIONS'}), 204);
+  assert.equal(await upload({method: 'OPTIONS', secret: ''}), 503);
   for (const method of ['GET', 'HEAD', 'DELETE', 'PUT']) assert.equal(await upload({method}), 405);
   assert.equal(await upload({secret: ''}), 503);
   assert.equal(await upload({headers: {Authorization: ''}}), 403);

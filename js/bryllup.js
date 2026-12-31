@@ -14,7 +14,25 @@ let saved = 0;
 // The fragment stays out of HTTP request URLs and referrers.
 code.value = new URLSearchParams(location.hash.slice(1)).get("kode") || "";
 get("access").hidden = !!code.value;
-form.hidden = false;
+async function checkAvailability() {
+  const message = get("availability");
+  message.hidden = false;
+  message.textContent = "Tjekker, om du kan sende billeder …";
+  try {
+    const response = await fetch("/bryllup/upload", {
+      method: "OPTIONS", cache: "no-store", signal: AbortSignal.timeout(10000)
+    });
+    if (response.status === 204) {
+      message.hidden = true;
+      form.hidden = false;
+      return;
+    }
+  } catch {
+    // Stay closed until we can confirm storage is configured.
+  }
+  message.textContent = "Der er lukket for upload lige nu. Gem dine billeder, og prøv igen senere.";
+}
+checkAvailability();
 
 function update() {
   const count = queue.size;
