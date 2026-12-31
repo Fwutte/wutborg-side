@@ -63,7 +63,7 @@ function render(html) {
 }
 function home(){
   render(`${crown}<h1>Året der gik <strong>2026</strong></h1>
-    <div class="meta"><span>${icon('cards')} 12 af 150 spørgsmål</span> · <span>${icon('time')} Ca. 5 min.</span></div>
+    <div class="meta"><span>${icon('cards')} 12 af ${questionBank.length} spørgsmål</span> · <span>${icon('time')} Ca. 5 min.</span></div>
     <div class="line">Vælg spilform</div>
     <div class="modes">
       <button aria-pressed="${!teams}">${icon('solo')}<span>Spil alene<small>1 spiller</small></span></button>
