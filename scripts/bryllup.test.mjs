@@ -4,29 +4,28 @@ import { test } from 'node:test';
 import { onRequest } from '../functions/bryllup/upload.js';
 
 const origin = 'https://wutborg.dk';
-const key = 'example-test-only-123';
 const id = crypto.randomUUID();
 const photo = await readFile(new URL('../assets/bryllup.webp', import.meta.url));
 
-async function upload({method = 'POST', body = photo, headers = {}, put = assert.fail, secret = key} = {}) {
+async function upload({method = 'POST', body = photo, headers = {}, put = assert.fail, closed = false} = {}) {
   const request = new Request(origin + '/bryllup/upload', {
     method, body: method === 'POST' ? body : null,
     headers: {
-      Origin: origin, Authorization: 'Bearer ' + key,
+      Origin: origin,
       'X-Upload-Id': id, 'X-Photo-Name': encodeURIComponent('  Søren   Øst  '), 'Content-Length': String(body.length), ...headers
     }
   });
-  const result = await onRequest({request, env: { WEDDING_PHOTOS: {put}, WEDDING_KEY: secret }});
+  const result = await onRequest({request, env: { WEDDING_PHOTOS: {put}, WEDDING_UPLOADS_CLOSED: String(closed) }});
   assert.match(result.headers.get('Cache-Control'), /no-store/);
   return result.status;
 }
 
-test('No public reads, invalid keys, cross-origin submissions or missing configuration', async () => {
+test('Upload rejects reads and cross-origin submissions and respects closure', async () => {
   assert.equal(await upload({method: 'OPTIONS'}), 204);
-  assert.equal(await upload({method: 'OPTIONS', secret: ''}), 503);
+  assert.equal(await upload({method: 'OPTIONS', closed: true}), 503);
   for (const method of ['GET', 'HEAD', 'DELETE', 'PUT']) assert.equal(await upload({method}), 405);
-  assert.equal(await upload({secret: ''}), 503);
-  assert.equal(await upload({headers: {Authorization: ''}}), 403);
+  assert.equal(await upload({closed: true}), 503);
+  assert.equal(await upload({headers: {Origin: ''}}), 403);
   assert.equal(await upload({headers: {Origin: 'https://example.com'}}), 403);
 });
 
@@ -40,7 +39,7 @@ test('Reject unsafe names, size mismatches and renamed files before storage', as
   assert.equal(await upload({body: '<svg onload="alert(1)"></svg>', headers: {'Content-Type':'image/png'}}), 415);
 });
 
-test('Preserve image bytes and prevent overwrites on retry', async () => {
+test('Upload without credentials preserves bytes and prevents overwrites on retry', async () => {
   let writes = 0;
   const put = async (path, data, options) => {
     assert.equal(path, id + '.webp');

@@ -63,3 +63,17 @@ li button, .selected { color: #87263a; background: transparent }
 #error, .failed { color: #af1724; font-weight: 600 }
 #status { font-weight: 600 }
 :empty:is(ul,p) { display: none }
+#credit {
+  width: min(390px, 92vw);
+  border: 1px solid #d5a39a;
+  border-radius: 24px;
+  padding: clamp(18px, 5vw, 28px);
+  color: #522b30;
+  background: #fffaf1;
+}
+#credit::backdrop { background: #35161b80 }
+#nameForm { margin: 0 }
+#uploader { margin: 10px 0 20px; font-size: 16px }
+.actions { display: flex; gap: 12px }
+.actions button { font-size: 16px; padding: 12px 6px }
+#cancel { color: #87263a; background: transparent }

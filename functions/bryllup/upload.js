@@ -17,11 +17,10 @@ function photoType(bytes) {
 
 export async function onRequest({ request, env }) {
   if (!["POST", "OPTIONS"].includes(request.method)) return reply(405);
-  const { WEDDING_PHOTOS: bucket, WEDDING_KEY: key } = env;
-  if (!bucket || !key || key.length < 16) return reply(503);
+  const bucket = env.WEDDING_PHOTOS;
+  if (!bucket || env.WEDDING_UPLOADS_CLOSED === "true") return reply(503);
   if (request.method === "OPTIONS") return reply(204);
-  if (request.headers.get("Origin") !== new URL(request.url).origin ||
-      request.headers.get("Authorization") !== "Bearer " + key) return reply(403);
+  if (request.headers.get("Origin") !== new URL(request.url).origin) return reply(403);
 
   const id = request.headers.get("X-Upload-Id");
   if (!/^[a-f0-9-]{36}$/.test(id)) return reply(400);
