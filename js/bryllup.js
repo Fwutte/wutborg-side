@@ -13,23 +13,21 @@ let saved = 0;
 
 // The fragment stays out of HTTP request URLs and referrers.
 code.value = new URLSearchParams(location.hash.slice(1)).get("kode") || "";
-get("access").hidden = !!code.value;
+
 async function checkAvailability() {
   const message = get("availability");
-  message.hidden = false;
-  message.textContent = "Tjekker, om du kan sende billeder …";
   try {
     const response = await fetch("/bryllup/upload", {
       method: "OPTIONS", cache: "no-store", signal: AbortSignal.timeout(10000)
     });
     if (response.status === 204) {
-      message.hidden = true;
       form.hidden = false;
       return;
     }
   } catch {
     // Stay closed until we can confirm storage is configured.
   }
+  message.hidden = false;
   message.textContent = "Der er lukket for upload lige nu. Gem dine billeder, og prøv igen senere.";
 }
 checkAvailability();
@@ -38,8 +36,10 @@ function update() {
   const count = queue.size;
   choose.classList.toggle("selected", !!count);
   choose.querySelector("span").textContent = count || saved ? "Vælg flere billeder" : "Vælg billeder";
+  if (!count) get("access").hidden = true;
+  else if (!code.value) get("access").hidden = false;
   send.hidden = !count;
-  send.textContent = busy ? "Sender …" : "Send " + count + (count === 1 ? " billede" : " billeder");
+  send.textContent = busy ? "Sender …" : "Del " + count + (count === 1 ? " billede" : " billeder") + " offentligt";
   choose.disabled = send.disabled = code.disabled = busy;
   for (const button of list.querySelectorAll("button")) button.disabled = busy;
   status.textContent = busy ? "Hold siden åben. " + count + " tilbage." :

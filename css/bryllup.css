@@ -44,10 +44,9 @@ main {
 .label, button, li { display: flex; align-items: center; justify-content: center; gap: 10px }
 .label { color: #842737; text-transform: uppercase; font-weight: 650; letter-spacing: .24em; font-size: 12px }
 .label::before, .label::after { content: ""; height: 1px; width: 42px; background: #ca938b }
-.camera { display: block; width: min(100%, 380px); height: auto; margin: 26px auto 20px }
+.camera { display: block; width: min(100%, 380px); height: auto; margin: 0 auto 20px }
 h1 { margin: 0; color: #7d1e30; font: 400 clamp(32px, 8.6vw, 59px)/1.07 Fraunces, Georgia, serif; letter-spacing: -.05em }
-.intro { max-width: 380px; margin: 16px auto 26px; font-size: clamp(16px, 3vw, 18px); text-wrap: balance }
-form, details { max-width: 390px; margin: auto }
+form { max-width: 390px; margin: 26px auto 0 }
 button, input { width: 100%; font: inherit; border-radius: 16px; padding: 15px; border: 1px solid #87263a }
 button { background: #87263a; color: white; font-weight: 650; cursor: pointer; font-size: 18px }
 button:enabled:hover { background: #681628; color: white }
@@ -55,13 +54,6 @@ button:disabled { opacity: .65; cursor: wait }
 svg { width: 1.3em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round }
 label { text-align: left; display: block; font-weight: 600 }
 input { font-weight: 400; margin: 6px 0 16px; padding: 12px; color: inherit; background: #fffdf9 }
-small, details { font-size: 14px; color: #71595a }
-small { display: block; margin-top: 10px }
-.notice { max-width: 390px; margin: -8px auto 20px; font-size: 15px; text-wrap: balance }
-.notice a { color: #842737; font-weight: 650; text-underline-offset: 3px }
-details { margin-top: 20px }
-summary { cursor: pointer; margin-top: 6px; text-decoration: underline; text-underline-offset: 3px }
-details p { text-align: left }
 ul { padding: 0; list-style: none; max-height: 37vh; overflow-y: auto }
 li { padding: 8px 0; border-bottom: 1px solid #e7cec5; text-align: left; font-size: 14px }
 li img { width: 48px; height: 48px; object-fit: cover; border-radius: 6px }
