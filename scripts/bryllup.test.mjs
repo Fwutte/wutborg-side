@@ -56,10 +56,10 @@ test('Preserve image bytes and prevent overwrites on retry', async () => {
   assert.equal(await upload({put: async () => { throw Error('offline'); }}), 503);
 });
 
-import { onRequest as album } from '../functions/bryllup/album.js';
+import { onRequest as album } from '../functions/bryllup/album-data.js';
 const file = id + '.webp';
 const albumRequest = (method, query = '', bucket = {}) => album({
-  request: new Request(origin + '/bryllup/album' + query, { method }),
+  request: new Request(origin + '/bryllup/album-data' + query, { method }),
   env: { WEDDING_PHOTOS: bucket }
 });
 

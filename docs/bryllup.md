@@ -1,6 +1,6 @@
 # Bryllupsbilleder
 
-Gæstesiden er `/bryllup/billeder`. Den korte adresse `/bryllup-billeder` viderestiller hertil. Albummet på `/admin` er offentligt. Gæster kan kun sende billeder med gyldig kode. Alle med linket kan sende filer, så del det kun med gæsterne.
+Gæstesiden er `/bryllup/billeder`. Den korte adresse `/bryllup-billeder` viderestiller hertil. Albummet på `/bryllup/album` er offentligt. `/admin` og `/bryllup-album` viderestiller hertil. Gæster kan kun sende billeder med gyldig kode. Alle med linket kan sende filer, så del det kun med gæsterne.
 
 ## Før åbning
 
@@ -20,7 +20,7 @@ Kør `node scripts/bryllup.test.mjs` og `node scripts/private-preview/active-sit
 
 ## Skrivebeskyttet album
 
-Alle med adressen `/admin` kan se og hente originalfiler uden login, også eventuelle GPS-oplysninger. Gæstesiden oplyser om dette inden upload. Behold selve R2-lageret privat. Albummet accepterer kun GET og bruger kun list og get i bryllupslageret. Billedformater uden browserunderstøttelse kan hentes som originaler. Gæsternes QR-kode er kun nødvendig for at sende billeder.
+Alle med adressen `/bryllup/album` kan se og hente originalfiler uden login, også eventuelle GPS-oplysninger. Gæstesiden oplyser om dette inden upload. Behold selve R2-lageret privat. Albummet accepterer kun GET og bruger kun list og get i bryllupslageret. Billedformater uden browserunderstøttelse kan hentes som originaler. Gæsternes QR-kode er kun nødvendig for at sende billeder.
 
 ## Mapper efter navn
 

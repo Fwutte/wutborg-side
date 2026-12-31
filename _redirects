@@ -11,3 +11,7 @@
 /nyboligenergi.dk/ /nyboligenergi.dk 301
 /nyboligenergi.dk/forespoergsel/ /nyboligenergi/forespoergsel/ 200
 /bryllup-billeder /bryllup/billeder 302
+/admin /bryllup/album 301
+/admin/ /bryllup/album 301
+/admin.html /bryllup/album 301
+/bryllup-album /bryllup/album 301

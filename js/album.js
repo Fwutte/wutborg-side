@@ -15,7 +15,7 @@ let current = 0;
 let controller;
 
 async function request(query, signal) {
-  const response = await fetch("/bryllup/album" + query, {
+  const response = await fetch("/bryllup/album-data" + query, {
     signal, cache: "no-store", redirect: "error", credentials: "omit"
   });
   if (!response.ok) throw new Error(String(response.status));
