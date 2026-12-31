@@ -1576,8 +1576,18 @@
           for(const y of [-20,20]){
             ctx.beginPath();ctx.moveTo(-26,y);ctx.lineTo(-93,y);ctx.stroke();
           }
-          ctx.filter="grayscale(1) sepia(1) saturate(5) hue-rotate(210deg)";
-          this.drawDriver(k);
+          ctx.fillStyle="#221454";ctx.strokeStyle="#aa80ff";ctx.lineWidth=3;
+          ctx.beginPath();ctx.moveTo(49,0);
+          for(const [x,y] of [[15,25],[-39,29],[-29,0],[-39,-29],[15,-25]])ctx.lineTo(x,y);
+          ctx.closePath();ctx.fill();ctx.stroke();
+          for(const sign of [-1,1]){
+            ctx.beginPath();ctx.moveTo(14,sign*26);ctx.lineTo(-38,sign*(29+18*unfold));
+            ctx.lineTo(-21,sign*26);ctx.fillStyle="#8349ff";ctx.fill();
+            ctx.strokeStyle="#5ffbff";ctx.stroke();
+          }
+          ctx.beginPath();ctx.arc(-7,0,15,0,TAU);ctx.strokeStyle="#ff5bed";ctx.stroke();
+          ctx.translate(-7,0);ctx.rotate(race.elapsed*2);
+          ctx.fillStyle="#8fffff";ctx.fillRect(-8,-8,16,16);
           ctx.restore();
         }
         if(k.starTimer){

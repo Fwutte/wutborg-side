@@ -1,4 +1,4 @@
-import { shadowParts, syncShadow } from "./kart-racer-shadow.js?v=shadow42";
+import { syncShadow } from "./kart-racer-shadow.js?v=skimmer43";
 import * as THREE from "./vendor/three/three.module.js";
 import { mergeGeometries } from "./vendor/three/addons/utils/BufferGeometryUtils.js";
 import { GLTFLoader } from "./vendor/three/addons/loaders/GLTFLoader.js";
@@ -448,6 +448,7 @@ export class KartRacer3DRenderer {
     this.trails=speedTrails();this.scene.add(this.trails);
     this.splitTrails=[{travel:0,strength:0},{travel:0,strength:0}];this.secondView=null;this.currentRace=race;this.previewDriver=driver?.id;this.cameraReady=false;
     this.balloons=[];this.sceneryMotion=null;this.pierWheel=null;this.routeMotion=null;this.waterTime={value:0};
+    this.skimmerGeometry=null;
     this.karts=[];this.itemMeshes=[];this.coinMeshes=[];this.trapMeshes=[];this.shellMeshes=[];
     const track=race.track,night=track.theme==="night";
     this.scene.add(new THREE.HemisphereLight(night?0xb5cdff:0xe3f7ff,night?0x38476e:0x627752,night?1.5:1.2));
@@ -941,7 +942,6 @@ export class KartRacer3DRenderer {
     return [flame,flare];
   }
   addKartEffects({group,body,wheels,turbines,moon,falcon,bull,jade,polar,solar,thunder}){
-    const replica=shadowParts(body);
     const flames=[];
     if(thunder)flames.push(...this.boostJet(body,0,.49,-1.569,"arc"));
     if(polar)for(const x of [-.687,.687])flames.push(...this.boostJet(body,x,.414,-1.544,"frost"));
@@ -972,7 +972,7 @@ export class KartRacer3DRenderer {
       glow.position.set(side*.91,.22,-1.03);glow.visible=false;group.add(glow);return glow;
     });
     group.add(sparks);
-    return {group,body,wheels,shadowParts:replica,flames,shield,guard,held,halo,wave,sparks,hubs,shadow,wake:makeWake(group)};
+    return {group,body,wheels,flames,shield,guard,held,halo,wave,sparks,hubs,shadow,wake:makeWake(group)};
   }
   syncProjectiles(race,t){
     this.rocketClock.value=this.reducedMotion.matches?0:t;
