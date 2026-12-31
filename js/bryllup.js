@@ -1,0 +1,119 @@
+const get = id => document.getElementById(id);
+const form = document.querySelector("form");
+const list = document.querySelector("ul");
+const choose = get("choose");
+const photos = get("photos");
+const send = get("send");
+const code = get("code");
+const status = get("status");
+const error = get("error");
+const queue = new Map();
+let busy = false;
+let saved = 0;
+
+// The fragment stays out of HTTP request URLs and referrers.
+code.value = new URLSearchParams(location.hash.slice(1)).get("kode") || "";
+get("access").hidden = !!code.value;
+form.hidden = false;
+
+function update() {
+  const count = queue.size;
+  choose.classList.toggle("selected", !!count);
+  choose.querySelector("span").textContent = count || saved ? "Vælg flere billeder" : "Vælg billeder";
+  send.hidden = !count;
+  send.textContent = busy ? "Sender …" : "Send " + count + (count === 1 ? " billede" : " billeder");
+  choose.disabled = send.disabled = code.disabled = busy;
+  for (const button of list.querySelectorAll("button")) button.disabled = busy;
+  status.textContent = busy ? "Hold siden åben. " + count + " tilbage." :
+    saved ? (count ? "" : "Tak! ") + saved + (saved === 1 ? " billede er gemt." : " billeder er gemt.") : "";
+}
+
+function remove(item) {
+  URL.revokeObjectURL(item.url);
+  item.row.remove();
+  queue.delete(item.file);
+  update();
+}
+
+choose.onclick = () => photos.click();
+photos.onchange = () => {
+  error.textContent = "";
+  for (const file of photos.files) {
+    if (!file.size || file.size > 25_000_000) {
+      error.textContent = "Tomme filer og billeder over 25 MB blev sprunget over.";
+      continue;
+    }
+    const row = document.createElement("li");
+    const img = document.createElement("img");
+    img.alt = "";
+    img.loading = "lazy";
+    img.onerror = () => img.remove(); // Some browsers can upload HEIC but cannot display it.
+    const name = document.createElement("span");
+    name.textContent = file.name;
+    const state = document.createElement("strong");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "×";
+    button.setAttribute("aria-label", "Fjern " + file.name);
+    const item = { file, row, state, id: crypto.randomUUID(), url: URL.createObjectURL(file) };
+    img.src = item.url;
+    button.onclick = () => remove(item);
+    row.append(img, name, state, button);
+    list.append(row);
+    queue.set(file, item);
+  }
+  photos.value = "";
+  update();
+};
+
+form.onsubmit = async event => {
+  event.preventDefault();
+  if (busy || !queue.size) return;
+  error.textContent = "";
+  if (!/^[a-zA-Z0-9_-]{16,128}$/.test(code.value.trim())) {
+    error.textContent = "Scan QR-koden fra brudeparret, eller tjek gæstekoden.";
+    get("access").hidden = false;
+    code.focus();
+    return;
+  }
+  busy = true;
+  update();
+  for (const item of queue.values()) {
+    item.state.className = "";
+    item.state.textContent = "Sender …";
+    let response;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 180000);
+    try {
+      response = await fetch("/bryllup/upload", {
+        method: "POST", body: item.file, signal: controller.signal, redirect: "error",
+        headers: { Authorization: "Bearer " + code.value.trim(), "X-Upload-Id": item.id }
+      });
+    } catch {
+      // Keep the file and upload ID for a retry, even after a timeout.
+    } finally {
+      clearTimeout(timer);
+    }
+    if (response?.status === 204) {
+      saved++;
+      remove(item);
+      continue;
+    }
+    item.state.className = "failed";
+    item.state.textContent = "Ikke gemt";
+    if (response?.status === 415) {
+      item.state.textContent = "Ukendt format";
+      error.textContent = "Vælg JPEG, PNG, WebP, HEIC, HEIF eller AVIF.";
+      continue;
+    }
+    if (response?.status === 403) {
+      get("access").hidden = false;
+      error.textContent = "Tjek gæstekoden, eller scan QR-koden igen.";
+    } else {
+      error.textContent = "Upload blev afbrudt. Tjek forbindelsen, og prøv igen.";
+    }
+    break;
+  }
+  busy = false;
+  update();
+};

@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { test } from 'node:test';
+import { onRequest } from '../functions/bryllup/upload.js';
+
+const origin = 'https://wutborg.dk';
+const key = 'example-test-only-123';
+const id = crypto.randomUUID();
+const photo = await readFile(new URL('../assets/bryllup.webp', import.meta.url));
+
+async function upload({method = 'POST', body = photo, headers = {}, put = assert.fail, secret = key} = {}) {
+  const request = new Request(origin + '/bryllup/upload', {
+    method, body: method === 'POST' ? body : null,
+    headers: {
+      Origin: origin, Authorization: 'Bearer ' + key,
+      'X-Upload-Id': id, 'Content-Length': String(body.length), ...headers
+    }
+  });
+  const result = await onRequest({request, env: { WEDDING_PHOTOS: {put}, WEDDING_KEY: secret }});
+  assert.match(result.headers.get('Cache-Control'), /no-store/);
+  return result.status;
+}
+
+test('No public reads, invalid keys, cross-origin submissions or missing configuration', async () => {
+  for (const method of ['GET', 'HEAD', 'DELETE', 'PUT']) assert.equal(await upload({method}), 405);
+  assert.equal(await upload({secret: ''}), 503);
+  assert.equal(await upload({headers: {Authorization: ''}}), 403);
+  assert.equal(await upload({headers: {Origin: 'https://example.com'}}), 403);
+});
+
+test('Reject unsafe names, size mismatches and renamed files before storage', async () => {
+  assert.equal(await upload({headers: {'X-Upload-Id': '../test'}}), 400);
+  assert.equal(await upload({headers: {'Content-Length': '25000001'}}), 413);
+  assert.equal(await upload({headers: {'Content-Length': '1'}}), 400);
+  assert.equal(await upload({body: '<svg onload="alert(1)"></svg>', headers: {'Content-Type':'image/png'}}), 415);
+});
+
+test('Preserve image bytes and prevent overwrites on retry', async () => {
+  let writes = 0;
+  const put = async (path, data, options) => {
+    assert.equal(path, id + '.webp');
+    assert.deepEqual(Buffer.from(data), photo);
+    assert.deepEqual(options.onlyIf, {etagDoesNotMatch: '*'});
+    writes++;
+    return writes === 1 ? {} : null;
+  };
+  assert.equal(await upload({put}), 204);
+  assert.equal(await upload({put}), 204);
+  assert.equal(writes, 2);
+  assert.equal(await upload({put: async () => { throw Error('offline'); }}), 503);
+});

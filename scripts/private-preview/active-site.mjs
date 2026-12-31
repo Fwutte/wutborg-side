@@ -38,8 +38,8 @@ export async function buildActiveSite(repo, output) {
   const files = execFileSync('git', ['ls-files', '-z'], {cwd:repo,encoding:'utf8'}).split('\0').filter(Boolean);
   let copied = 0;
   for (const filename of files) {
-    const server = filename.startsWith('functions/api/');
-    const web = /^[^/]+\.html$/.test(filename) || ['_headers','_redirects'].includes(filename) ||
+    const server = filename.startsWith('functions/api/') || filename === 'functions/bryllup/upload.js';
+    const web = filename === 'bryllup/billeder.html' || /^[^/]+\.html$/.test(filename) || ['_headers','_redirects'].includes(filename) ||
       /^(assets|css|js|madplan)\//.test(filename);
     if ((!server && !web) || paused.test(filename)) continue;
     assert.doesNotMatch(filename, blocked);
@@ -87,6 +87,7 @@ export async function checkActiveSite(output) {
       assert.equal(await fs.readFile(full,'utf8'),inactiveHandler,'Unexpected route code at '+file);
       continue;
     }
+    if (file === 'functions/bryllup/upload.js') continue;
     assert.match(file,/^(public|functions\/api)\//);
     assert.doesNotMatch(file,paused);
     if (/^public\/(?:[^/]+\.html|_headers|_redirects)$/.test(file))

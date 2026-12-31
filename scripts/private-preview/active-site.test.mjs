@@ -19,7 +19,7 @@ try {
     'madplan/freezer-model.js','madplan/prepper.js','functions/api/freezer/index.js',
     'functions/api/auth/status.js','functions/api/_middleware.js','functions/api/highscores/index.js',
     'functions/api/plan/index.js','assets/home/icon.svg','previews/test.html',
-    'private-source/index.html','scripts/private-preview/admin/index.html',
+    'bryllup/billeder.html','functions/bryllup/upload.js','bryllup/private.txt','private-source/index.html','scripts/private-preview/admin/index.html',
     'functions/nyboligenergi.dk/prisforespoergsel.js','functions/oenskelandet/index.js',
     'boligenergi/videos/film-00.bin','nyboligenergi/forespoergsel/owner.js',
     ...pausedRoots.map(n=>n+'/index.html'),
@@ -33,7 +33,7 @@ try {
   await buildActiveSite(repo,out);
   assert.equal(git('diff','--name-only'),'');
   for (const file of files) {
-    const active=/^(?:index|kart-racer|minispil|geometry-dash|pips-skybound)\.html$|^(?:assets|madplan|js|functions\/api)\//.test(file);
+    const active=['bryllup/billeder.html','functions/bryllup/upload.js'].includes(file) || /^(?:index|kart-racer|minispil|geometry-dash|pips-skybound)\.html$|^(?:assets|madplan|js|functions\/api)\//.test(file);
     const dest=path.join(out,file.startsWith('functions/')?'':'public',file);
     if(active) assert.equal(await fs.readFile(dest,'utf8'),file);
     else if (file!=='functions/oenskelandet/index.js') await assert.rejects(fs.access(dest),{code:'ENOENT'});
