@@ -7,8 +7,8 @@
   <meta name="referrer" content="no-referrer">
   <title>Bryllupsalbum</title>
   <link rel="stylesheet" href="/css/bryllup.css">
-  <link rel="stylesheet" href="/css/album.css">
-  <script type="module" src="/js/album.js"></script>
+  <link rel="stylesheet" href="/css/album.css?v=folders">
+  <script type="module" src="/js/album.js?v=folders"></script>
 </head>
 <body>
   <main>
@@ -23,6 +23,24 @@
       </button>
     </header>
     <section>
+      <div id="overview" hidden>
+        <div class="bar">
+          <h2>Mapper</h2>
+          <a href="#alle">Vis alle billeder</a>
+        </div>
+        <div id="folders"></div>
+      </div>
+      <div id="opened" hidden>
+        <a href="#mapper">← Alle mapper</a>
+        <h2 id="folderName"></h2>
+      </div>
+      <template id="folder">
+        <a class="folder">
+          <svg viewBox="0 0 32 28" aria-hidden="true"><path d="M2 23V5a2 2 0 0 1 2-2h8l4 4h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z"/><path d="M3 11h26"/></svg>
+          <span><strong></strong><small></small></span>
+          <span class="view">Vis</span>
+        </a>
+      </template>
       <div id="grid"></div>
       <nav class="bar" aria-label="Bladr i albummet" hidden>
         <button id="prev">Forrige</button>
@@ -37,6 +55,7 @@
       <a id="download" download>Hent original</a>
       <button id="close">Luk</button>
     </div>
+    <div id="byline"></div>
     <img id="large" alt="Bryllupsbillede">
     <p id="fallback" hidden>Browseren kan ikke vise formatet. Hent originalen for at åbne den på din enhed.</p>
     <div class="bar steps">

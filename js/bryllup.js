@@ -4,6 +4,7 @@ const list = document.querySelector("ul");
 const choose = get("choose");
 const photos = get("photos");
 const send = get("send");
+const uploader = get("uploader");
 const code = get("code");
 const status = get("status");
 const error = get("error");
@@ -38,6 +39,8 @@ function update() {
   choose.querySelector("span").textContent = count || saved ? "Vælg flere billeder" : "Vælg billeder";
   if (!count) get("access").hidden = true;
   else if (!code.value) get("access").hidden = false;
+  get("credit").hidden = !count;
+  uploader.disabled = busy || !count;
   send.hidden = !count;
   send.textContent = busy ? "Sender …" : "Del " + count + (count === 1 ? " billede" : " billeder") + " offentligt";
   choose.disabled = send.disabled = code.disabled = busy;
@@ -94,6 +97,13 @@ form.onsubmit = async event => {
     code.focus();
     return;
   }
+  const name = uploader.value.normalize("NFC").trim().replace(/\s+/g, " ");
+  if (!name || /[\p{Cc}\p{Bidi_Control}]/u.test(name)) {
+    error.textContent = "Skriv dit navn eller kaldenavn.";
+    uploader.focus();
+    return;
+  }
+  uploader.value = name;
   busy = true;
   update();
   for (const item of queue.values()) {
@@ -105,7 +115,11 @@ form.onsubmit = async event => {
     try {
       response = await fetch("/bryllup/upload", {
         method: "POST", body: item.file, signal: controller.signal, redirect: "error",
-        headers: { Authorization: "Bearer " + code.value.trim(), "X-Upload-Id": item.id }
+        headers: {
+          Authorization: "Bearer " + code.value.trim(),
+          "X-Upload-Id": item.id,
+          "X-Photo-Name": encodeURIComponent(name)
+        }
       });
     } catch {
       // Keep the file and upload ID for a retry, even after a timeout.
@@ -123,6 +137,12 @@ form.onsubmit = async event => {
       item.state.textContent = "Ukendt format";
       error.textContent = "Vælg JPEG, PNG, WebP, HEIC, HEIF eller AVIF.";
       continue;
+    }
+    if (response?.status === 422) {
+      error.textContent = "Tjek navnet, og brug højst 60 tegn.";
+      uploader.disabled = false;
+      uploader.focus();
+      break;
     }
     if (response?.status === 403) {
       get("access").hidden = false;

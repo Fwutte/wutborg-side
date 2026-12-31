@@ -34,10 +34,12 @@ export async function onRequest({ request, env }) {
     }
     const cursor = params.get("cursor");
     if (cursor && cursor.length > 4096) return empty(400);
-    const page = await bucket.list({ limit: 1000, cursor: cursor || undefined });
+    const page = await bucket.list({ limit: 1000, include: ["customMetadata"], cursor: cursor || undefined });
     return Response.json({
       photos: page.objects.filter(item => item.key !== testImage && photo.test(item.key))
-        .map(({ key, uploaded, size }) => ({ key, uploaded, size })),
+        .map(({ key, uploaded, size, customMetadata }) => ({
+          key, uploaded, size, uploader: customMetadata?.uploader || ""
+        })),
       cursor: page.truncated ? page.cursor : null,
     }, { headers });
   } catch {

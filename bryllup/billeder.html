@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#fff9ef">
   <title>Del dine billeder · Vores bryllup</title>
   <link rel="stylesheet" href="/css/bryllup.css">
-  <script type="module" src="/js/bryllup.js"></script>
+  <script type="module" src="/js/bryllup.js?v=folders"></script>
 </head>
 <body>
   <main>
@@ -19,6 +19,9 @@
     <form hidden>
       <label id="access" hidden>Gæstekode
         <input id="code" type="password" autocomplete="off" placeholder="Indtast koden eller scan QR-koden">
+      </label>
+      <label id="credit" hidden>Navn i det offentlige album
+        <input id="uploader" type="text" maxlength="60" autocomplete="given-name" placeholder="Dit navn eller kaldenavn" required disabled>
       </label>
       <input hidden id="photos" type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif,.heic,.heif">
       <button id="choose" type="button">

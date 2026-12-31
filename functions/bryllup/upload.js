@@ -25,6 +25,14 @@ export async function onRequest({ request, env }) {
 
   const id = request.headers.get("X-Upload-Id");
   if (!/^[a-f0-9-]{36}$/.test(id)) return reply(400);
+  let uploader;
+  try {
+    uploader = decodeURIComponent(request.headers.get("X-Photo-Name") || "")
+      .normalize("NFC").trim().replace(/\s+/g, " ");
+  } catch {
+    return reply(422);
+  }
+  if (!uploader || uploader.length > 60 || /[\p{Cc}\p{Bidi_Control}]/u.test(uploader)) return reply(422);
   const size = Number(request.headers.get("Content-Length"));
   if (!Number.isSafeInteger(size) || size <= 0 || !request.body) return reply(411);
   if (size > maxBytes) return reply(413);
@@ -36,6 +44,7 @@ export async function onRequest({ request, env }) {
     // Retries reuse their ID. A failed precondition means the first write succeeded.
     await bucket.put(id + "." + type, bytes, {
       onlyIf: { etagDoesNotMatch: "*" },
+      customMetadata: { uploader },
       httpMetadata: { contentType: "image/" + type, contentDisposition: "attachment" }
     });
     return reply(204);

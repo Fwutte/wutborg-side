@@ -21,3 +21,7 @@ Kør `node scripts/bryllup.test.mjs` og `node scripts/private-preview/active-sit
 ## Skrivebeskyttet album
 
 Alle med adressen `/admin` kan se og hente originalfiler uden login, også eventuelle GPS-oplysninger. Gæstesiden oplyser om dette inden upload. Behold selve R2-lageret privat. Albummet accepterer kun GET og bruger kun list og get i bryllupslageret. Billedformater uden browserunderstøttelse kan hentes som originaler. Gæsternes QR-kode er kun nødvendig for at sende billeder.
+
+## Mapper efter navn
+
+Når gæsten vælger billeder, angiver de et offentligt navn eller kaldenavn for hele valget. Navnet gemmes i R2 som billedets metadatafelt `uploader`. Filnavne og originaler ændres ikke. Albummet samler ens navne på tværs af uploads uden at skelne mellem store og små bogstaver. To personer med samme navn kan bruge forskellige initialer. Billeder uden navn vises i “Uden navn”. “Vis alle billeder” åbner den samlede oversigt.

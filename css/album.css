@@ -86,10 +86,35 @@ body:has(dialog[open]) { overflow: hidden }
 #large {
   display: block;
   width: 100%;
-  height: calc(96dvh - 144px);
+  height: calc(96dvh - 174px);
   object-fit: contain;
   margin-top: 10px;
 }
-dialog:has(.steps[hidden]) #large { height: calc(96dvh - 84px) }
+dialog:has(.steps[hidden]) #large { height: calc(96dvh - 114px) }
 .steps { margin-top: 10px }
 #caption { font-size: 14px; white-space: nowrap }
+h2 { font: 400 26px/1.2 Fraunces, Georgia, serif; margin: 0; color: #7d1e30 }
+#overview .bar { margin-bottom: 14px }
+#overview .bar a { padding-right: 0 }
+#folders { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,310px),1fr)); gap: 14px }
+.folder {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+  background: #fffdf9;
+  border: 1px solid #e8c6ba;
+  border-radius: 18px;
+  text-decoration: none;
+  text-align: left;
+}
+.folder:hover { border-color: #87263a }
+.folder svg { width: 36px; fill: #f9ded8; stroke-width: 1.4 }
+.folder strong, #folderName, #byline { overflow-wrap: anywhere }
+.folder strong { display: block; font-size: 18px }
+.folder small { font-size: 14px; color: #71595a; font-weight: 400 }
+.view { padding: 7px 16px; border-radius: 24px; background: #87263a; color: white }
+#opened { margin-bottom: 18px; text-align: left }
+#opened a { display: inline-block; padding: 0 0 12px }
+#byline { margin-top: 6px }

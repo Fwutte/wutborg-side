@@ -7,6 +7,8 @@ const date = new Intl.DateTimeFormat("da-DK", {
   day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Copenhagen"
 });
 const links = new Map();
+let album = [];
+const folders = new Map();
 let photos = [];
 let page = 0;
 let current = 0;
@@ -37,6 +39,7 @@ function show(index) {
   if (!links.has(index)) return;
   current = index;
   const file = photos[index];
+  get("byline").textContent = file.uploader || "Uden navn";
   const large = get("large");
   large.hidden = false;
   get("fallback").hidden = true;
@@ -111,6 +114,53 @@ function draw(nextPage) {
   worker();
 }
 
+function quantity(count) {
+  return count + (count === 1 ? " billede" : " billeder");
+}
+
+function groupPhotos() {
+  folders.clear();
+  get("folders").replaceChildren();
+  for (const file of album) {
+    const name = file.uploader || "";
+    const key = name.toLocaleLowerCase("da-DK");
+    if (!folders.has(key)) folders.set(key, { name: name || "Uden navn", files: [] });
+    folders.get(key).files.push(file);
+  }
+  const sorted = [...folders].sort((a,b) => a[0].localeCompare(b[0], "da-DK"));
+  for (const [key, folder] of sorted) {
+    const link = get("folder").content.firstElementChild.cloneNode(true);
+    link.href = "#mappe=" + encodeURIComponent(key);
+    link.querySelector("strong").textContent = folder.name;
+    link.querySelector("small").textContent = quantity(folder.files.length);
+    link.setAttribute("aria-label", "Vis billeder fra " + folder.name);
+    get("folders").append(link);
+  }
+}
+
+function renderView() {
+  dialog.close();
+  const key = new URLSearchParams(location.hash.slice(1)).get("mappe");
+  const folder = folders.get(key);
+  const showing = Boolean(folder) || location.hash === "#alle";
+  get("overview").hidden = showing || !album.length;
+  get("opened").hidden = !showing;
+  photos = folder ? folder.files : album;
+  message.textContent = photos.length ? quantity(photos.length) : "Der er ingen billeder endnu.";
+  if (!showing) {
+    clearPage();
+    document.querySelector("nav").hidden = true;
+    return;
+  }
+  get("folderName").textContent = folder ? folder.name : "Alle billeder";
+  draw(0);
+}
+
+window.addEventListener("hashchange", () => {
+  renderView();
+  window.scrollTo(0, 0);
+});
+
 async function refresh() {
   get("refresh").disabled = true;
   message.textContent = "Henter billeder …";
@@ -123,10 +173,9 @@ async function refresh() {
       items.push(...data.photos);
       cursor = data.cursor;
     } while (cursor);
-    photos = items.sort((a,b) => Date.parse(b.uploaded) - Date.parse(a.uploaded));
-    message.textContent = photos.length === 0 ? "Der er ingen billeder endnu." :
-      photos.length === 1 ? "1 billede" : photos.length + " billeder · Nyeste først";
-    draw(0);
+    album = items.sort((a,b) => Date.parse(b.uploaded) - Date.parse(a.uploaded));
+    groupPhotos();
+    renderView();
   } catch {
     message.textContent = "Albummet kunne ikke hentes. Prøv igen om lidt.";
   } finally {
