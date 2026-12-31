@@ -170,4 +170,28 @@ test('finished races reject item activation and restarting resets the entire arc
  const r=raceFor(),k=r.player;r.giveItem(k,'horn');r.state='finished';assert.equal(r.useItem(k),false);k.blocks=4;k.tricks=2;k.defending=true;r.start('max');
  assert.equal(r.player.item,null);assert.equal(r.player.reserveItem,null);assert.equal(r.player.tricks,0);assert.equal(r.player.blocks,0);assert.equal(r.player.defending,false);
 });
+test('star contact matches a pulse hit on either side without slowing the attacker',()=>{
+ for(const side of [-1,1]){
+  const r=raceFor(),k=r.player,v=r.karts[1];
+  r.karts=side<0?[v,k]:[k,v];
+  place(k,r.track,800,0,610);place(v,r.track,800,0,500);
+  k.heading=0;v.y+=side*70;v.coins=6;
+  r.giveItem(k,'star');assert.ok(r.useItem(k));
+  r.resolveKartCollisions();
+  assert.equal(v.spinTimer,.9);assert.equal(v.starRoll,side);assert.equal(v.coins,4);
+  assert.equal(v.speed,190);assert.equal(k.speed,610);assert.equal(k.spinTimer,0);assert.ok(k.starFlash);
+  v.y=k.y;r.resolveKartCollisions();assert.equal(v.coins,4);assert.equal(v.speed,190);
+  for(let i=0;i<56;i++)v.update(1/60,gas,r.track);
+  assert.equal(v.starRoll,0);assert.equal(v.spinTimer,0);
+ }
+});
+test('star respects the shell boundary, bridges, immunity, other stars and expiry',()=>{
+ const r=raceFor(),k=r.player,v=r.karts[1];r.karts=[k,v];
+ place(k,r.track,800);place(v,r.track,800);k.starTimer=3;
+ v.x+=76;r.resolveKartCollisions();assert.equal(v.spinTimer,0);
+ v.x=k.x+52;v.airHeight=35;r.resolveKartCollisions();assert.equal(v.spinTimer,0);
+ v.airHeight=0;v.invincibleTimer=1;r.resolveKartCollisions();assert.equal(v.spinTimer,0);
+ v.invincibleTimer=0;v.starTimer=1;r.resolveKartCollisions();assert.equal(v.spinTimer+k.spinTimer,0);
+ v.starTimer=k.starTimer=0;r.resolveKartCollisions();assert.equal(v.spinTimer,0);
+});
 console.log(`Arcade: ${checks} checks passed.`);

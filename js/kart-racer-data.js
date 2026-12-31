@@ -372,7 +372,7 @@
     banana:{ name:"Oliespor", icon:"●", color:"#b69cff", help:"Læg en fælde bag dig" },
     shell:{ name:"Puls", icon:"◉", color:"#38ffcf", help:"Tre kugler. Skyd én ad gangen, eller brug én til at blokere" },
     redShell:{ name:"Raket", icon:"➤", color:"#ff786b", help:"Følger en rival foran dig" },
-    star:{ name:"Stjerneskjold", icon:"★", color:"#ffe27a", help:"Fart og beskyttelse i 5 sekunder" },
+    star:{ name:"Stjerneskjold", icon:"★", color:"#ffe27a", help:"Fart og beskyttelse i 5,5 sekunder. Vælt rivaler med skjoldet" },
     lightning:{ name:"Lyn", icon:"ϟ", color:"#8bdfff", help:"Sæt rivalerne ud af spil" },
     tripleTurbo:{ name:"Trippelturbo", icon:"»", color:"#ffc85f", help:"Tre turboer. Brug dem én ad gangen, også over græs" },
     horn:{ name:"Trykbølge", icon:"◎", color:"#f5a0db", help:"Slå biler og raketter væk tæt på dig" },

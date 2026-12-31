@@ -103,7 +103,7 @@
       this.exitDrift=this.heldTurn=this.kerbTimer=this.impactTimer=this.passTimer=0;
       const {s,offset}=data.gridSlot(track,slot),p=track.at(s,offset);
       Object.assign(this,{x:p.x,y:p.y,elevation:p.elevation,slope:p.slope,heading:p.heading,velocityHeading:p.heading,speed:0,steer:0,visualSteer:0,
-        spinTimer:0,boostTimer:0,quayTimer:0,padIndex:-1,starTimer:0,invincibleTimer:0,driftTimer:0,driftDirection:0,drifting:false,
+        spinTimer:0,boostTimer:0,quayTimer:0,padIndex:-1,starTimer:0,starFlash:0,starRoll:0,invincibleTimer:0,driftTimer:0,driftDirection:0,drifting:false,
         coins:0,item:null,itemCharges:1,reserveItem:null,reserveCharges:1,pendingItem:null,pendingReserve:null,itemRoulette:0,defending:false,guardFlash:0,waveTimer:0,finished:false,finishTime:0,lap:0,lapTimes:[],lapStarted:0,
         progress:s,raceDistance:s,nextGate:track.length/12,gateCount:0,lastS:p.s,lastX:p.x,lastY:p.y,
         road:track.nearest(p.x,p.y),aiRoute:null,aiChoiceLap:-1,foundPath:false,routeHintLap:-1,wrongWay:0,offroad:false,boosts:0,recoveries:0,stuckTime:0,hop:0,
@@ -166,7 +166,7 @@
     cancelDrift(){this.drifting=false;this.driftTimer=0;this.driftDirection=0;}
     applySpin(duration=.85){
       if(this.starTimer>0||this.invincibleTimer>0||this.finished)return false;
-      this.exitDrift=0;this.cancelDrift();this.defending=false;this.clearTrick();this.failedLanding=false;this.yawRate=0;this.spinTimer=duration;this.invincibleTimer=duration+1.3;this.speed*=.38;this.coins=Math.max(0,this.coins-2);
+      this.exitDrift=0;this.cancelDrift();this.defending=false;this.clearTrick();this.failedLanding=false;this.yawRate=0;this.starRoll=0;this.spinTimer=duration;this.invincibleTimer=duration+1.3;this.speed*=.38;this.coins=Math.max(0,this.coins-2);
       return true;
     }
     releaseDrift(){
@@ -182,7 +182,7 @@
       this.lastS=p.s;this.lastX=p.x;this.lastY=p.y;this.road=track.nearest(p.x,p.y);
       this.airHeight=0;this.airVelocity=0;this.rampFlight=false;this.rampCooldown=0;this.speed=50;this.yawRate=0;this.steer=0;this.visualSteer=0;this.steeringAngle=0;this.reverseHold=0;this.slipAngle=0;
       this.defending=false;this.clearTrick();this.failedLanding=false;this.driftPressed=false;this.landingTimer=0;this.driftHeld=false;
-      this.previousPose=null;this.braking=false;this.longitudinalAcceleration=0;this.lateralAcceleration=0;this.invincibleTimer=1.8;this.spinTimer=0;this.cancelDrift();this.slipstream=0;this.slipstreamTarget=null;this.gear=1;this.rpm=1200;this.shiftTimer=0;this.recoveries++;this.stuckTime=0;
+      this.previousPose=null;this.braking=false;this.longitudinalAcceleration=0;this.lateralAcceleration=0;this.invincibleTimer=1.8;this.spinTimer=0;this.starRoll=0;this.cancelDrift();this.slipstream=0;this.slipstreamTarget=null;this.gear=1;this.rpm=1200;this.shiftTimer=0;this.recoveries++;this.stuckTime=0;
     }
     rideRamp(ramp,lane,canLaunch,gap=false){
       const offset=this.road.s-ramp.s;
@@ -238,8 +238,8 @@
     }
     update(dt,input,track){
       this.previousPose={x:this.x,y:this.y,elevation:this.elevation,heading:this.heading,airHeight:this.airHeight};
-      for(const key of ["magnetTimer","magnetFlash","decoyTimer","repairTimer","spinTimer","boostTimer","quayTimer","starTimer","invincibleTimer","hop","rampCooldown","guardFlash","waveTimer","landingTimer","kerbTimer","impactTimer","passTimer"])this[key]=Math.max(0,this[key]-dt);
-      if(!this.spinTimer)this.failedLanding=false;
+      for(const key of ["magnetTimer","magnetFlash","decoyTimer","repairTimer","spinTimer","boostTimer","quayTimer","starTimer","starFlash","invincibleTimer","hop","rampCooldown","guardFlash","waveTimer","landingTimer","kerbTimer","impactTimer","passTimer"])this[key]=Math.max(0,this[key]-dt);
+      if(!this.spinTimer){this.failedLanding=false;this.starRoll=0;}
       this.driftPressed=Boolean(input.drift&&!this.driftHeld);
       this.driftHeld=Boolean(input.drift);
       const throttle=clamp(Number(input.accelerate)||0,0,1),brake=clamp(Number(input.brake)||0,0,1)*(this.drifting&&input.drift?.55:1),steer=clamp(Number(input.steer)||0,-1,1);
@@ -756,7 +756,22 @@
     resolveKartCollisions(){
       for(let i=0;i<this.karts.length;i++)for(let j=i+1;j<this.karts.length;j++){
         const a=this.karts[i],b=this.karts[j];if(a.finished||b.finished)continue;
-        const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),min=a.radius+b.radius;if(d>=min||Math.abs(a.elevation+a.airHeight-b.elevation-b.airHeight)>24)continue;
+        const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),min=a.radius+b.radius;
+        if(Math.abs(a.elevation+a.airHeight-b.elevation-b.airHeight)>24)continue;
+        // Match the visible shell (56 track units). A clean hit bypasses the
+        // ordinary bumper impulse, so the protected kart keeps its momentum.
+        if((a.starTimer>0)!==(b.starTimer>0)){
+          const source=a.starTimer>0?a:b,target=source===a?b:a;
+          if(d<56+target.radius){
+            if(target.applySpin(.9)){
+              source.starFlash=.32;
+              const side=(target.y-source.y)*Math.cos(source.heading)-(target.x-source.x)*Math.sin(source.heading);
+              target.starRoll=side<0?-1:1;
+            }
+            if(target.starRoll&&target.spinTimer)continue;
+          }
+        }
+        if(d>=min)continue;
         const nx=d>.001?dx/d:1,ny=d>.001?dy/d:0,overlap=min-d+.1,total=a.driver.weight+b.driver.weight;
         a.x-=nx*overlap*b.driver.weight/total;a.y-=ny*overlap*b.driver.weight/total;
         b.x+=nx*overlap*a.driver.weight/total;b.y+=ny*overlap*a.driver.weight/total;
@@ -767,7 +782,6 @@
           a.setVelocity(av.x-nx*impulse/a.driver.weight,av.y-ny*impulse/a.driver.weight);
           b.setVelocity(bv.x+nx*impulse/b.driver.weight,bv.y+ny*impulse/b.driver.weight);
         }
-        if(a.starTimer>0)b.applySpin();if(b.starTimer>0)a.applySpin();
       }
     }
     itemForRank(rank,kart=null){
@@ -805,7 +819,7 @@
       const launch=item==="shell"?{slot:k.itemCharges-1,guard:k.defending,air:k.airHeight,backwards}:null;
       this.consumeItem(k);
       if(item==="magnet")k.magnetTimer=5;
-      if(item==="repair"){k.spinTimer=0;k.failedLanding=false;k.repairTimer=1.6;k.invincibleTimer=Math.max(k.invincibleTimer,1.6);}
+      if(item==="repair"){k.spinTimer=0;k.starRoll=0;k.failedLanding=false;k.repairTimer=1.6;k.invincibleTimer=Math.max(k.invincibleTimer,1.6);}
       if(item==="decoy")k.decoyTimer=6;
       if(item==="gust"){
         k.waveTimer=.55;
@@ -1489,7 +1503,7 @@
       const ghost=race.ghost?.pose(race.elapsed);
       if(ghost){ctx.save();ctx.translate(ghost.x,ghost.y);ctx.rotate(ghost.heading);ctx.globalAlpha=.35;ctx.fillStyle="#a3f4ff";ctx.fillRect(-30,-17,65,34);ctx.strokeStyle="#efffff";ctx.lineWidth=3;ctx.strokeRect(-33,-27,71,54);ctx.restore();}
       for(const k of [...race.karts].reverse()){
-        ctx.save();ctx.translate(k.x,k.y);ctx.rotate(k.heading+k.landingAngle);ctx.scale(1+Math.min(.62,(k.airHeight||0)/360),1+Math.min(.62,(k.airHeight||0)/360));
+        ctx.save();ctx.translate(k.x,k.y);ctx.rotate(k.heading+k.landingAngle+(k.starRoll?TAU*k.starRoll*(1-k.spinTimer/.9):0));ctx.scale(1+Math.min(.62,(k.airHeight||0)/360),1+Math.min(.62,(k.airHeight||0)/360));
         const pose=k.airbornePose();
         if(pose){
           ctx.rotate(Math.sin(pose.roll)*.28);
@@ -1517,6 +1531,14 @@
           }
         }
         if(k===p){ctx.strokeStyle="white";ctx.lineWidth=3;ctx.strokeRect(-33,-27,71,54);}ctx.restore();
+        if(k.starTimer){
+          ctx.save();ctx.translate(k.x,k.y);ctx.rotate(race.elapsed*2);
+          ctx.shadowColor="#ffba23";ctx.shadowBlur=8;ctx.lineWidth=5;ctx.strokeStyle="#fff6a1";
+          ctx.beginPath();ctx.arc(0,0,56,0,TAU);ctx.stroke();
+          ctx.font="bold 33px sans-serif";ctx.fillStyle="#ffdc40";ctx.textAlign="center";
+          for(let n=0;n<5;n++){ctx.rotate(TAU/5);ctx.fillText("★",0,-44);}
+          ctx.restore();
+        }
         if(k.magnetTimer||k.magnetPulls||k.magnetFlash){
           ctx.save();ctx.translate(k.x,k.y-74);ctx.lineWidth=17;
           ctx.beginPath();ctx.moveTo(-21,-18);ctx.arc(0,0,21,Math.PI,0,true);ctx.lineTo(21,-18);

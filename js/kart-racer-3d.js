@@ -13,6 +13,85 @@ export { loadRocketModel } from "./kart-racer-rocket.js?v=rocket1";
 import { SCALE, world, material, createLandscape, createBoulevard } from "./kart-racer-world.js?v=depth24";
 import { reflectionEnvironment, glowTexture, softSprite, energyShieldMaterial } from "./game-art-3d.js?v=20260911-art";
 const TAU=Math.PI*2;
+// Keep the middle of the shield clear for the driver and the road ahead.
+function createStarShield(view,group){
+  const root=new THREE.Group();
+  root.position.y=1.04;group.add(root);
+  const surface=new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,
+    uniforms:{clock:{value:0},hit:{value:0},fade:{value:1}},
+    vertexShader:`
+      varying vec3 localPos, normalV, eye;
+      void main(){
+        localPos=position;
+        normalV=normalMatrix*normal;
+        vec4 p=modelViewMatrix*vec4(position,1.);
+        eye=-p.xyz;
+        gl_Position=projectionMatrix*p;
+      }`,
+    fragmentShader:`
+      varying vec3 localPos,normalV,eye;
+      uniform float clock,hit,fade;
+      void main(){
+        float rim=1.-abs(dot(normalize(normalV),normalize(eye)));
+        float wave=sin(localPos.y*5.+localPos.x*2.+clock*3.);
+        vec3 gold=vec3(1.,.51,.045);
+        vec3 tint=mix(gold,vec3(.11,.87,1.),smoothstep(.35,1.,wave));
+        float sweep=pow(max(0.,cos(localPos.y*6.-clock*4.)),30.);
+        float edge=pow(rim,2.);
+        vec3 color=mix(tint,vec3(1.,.98,.69),smoothstep(.56,.94,rim))+hit*.38;
+        gl_FragColor=vec4(color,fade*min(1.,.024+edge*1.65+sweep*rim*.22+hit*.22));
+        #include <colorspace_fragment>
+      }`
+  });
+  const shell=view.mesh(new THREE.SphereGeometry(1,48,32),surface,root);
+  shell.scale.set(1.792,1.56,1.792);shell.castShadow=false;
+  // Faceted five-point medallions and a tapered golden wake in one orbit.
+  const orbit=new THREE.Group();root.add(orbit);
+  const shape=new THREE.Shape();
+  for(let n=0;n<10;n++){
+    const a=n*Math.PI/5,r=n%2?.105:.224;
+    shape[n?"lineTo":"moveTo"](Math.sin(a)*r,Math.cos(a)*r);
+  }
+  shape.closePath();
+  const star=new THREE.ExtrudeGeometry(shape,{depth:.052,bevelSize:.023,bevelThickness:.027,bevelSegments:2});
+  const gold=material("#ffcc22",{emissive:"#ff9700",emissiveIntensity:.65,metalness:.48,roughness:.2});
+  const shine=new THREE.MeshBasicMaterial({color:"#fff9bb"});
+  const batch=new THREE.Group();
+  for(let i=0;i<5;i++){
+    const anchor=new THREE.Group();anchor.rotation.y=i*TAU/5;batch.add(anchor);
+    const gem=view.mesh(star,gold,anchor,0,0,1.79);
+    gem.rotation.z=.16;
+    const inset=view.mesh(star,shine,anchor,0,0,1.86);
+    inset.rotation.z=.16;inset.scale.set(.68,.68,.26);
+    const aura=softSprite(view.artGlow,0xffbc22,1.26,.62);
+    aura.position.set(Math.sin(anchor.rotation.y)*1.8,0,Math.cos(anchor.rotation.y)*1.8);
+    orbit.add(aura);
+    for(let n=1;n<14;n++){
+      const a=-.06*n-.115,size=.055*(1-n/15);
+      const spark=view.mesh(new THREE.OctahedronGeometry(size),n%3?shine:gold,anchor,1.8*Math.sin(a),.04*Math.sin(n*.6),1.8*Math.cos(a));
+      spark.scale.x=1.55;spark.rotation.y=a;
+    }
+  }
+  const band=view.bake(batch);
+  band.children.forEach(m=>{m.castShadow=false;m.receiveShadow=false;});
+  orbit.add(band);
+  return {root,orbit,uniforms:surface.uniforms};
+}
+function syncStarShield(view,e,k,t,motion){
+  if(k.starTimer>0&&!e.star)e.star=createStarShield(view,e.group);
+  if(!e.star)return;
+  const {root,orbit,uniforms}=e.star;
+  root.visible=k.starTimer>0;
+  if(!root.visible)return;
+  const clock=motion?t:0,hit=motion?(k.starFlash||0)/.32:0;
+  uniforms.clock.value=clock;uniforms.hit.value=hit;
+  uniforms.fade.value=Math.min(1,k.starTimer*4);
+  root.scale.setScalar(1+hit*.09);
+  orbit.rotation.set(.28+.1*Math.sin(clock*2),clock*2.35,.24,"ZXY");
+  orbit.position.y=.12*Math.sin(clock*3);
+}
+
 const jetStyles={
   arc:{radius:1.04,halo:0x338bff,size:2.08,
     palette:[[1,1,1,1],[.51,1,1,1],[.03,.62,1,.97],[.12,.13,1,.84],[.58,.01,1,0]]},
@@ -1039,7 +1118,13 @@ export class KartRacer3DRenderer {
         k.spinTimer>0?Math.sin(k.spinTimer*16)*Math.PI:0;
       e.body.rotation.set(chassis.pitch,spin,chassis.roll);
       e.body.position.set(0,0,0);
-      if(trick){
+      if(k.starRoll&&k.spinTimer){
+        const phase=1-k.spinTimer/.9,arc=4*phase*(1-phase);
+        const turn=phase*phase*(3-2*phase)*TAU*k.starRoll;
+        e.body.rotation.set(chassis.pitch,motion?turn:0,motion?turn:arc*.22);
+        e.body.position.set(0,-.8,0).applyQuaternion(e.body.quaternion);
+        e.body.position.y+=.8+arc*(motion?1.18:.12);
+      }else if(trick){
         const pitch=motion?trick.pitch:.12*Math.sin(trick.pitch);
         const roll=motion?trick.roll:.18*Math.sin(trick.roll);
         // Keep the centre of mass on the flight path while the wheels swing over it.
@@ -1146,9 +1231,18 @@ export class KartRacer3DRenderer {
       }
       if(e.tailLamps)e.tailLamps.emissiveIntensity=k.braking?3.5:.45;
       e.flames.forEach(f=>{f.visible=k.boostTimer>0;f.scale.y=1+Math.sin(t*38)*.22;});
-      e.shield.visible=k.starTimer>0||k.invincibleTimer>0;e.shield.rotation.y=t;
-      e.shield.material.color.set(k.starTimer>0?"#ffe88f":"#a3e6ff");
-      e.shield.material.opacity=k.starTimer>0?.16:.07+Math.sin(t*12)*.035;
+      syncStarShield(this,e,k,t,motion);
+      e.shield.visible=!k.starTimer&&k.invincibleTimer>0;e.shield.rotation.y=t;
+      e.shield.material.color.set("#a3e6ff");
+      e.shield.material.opacity=.07+Math.sin(t*12)*.035;
+      if(k.starRoll&&!e.wasRolling&&motion&&!options.paused){
+        const origin=e.group.position.clone();origin.y+=1;
+        for(let n=0;n<22;n++){
+          const a=n*TAU/22;
+          this.emitParticle(origin,n%2?"#ffca19":"#fff7ab",Math.cos(a)*8,Math.sin(a)*8);
+        }
+      }
+      e.wasRolling=Boolean(k.starRoll);
       if(!options.paused&&!k.airHeight&&k.speed>100&&(k.drifting||k.boostTimer>0||k.offroad)){
         const color=k.offroad?race.track.palette.grass:k.boostTimer>0?"#79e5ff":window.WutborgKartData.driftStages[window.WutborgKartData.driftLevel(k.driftTimer)].color;
         for(const side of [-1,1]){
