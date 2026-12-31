@@ -1,4 +1,6 @@
 const photo = /^[0-9a-f-]{36}\.(jpeg|png|webp|heic|heif|avif)$/;
+// Camera illustration used to verify the original upload flow.
+const testImage = "00000000-0000-4000-8000-000000000001.webp";
 const headers = {
   "Cache-Control": "private, no-store",
   "X-Content-Type-Options": "nosniff",
@@ -34,7 +36,7 @@ export async function onRequest({ request, env }) {
     if (cursor && cursor.length > 4096) return empty(400);
     const page = await bucket.list({ limit: 1000, cursor: cursor || undefined });
     return Response.json({
-      photos: page.objects.filter(item => photo.test(item.key))
+      photos: page.objects.filter(item => item.key !== testImage && photo.test(item.key))
         .map(({ key, uploaded, size }) => ({ key, uploaded, size })),
       cursor: page.truncated ? page.cursor : null,
     }, { headers });

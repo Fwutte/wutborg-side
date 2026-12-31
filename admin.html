@@ -11,14 +11,18 @@
   <script type="module" src="/js/album.js"></script>
 </head>
 <body>
-  <main class="open">
-    <div class="label">Bryllupsalbum</div>
-    <h1>Vores <em>bryllup</em></h1>
-    <p id="message" role="status"></p>
-    <section>
-      <div class="bar">
-        <button id="refresh">Opdatér</button>
+  <main>
+    <header>
+      <div>
+        <h1>Vores <em>bryllup</em></h1>
+        <p id="message" role="status"></p>
       </div>
+      <button id="refresh" aria-label="Opdatér billeder" title="Opdatér billeder">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0-1.6 7M20 4v6h-6"/></svg>
+        <span>Opdatér</span>
+      </button>
+    </header>
+    <section>
       <div id="grid"></div>
       <nav class="bar" aria-label="Bladr i albummet" hidden>
         <button id="prev">Forrige</button>
@@ -35,9 +39,9 @@
     </div>
     <img id="large" alt="Bryllupsbillede">
     <p id="fallback" hidden>Browseren kan ikke vise formatet. Hent originalen for at åbne den på din enhed.</p>
-    <p id="caption"></p>
-    <div class="bar">
+    <div class="bar steps">
       <button id="back">Forrige</button>
+      <span id="caption"></span>
       <button id="forward">Næste</button>
     </div>
   </dialog>

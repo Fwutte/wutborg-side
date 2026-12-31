@@ -47,7 +47,8 @@ function show(index) {
   large.src = links.get(index);
   get("download").href = large.src;
   get("download").download = file.key;
-  get("caption").textContent = timestamp(file) + " · " + (file.size / 1000000).toLocaleString("da-DK", {maximumFractionDigits:2}) + " MB";
+  get("caption").textContent = (index + 1) + " / " + photos.length;
+  dialog.querySelector(".steps").hidden = grid.childElementCount === 1;
   get("back").disabled = !links.has(index - 1);
   get("forward").disabled = !links.has(index + 1);
   if (!dialog.open) dialog.showModal();
@@ -71,10 +72,8 @@ function draw(nextPage) {
     button.disabled = true;
     const frame = document.createElement("span");
     frame.textContent = "Henter …";
-    const time = document.createElement("time");
-    time.dateTime = file.uploaded;
-    time.textContent = timestamp(file);
-    button.append(frame, time);
+    button.title = "Modtaget " + timestamp(file);
+    button.append(frame);
     grid.append(button);
 
     async function load() {

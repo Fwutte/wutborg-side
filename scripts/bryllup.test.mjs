@@ -69,7 +69,7 @@ test('Public album refuses writes and arbitrary object names', async () => {
 test('Album lists and serves photos without cookies, a key or login', async () => {
   const object = {key:file, uploaded:new Date(), size:photo.length};
   const result = await albumRequest('GET','',{
-    list: async () => ({ objects:[object,{key:'ignore.txt'}],truncated:true,cursor:'more' })
+    list: async () => ({ objects:[object,{key:'ignore.txt'},{key:'00000000-0000-4000-8000-000000000001.webp'}],truncated:true,cursor:'more' })
   });
   assert.equal(result.status,200);
   assert.match(result.headers.get('cache-control'),/no-store/);
