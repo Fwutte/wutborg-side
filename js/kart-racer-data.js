@@ -130,12 +130,12 @@
     });
     const xs=samples.map(p=>p.x),ys=samples.map(p=>p.y),padding=Math.max(config.halfWidth+160,...config.forks.map(r=>Math.abs(r.reach)+r.width+35));
     const bounds={minX:Math.min(...xs)-padding,maxX:Math.max(...xs)+padding,minY:Math.min(...ys)-padding,maxY:Math.max(...ys)+padding};
-    const track = { revision:24, ...config, length, samples, bounds, step:length/segments,
+    const track = { revision:44, ...config, length, samples, bounds, step:length/segments,
       cx:(bounds.minX+bounds.maxX)/2,cy:(bounds.minY+bounds.maxY)/2,width:bounds.maxX-bounds.minX,height:bounds.maxY-bounds.minY };
     // Cosine hills join the start/finish seamlessly and keep every gradient driveable.
     track.elevationAt = function(s) {
       const t=mod(s,length)/length;
-      return 12+this.hills.reduce((height,[center,radius,rise])=>{
+      return 12+bankLift*bankProfile(s)+this.hills.reduce((height,[center,radius,rise])=>{
         const d=Math.abs(mod(t-center+.5,1)-.5)/radius;
         return height+(d<1?rise*(1+Math.cos(d*Math.PI))/2:0);
       },0);
@@ -152,12 +152,29 @@
     const [curve,span]=cambers[config.zone||config.theme]||[.235,.155];
     const bend=Math.sign(angleDelta(samples[Math.floor((curve-span*.42)*segments)].heading,
       samples[Math.floor((curve+span*.42)*segments)].heading));
-    track.gradeAt=config.zone==="magnet"?s=>{
+    const originalGrade=config.zone==="magnet"?s=>{
       const phase=(mod(s,length)/length-.235)/.155;
       return Math.abs(phase)<1?1.12*(1+Math.cos(Math.PI*phase))*.5:0;
     }:s=>{
       const phase=(mod(s,length)/length-curve)/span;
       return Math.abs(phase)<1?bend*.20*(1+Math.cos(Math.PI*phase))*.5:0;
+    };
+    // Each course gets a second, banked racing line. Keep it apart from
+    // ramp landings, bridge joints, route entrances and special surfaces.
+    const sector={
+      garden:[.38,-1,.29],coast:[.94,1,.26],night:[.195,1,.32],
+      volcano:[.926,1,.31],frost:[.738,1,.27],jungle:[.937,1,.28],
+      water:[.607,1,.22],glide:[.607,-1,.30],magnet:[.428,1,.31]
+    }[config.zone||config.theme];
+    const apex=sector[0]*length,side=sector[1],run=1550;
+    // Lift low decks above the sea. The night bend already climbs a steep hill.
+    const bankLift=config.zone?66:config.theme==="night"?0:config.theme==="coast"?82:66;
+    const bankProfile=s=>{
+      const phase=(mod(s,length)-apex)/run;
+      return Math.abs(phase)<1?(1+Math.cos(Math.PI*phase))*.5:0;
+    };
+    track.gradeAt=s=>{
+      return originalGrade(s)+side*sector[2]*bankProfile(s);
     };
     track.heightAt=(s,lateral=0)=>track.elevationAt(s)-track.gradeAt(s)*lateral;
     track.slopeAt=(s,lateral=0)=>(track.heightAt(s+8,lateral)-track.heightAt(s-8,lateral))/16;
@@ -187,6 +204,13 @@
     track.widthAt=s=>{
       const f=mod(s,length)/track.step,i=Math.floor(f);
       return lerp(samples[i].halfWidth,samples[(i+1)%segments].halfWidth,f-i);
+    };
+    track.racingLine={apex,side,run,halfWidth:94,
+      offset(s){
+        const t=clamp(Math.abs(s-apex)/820,0,1);
+        return side*track.widthAt(s)*(.43-.54*t*t*(3-2*t));
+      },
+      marks:[apex-545,apex,apex+545]
     };
     track.gridLanes=[-.57,-.19,.19,.57].map(f=>f*track.widthAt(0));
     // A block cannot contain a closer point if even its bounding box
@@ -338,7 +362,7 @@
       const s=t*length+n*48;
       return {...track.at(s,(i%2?1:-1)*track.widthAt(s)*.42),id:`coin-${i}-${n}`};
     }));
-    track.boostPads = [.049,.151,.236,.319,.387,.49,.57,.633,.684,.81,.9,.976].map((t,i) => track.at(t*length,(i%2?1:-1)*track.widthAt(t*length)*.35));
+    track.boostPads = [.049,.151,.236,.319,config.theme==="garden"?.417:.387,.49,.57,.633,.684,.81,.9,.976].map((t,i) => track.at(t*length,(i%2?1:-1)*track.widthAt(t*length)*.35));
     for(const route of track.routes){
       if(route.bonus){
         for(const lane of [-128,0,128])track.itemBoxes.push({...route.at(route.mid-150,lane),id:"quay-"+lane,double:true});
@@ -355,13 +379,13 @@
   }
   const DRIVERS = [
     { id:"max", name:"Maximus", color:"#f45140", accent:"#ffdb7c", className:"Allround", maxSpeed:562, acceleration:407, handling:2.5, weight:1 },
-    { id:"luna", name:"Luna", color:"#8d76ef", accent:"#e2d8ff", className:"Smidig", maxSpeed:540, acceleration:453, handling:2.8, weight:.85 },
-    { id:"freja", name:"Freja", color:"#f080a8", accent:"#fff0d6", className:"Lynstart", maxSpeed:535, acceleration:480, handling:2.65, weight:.8 },
-    { id:"otto", name:"Otto", color:"#f0bc41", accent:"#ffedba", className:"Topfart", maxSpeed:599, acceleration:362, handling:2.28, weight:1.3 },
-    { id:"nova", name:"Nova", color:"#46c59b", accent:"#d0ffeb", className:"Smidig", maxSpeed:548, acceleration:444, handling:2.75, weight:.85 },
-    { id:"bjorn", name:"Bjørn", color:"#5494e6", accent:"#d6ecff", className:"Stærk", maxSpeed:590, acceleration:378, handling:2.3, weight:1.4 },
-    { id:"alma", name:"Alma", color:"#f88b43", accent:"#ffe5b8", className:"Allround", maxSpeed:560, acceleration:425, handling:2.55, weight:1 },
-    { id:"storm", name:"Storm", color:"#aabacb", accent:"#f3fcff", className:"Topfart", maxSpeed:594, acceleration:366, handling:2.35, weight:1.2 },
+    { id:"luna", name:"Luna", color:"#8d76ef", accent:"#e2d8ff", className:"Smidig", maxSpeed:556, acceleration:432, handling:2.71, weight:0.91 },
+    { id:"freja", name:"Freja", color:"#f080a8", accent:"#fff0d6", className:"Lynstart", maxSpeed:555, acceleration:455, handling:2.59, weight:0.88 },
+    { id:"otto", name:"Otto", color:"#f0bc41", accent:"#ffedba", className:"Topfart", maxSpeed:572, acceleration:387, handling:2.35, weight:1.17 },
+    { id:"nova", name:"Nova", color:"#46c59b", accent:"#d0ffeb", className:"Smidig", maxSpeed:557, acceleration:425, handling:2.68, weight:0.93 },
+    { id:"bjorn", name:"Bjørn", color:"#5494e6", accent:"#d6ecff", className:"Stærk", maxSpeed:568, acceleration:399, handling:2.4, weight:1.24 },
+    { id:"alma", name:"Alma", color:"#f88b43", accent:"#ffe5b8", className:"Allround", maxSpeed:560, acceleration:421, handling:2.54, weight:1 },
+    { id:"storm", name:"Storm", color:"#aabacb", accent:"#f3fcff", className:"Topfart", maxSpeed:570, acceleration:389, handling:2.44, weight:1.1 },
   ].map(d=>({...d,maxSpeed:d.maxSpeed*SPEED_SCALE,acceleration:d.acceleration*SPEED_SCALE}));
   const ITEM_TYPES = {
     magnet:{name:"Magnetfelt",icon:"⊃",color:"#6fffd4",help:"Saml mønter på afstand i fem sekunder"},

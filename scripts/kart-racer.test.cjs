@@ -39,7 +39,7 @@ test("longer layouts extend driving time at the new top speeds and keep pickups 
   for(const [i,t] of TRACKS.entries()){
     assert.ok(Math.abs(t.length-pastLengths[i]*1.5)<.001,t.name);
     for(const [j,d] of DRIVERS.entries()){
-      assert.ok(d.maxSpeed===pastSpeeds[j]*1.25,d.name);
+      assert.ok(d.maxSpeed===[562,556,555,572,557,568,560,570][j]*1.25,d.name);
       assert.ok(t.length/d.maxSpeed>pastLengths[i]/pastSpeeds[j]*1.15,t.name);
     }
     const rows=t.itemBoxes.filter(box=>box.id.endsWith("-3")&&box.id.startsWith("box-"));
@@ -67,7 +67,7 @@ test("terrain search agrees with full road projection, including the last segmen
 });
 test("expanded roads and hills remain continuous, wide and within their maps",()=>{
   for(const t of TRACKS){
-    assert.equal(t.revision,24);assert.ok(t.bridge[0]<t.bridge[1]);
+    assert.equal(t.revision,44);assert.ok(t.bridge[0]<t.bridge[1]);
     assert.ok(Math.abs(t.elevationAt(-.01)-t.elevationAt(t.length+.01))<.01);
     assert.ok(Math.abs(t.slopeAt(-.01)-t.slopeAt(t.length+.01))<.001);
     let highest=0;
@@ -96,7 +96,7 @@ test("new course records are isolated while driver preferences are retained",()=
   const track=TRACKS[0],oldKey=track.id+":v20:normal";
   const saved=readSave({getItem:()=>JSON.stringify({records:{[oldKey]:{time:45}},settings:{driver:"luna",autoGas:true}})});
   const key=KartGame.prototype.recordKey.call({track,mode:"single",difficulty:"normal"});
-  assert.equal(key,track.id+":v24:normal");assert.notEqual(key,oldKey);assert.equal(saved.records[key],undefined);assert.equal(saved.records[oldKey].time,45);
+  assert.equal(key,track.id+":v44:normal");assert.notEqual(key,oldKey);assert.equal(saved.records[key],undefined);assert.equal(saved.records[oldKey].time,45);
   assert.equal(saved.settings.driver,"luna");assert.equal(saved.settings.autoGas,true);
 });
 test("countdown, correct rear grid position and start boost timing",()=>{

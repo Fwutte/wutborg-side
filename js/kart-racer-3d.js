@@ -1,3 +1,4 @@
+import { buildCircuit } from "./kart-racer-circuit.js?v=circuit44";
 import { syncShadow } from "./kart-racer-shadow.js?v=skimmer43";
 import * as THREE from "./vendor/three/three.module.js";
 import { mergeGeometries } from "./vendor/three/addons/utils/BufferGeometryUtils.js";
@@ -11,9 +12,22 @@ import { buildJumps, makeWake } from "./kart-racer-flight.js?v=depth24";
 import { buildTurboPads } from "./kart-racer-boost.js?v=depth24";
 import { makeRocket, placeRocket, rocketFootprint } from "./kart-racer-rocket.js?v=rocket1";
 export { loadRocketModel } from "./kart-racer-rocket.js?v=rocket1";
-import { SCALE, world, material, createLandscape, createBoulevard } from "./kart-racer-world.js?v=depth24";
+import { SCALE, world, material, createLandscape, createBoulevard } from "./kart-racer-world.js?v=circuit44";
 import { reflectionEnvironment, glowTexture, softSprite, energyShieldMaterial } from "./game-art-3d.js?v=20260911-art";
 const TAU=Math.PI*2;
+// A broad, soft contact patch holds the wheels on the road in compact mode,
+// where the dynamic shadow map is off. Share one texture between all seats.
+function contactPatch(){
+  const c=document.createElement("canvas");c.width=c.height=128;
+  const ctx=c.getContext("2d"),gradient=ctx.createRadialGradient(64,64,0,64,64,64);
+  gradient.addColorStop(0,"#fff");
+  gradient.addColorStop(.51,"rgba(255,255,255,.92)");
+  gradient.addColorStop(.76,"rgba(255,255,255,.43)");
+  gradient.addColorStop(1,"rgba(255,255,255,0)");
+  ctx.fillStyle=gradient;ctx.fillRect(0,0,128,128);
+  return new THREE.CanvasTexture(c);
+}
+
 // Keep the middle of the shield clear for the driver and the road ahead.
 function createStarShield(view,group){
   const root=new THREE.Group();
@@ -439,9 +453,9 @@ export class KartRacer3DRenderer {
   }
   createScene(race,driver){
     this.disposeScene();this.scene=new THREE.Scene();this.scene.background=new THREE.Color(race.track.palette.sky);
-    this.scene.fog=new THREE.Fog(race.track.palette.fog,race.track.theme==="coast"?32:85,230);
+    this.scene.fog=new THREE.Fog(race.track.palette.fog,race.track.theme==="coast"?32:55,218);
     this.environmentTarget??=reflectionEnvironment(this.renderer);this.scene.environment=this.environmentTarget.texture;this.scene.environmentIntensity=.65;
-    this.artGlow=glowTexture();
+    this.artGlow=glowTexture();this.contactPatch=contactPatch();
     this.pulseFx=createPulseEffects();
     this.rocketClock={value:0};
     this.rocketPrototype=null;
@@ -461,6 +475,7 @@ export class KartRacer3DRenderer {
     this.createStart(track);this.createScenery(track);this.createCourseFeatures(track);
     this.aquariumMotion=track.zone==="water"?buildAquarium(this,track):null;
     this.districtMotion=buildDistricts(this,track);
+    this.circuitMotion=buildCircuit(this,track);
     this.turboMotion=buildTurboPads(this.scene,track);
     const preview=race.karts.length?race.karts:[{driver:driver||window.WutborgKartData.DRIVERS[0],speed:0}];
     preview.forEach(k=>{const visual=this.createKart(k.driver);
@@ -957,8 +972,8 @@ export class KartRacer3DRenderer {
       const flare=softSprite(this.artGlow,moon?0x3fdbff:0x63dfff,1.4,.7);flare.position.set(side*offset,height,tip-.225);body.add(flare);flare.visible=false;flames.push(flare);
     }
     const shield=this.mesh(new THREE.SphereGeometry(1.45,24,16),energyShieldMaterial("#ffe88f",.22),group,0,.8,0);shield.visible=false;shield.castShadow=false;
-    const shadow=this.mesh(new THREE.PlaneGeometry(3.1,3.1),new THREE.MeshBasicMaterial({map:this.artGlow,color:"#071824",transparent:true,opacity:.5,depthWrite:false}),this.scene);
-    shadow.rotation.x=-Math.PI/2;shadow.scale.y=1.35;shadow.castShadow=false;
+    const shadow=this.mesh(new THREE.PlaneGeometry(3.77,3.77),new THREE.MeshBasicMaterial({map:this.contactPatch,color:"#071824",transparent:true,opacity:.5,depthWrite:false}),this.scene);
+    shadow.rotation.x=-Math.PI/2;shadow.scale.y=1.28;shadow.renderOrder=1;shadow.castShadow=false;
     const guard=new THREE.Group();guard.position.set(0,.62,-52*SCALE);guard.visible=false;group.add(guard);
     const held=this.mesh(new THREE.DodecahedronGeometry(.30,1),material("#89efbb",{metalness:.3,emissive:"#335847",emissiveIntensity:.5}),guard);held.castShadow=false;
     const halo=this.mesh(new THREE.TorusGeometry(.43,.025,5,24),new THREE.MeshBasicMaterial({color:"#b2ffe4"}),guard);halo.rotation.x=Math.PI/2;halo.castShadow=false;
@@ -1062,6 +1077,7 @@ export class KartRacer3DRenderer {
     const sceneryTime=this.reducedMotion.matches?0:t;
     this.aquariumMotion?.(sceneryTime);
     this.districtMotion?.(sceneryTime);
+    this.circuitMotion?.(sceneryTime);
     this.turboMotion(t,dt,race.karts,this.reducedMotion.matches);
     this.waterTime.value=t;this.routeMotion?.(this.reducedMotion.matches?0:t);
     this.balloons.forEach((b,i)=>{b.group.position.y=b.y+Math.sin(t*.55+i)*.45;b.group.rotation.z=Math.sin(t*.3+i)*.03;});
@@ -1085,9 +1101,9 @@ export class KartRacer3DRenderer {
       // Leave the contact shadow on the road, including its banking, as the kart pitches up.
       const gap=lift?race.track.routeAt(k.road)?.gap:null;
       e.shadow.visible=!(gap&&k.road.s>gap.from&&k.road.s<gap.to);
-      e.shadow.material.opacity=.5-.26*flying;
+      e.shadow.material.opacity=(this.compact?.64:.43)*(1-.68*flying);
       e.shadow.position.copy(e.group.position);
-      e.shadow.position.y+=.018-lift*SCALE;
+      e.shadow.position.y+=.095-lift*SCALE;
       e.shadow.quaternion.copy(e.group.quaternion);
       e.shadow.rotateX(-Math.PI/2);
       if(flying){

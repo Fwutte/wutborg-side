@@ -3,6 +3,7 @@ import * as THREE from "../js/vendor/three/three.module.js";
 import { KartRacer3DRenderer } from "../js/kart-racer-3d.js";
 import { buildAquarium } from "../js/kart-racer-aquarium.js";
 import { buildDistricts } from "../js/kart-racer-districts.js";
+import { buildCircuit } from "../js/kart-racer-circuit.js";
 
 globalThis.window={addEventListener(){}};
 await import("../js/kart-racer-data.js");
@@ -29,6 +30,13 @@ for(const track of TRACKS){
   }
   const renderer=Object.create(KartRacer3DRenderer.prototype);
   renderer.scene=new THREE.Scene();renderer.scratch=new THREE.Object3D();
+  const updateCircuit=buildCircuit(renderer,track);updateCircuit(1);
+  const line=track.racingLine;
+  for(const s of line.marks){
+    assert.ok(track.gradeAt(s)*line.side>.12);
+    assert.ok(Math.abs(line.offset(s))+line.halfWidth<track.widthAt(s));
+    if(track.theme==="coast")assert.ok(track.heightAt(s,line.side*(track.widthAt(s)+70))>0);
+  }
   const animate=buildDistricts(renderer,track);
   animate(1.7);
   assert.equal(renderer.scene.getObjectsByProperty("name","current-gate").length,track.gates.length);

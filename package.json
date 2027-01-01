@@ -12,6 +12,7 @@
     "test:mario": "node scripts/pips-skybound.test.cjs",
     "test:kart": "node scripts/kart-racer.test.cjs",
     "test:kart-ai": "node scripts/kart-racer-ai.test.cjs",
+    "test:kart-balance": "node scripts/kart-racer-balance.test.cjs",
     "test:kart-racing": "node scripts/kart-racer-racing.test.cjs",
     "test:kart-arcade": "node scripts/kart-racer-arcade.test.cjs",
     "test:borgstorm": "node scripts/battle-gates.test.cjs",

@@ -1,4 +1,4 @@
-import { createScenery } from "./kart-racer-scenery.js?v=depth24";
+import { createScenery } from "./kart-racer-scenery.js?v=circuit44";
 import * as THREE from "./vendor/three/three.module.js";
 
 import { surfaceTexture } from "./game-art-3d.js?v=20260911-art";
@@ -283,7 +283,10 @@ export function createLandscape(r,track){
     const road=track.nearest(p.x,p.y);
     position.setY(i,terrainHeight(p,road));
     const color=grass.clone().lerp(darkGrass,.12+(Math.sin(x*.17)*Math.cos(z*.23)+1)*.08);
-    color.multiplyScalar(.96+random()*.08);colors.push(color.r,color.g,color.b);
+    // Mown stripes and a darker verge at the foot of the crash barriers.
+    const edge=(road.distance-track.widthAt(road.s))*SCALE;
+    const stripe=Math.sin((x*.76+z*.55)*.55)*.048;
+    color.multiplyScalar(.96+random()*.08+(frost||volcano?0:stripe)-.24*Math.exp(-((edge-2)**2)/6));colors.push(color.r,color.g,color.b);
   }
   terrain.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));terrain.computeVertexNormals();
   const ground=r.mesh(terrain,material("#ffffff",{vertexColors:true,map:surfaceTexture(frost?"ice":"grass",width/6,depth/6),roughness:frost?.62:.95}),scene);ground.castShadow=false;
@@ -304,7 +307,24 @@ export function createLandscape(r,track){
     }
     const f=r.instance(new THREE.BoxGeometry(1,.01,.035),new THREE.MeshBasicMaterial({color:"#b5f2e3",transparent:true,opacity:.5}),foam);f.castShadow=false;
   }
-  createScenery(r,track,{random:rng(70+Number(track.number)),world,scale:SCALE,cityStreet});
+  // Bake contact and soft directional shade into the existing terrain grid.
+  // This also works on phones with dynamic shadows disabled.
+  function shade(x,z,radius){
+    const {widthSegments:n,heightSegments:m}=terrain.parameters;
+    const color=terrain.attributes.color,rad=Math.min(11,Math.max(3,radius*1.35));
+    const u=(x-position.getX(0))*n/width,v=(z-position.getZ(0))*m/depth;
+    const steps=Math.ceil(rad*.6);
+    for(let i=Math.max(0,Math.floor(v)-steps);i<=Math.min(m,v+steps);i++){
+      for(let j=Math.max(0,Math.floor(u)-steps);j<=Math.min(n,u+steps);j++){
+        const k=i*(n+1)+j,dx=(position.getX(k)-x)/rad,dz=(position.getZ(k)-z)/rad;
+        const occlusion=.41*Math.max(0,1-dx*dx-dz*dz)**2+
+          .24*Math.max(0,1-(dx-.33)**2-(dz-.45)**2)**2;
+        const f=1-occlusion;
+        color.setXYZ(k,color.getX(k)*f,color.getY(k)*f,color.getZ(k)*(1-occlusion*.72));
+      }
+    }
+  }
+  createScenery(r,track,{shade,random:rng(70+Number(track.number)),world,scale:SCALE,cityStreet});
   const fences=[],posts=[];
   if(!coast)for(let s=0;s<track.length;s+=42)for(const side of [-1,1]){
     if(track.inFork(s,side,21))continue;
@@ -332,6 +352,7 @@ export function createLandscape(r,track){
   const trim=material(track.palette.accent,{emissive:track.palette.accent,emissiveIntensity:.46});
   const light=new THREE.MeshBasicMaterial({color:night?"#a8fff5":"#ffef87",toneMapped:false});
   for(let s=450;s<track.length-240;s+=245){
+    if(Math.abs(s-track.racingLine.apex)<1200)continue;
     const bend=window.WutborgKartData.angleDelta(track.at(s-160).heading,track.at(s+265).heading);
     const side=Math.sign(bend);
     if(Math.abs(bend)<.155||nearTunnel(track,s,75)||bridgeAt(s)||track.inFork(s,-side,230))continue;

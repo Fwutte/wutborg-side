@@ -100,7 +100,7 @@
     reset(track,slot=this.index){
       this.decoySide=1;this.decoyFlash=0;this.decoySaved="";
       this.magnetPulls=0;this.magnetFlash=0;
-      this.zone=null;this.gatePasses=[];this.gliding=false;this.magnetTimer=this.decoyTimer=this.gustTimer=this.repairTimer=0;
+      this.zone=null;this.gatePasses=[];this.lineStep=0;this.lineLap=-1;this.gliding=false;this.magnetTimer=this.decoyTimer=this.gustTimer=this.repairTimer=0;
       this.exitDrift=this.heldTurn=this.kerbTimer=this.impactTimer=this.passTimer=0;
       const {s,offset}=data.gridSlot(track,slot),p=track.at(s,offset);
       Object.assign(this,{x:p.x,y:p.y,elevation:p.elevation,slope:p.slope,heading:p.heading,velocityHeading:p.heading,speed:0,steer:0,visualSteer:0,
@@ -653,7 +653,7 @@
         k.reset(this.track,lineup.length===1?0:i<entrants.length?7-i:i-entrants.length);
         k.startPressedAt=null;k.startCharge=0;k.startTooEarly=false;
         k.aiProfile=DIFFICULTIES[this.options.difficulty]||DIFFICULTIES.normal;
-        k.speedFactor=k.isAI?k.aiProfile.speed*(.985+i*.004):1;
+        k.speedFactor=k.isAI?k.aiProfile.speed:1;
         k.aiItemTime=k.aiProfile.itemDelay*(1.4-styles[k.driver.id][1]*.8)+i*.13;
       });
       this.player=this.karts[0];this.state="countdown";this.elapsed=0;this.countdown=3;this.result=null;this.events=[];this.lapFeedback=null;
@@ -714,6 +714,20 @@
       // Reject teleports and skipped sectors. Backwards travel subtracts distance.
       if(movement<45&&Math.abs(ds)<60){
         k.raceDistance+=ds;
+        const line=this.track.racingLine;
+        if(ds>0&&line&&k.lineLap!==k.lap){
+          const marks=line.marks;
+          if(k.lastS<marks[0]&&road.s>=marks[0])k.lineStep=0;
+          const next=marks[k.lineStep];
+          if(k.lastS<next&&road.s>=next){
+            const valid=!k.spinTimer&&k.airHeight<12&&Math.abs(road.lateral-line.offset(next))<=line.halfWidth;
+            k.lineStep=valid?k.lineStep+1:0;
+            if(k.lineStep===marks.length){
+              k.lineLap=k.lap;k.lineStep=0;
+              k.boostTimer=Math.max(k.boostTimer,1.6);k.boostKind="SVINGTURBO";k.boosts++;
+            }
+          }
+        }
         if(ds>0&&k.zone&&!k.spinTimer)this.track.gates.forEach((gate,i)=>{
           if(k.lastS>=gate.s||road.s<gate.s||k.gatePasses[i]===k.lap)return;
           const across=(road.lateral-gate.offset)/Math.cos(gate.bank);
@@ -1514,6 +1528,15 @@
         }
         ctx.restore();
       }
+      for(const s of t.racingLine.marks){
+        const p=t.at(s,t.racingLine.offset(s));
+        ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.heading);
+        ctx.beginPath();ctx.moveTo(-26,-92);ctx.lineTo(22,0);ctx.lineTo(-26,92);
+        for(const [color,w] of [["#093459",48],["#00ead7",36],["white",11]]){
+          ctx.lineWidth=w;ctx.strokeStyle=color;ctx.stroke();
+        }
+        ctx.restore();
+      }
       for(const ramp of t.ramps){ctx.save();ctx.translate(ramp.x,ramp.y);ctx.rotate(ramp.heading);ctx.fillStyle=ramp.big?"#ff8033":"#13bfe8";ctx.fillRect(-ramp.run,-ramp.halfWidth,ramp.run,ramp.halfWidth*2);ctx.translate(-ramp.run*.5,0);ctx.scale(2,2);ctx.strokeStyle="#fff1b3";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-20,-32);ctx.lineTo(15,0);ctx.lineTo(-20,32);ctx.stroke();ctx.restore();}
       for(const o of t.obstacles){const q=t.obstacleAt(o,race.elapsed);ctx.fillStyle=o.kind==="snowball"?"#fffaf0":o.kind==="ball"?"#ff5738":o.kind==="drone"?"#f376ff":"#634e49";ctx.beginPath();ctx.arc(q.x,q.y,o.radius,0,TAU);ctx.fill();ctx.strokeStyle="#ffd27c";ctx.lineWidth=4;ctx.stroke();}
       const start=t.at(0);ctx.save();ctx.translate(start.x,start.y);ctx.rotate(start.heading);ctx.fillStyle="white";ctx.fillRect(-8,-t.widthAt(0),16,t.widthAt(0)*2);ctx.restore();
@@ -1611,6 +1634,14 @@
   }
   // Each camera has an independent set of instruments. Build once and only
   // replace text when its value changes, especially for spoken warnings.
+  function cornerPrompt(k,track){
+    const line=track.racingLine;
+    if(!line||k.lineLap===k.lap||k.speed<80||k.wrongWay>.2)return "";
+    const s=k.road.s;
+    if(s<line.marks[0]-1000||s>line.marks[2])return "";
+    if(k.lineStep)return "Svingturbo · "+k.lineStep+"/3";
+    return s<line.marks[0]?"Ram de tre turkise pile":"";
+  }
   function createSeatHUD(root,index){
     root.append(document.getElementById("seat-template").content.cloneNode(true));
     const ui=Object.fromEntries([...root.querySelectorAll("[data-stat]")].map(el=>[el.dataset.stat,el]));
@@ -1665,6 +1696,7 @@
         }else{
           const crossing=race.track.obstacles.find(o=>o.name&&o.s>k.road.s&&o.s-k.road.s<Math.max(300,k.speed*1.7));
           if(crossing)message=crossing.name+" krydser!";
+          else {message=cornerPrompt(k,race.track);kind="trick";}
         }
       }
       ui.notice.hidden=!message;ui.notice.dataset.kind=kind;write(ui.notice,message);
@@ -2013,10 +2045,11 @@
         const approaching=!p.airHeight&&p.speed>150&&!p.rampCooldown&&this.track.ramps.some(ramp=>
           ramp.s>=p.road.s&&ramp.s-p.road.s<p.speed*.85&&Math.abs(p.road.lateral)<ramp.halfWidth&&
           Math.abs(angleDelta(p.velocityHeading,ramp.heading))<1);
-        const prompt=this.race.state==="racing"&&!p.spinTimer&&(approaching||airborne&&!p.trick);
+        const corner=airborne||approaching?"":cornerPrompt(p,this.track);
+        const prompt=this.race.state==="racing"&&!p.spinTimer&&!!(corner||approaching||airborne&&!p.trick);
         const toast=this.$("kart-toast");
         toast.classList.toggle("visible",prompt);
-        if(prompt)toast.textContent=approaching?"Tryk DRIFT i luften":p.driftHeld?"Slip og tryk igen for trick":"Tryk for rulning · Hold for salto";
+        if(prompt)toast.textContent=corner?corner:approaching?"Tryk DRIFT i luften":p.driftHeld?"Slip og tryk igen for trick":"Tryk for rulning · Hold for salto";
       }
       const moment=this.$("race-moment");
       moment.hidden=!(p.decoyFlash||p.failedLanding||p.guardFlash||p.waveTimer||(!p.trick&&p.boostTimer));

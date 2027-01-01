@@ -252,7 +252,17 @@ function grove(kind,style){
     }
     add(foliage,palette[2],0,6.69,0,1.89,1.69,1.86);
   }
-  return m.finish();
+  // Paint occluded undersides cool and keep warm, sunlit tips even in
+  // compact mode. Colours live in each prototype, with no extra draw calls.
+  const geo=m.finish(),{position,normal,color}=geo.attributes;
+  for(let i=0;i<position.count;i++){
+    const y=position.getY(i),ny=normal.getY(i);
+    const t=THREE.MathUtils.smoothstep(y+ny*2.15,-.7,8.35);
+    const shade=.67+.31*t+.16*ny;
+    color.setXYZ(i,color.getX(i)*(shade+.11*t),color.getY(i)*shade,
+      color.getZ(i)*(.78+.14*t+.08*ny));
+  }
+  return geo;
 }
 
 function flowerbed(kind){
@@ -380,7 +390,7 @@ function supporters(row){
   return m.finish();
 }
 
-export function createScenery(r,track,{random,world,scale,cityStreet}){
+export function createScenery(r,track,{random,world,scale,cityStreet,shade}){
   const kind=track.zone||track.theme;
   horizon(r,kind,random);
   const shaded=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.79});
@@ -390,6 +400,7 @@ export function createScenery(r,track,{random,world,scale,cityStreet}){
   function spot(f,side,distance,radius,reserve=true){
     if(kind==="water"&&f>.16&&f<.31)return;
     const s=f*track.length;
+    if(Math.min(s,track.length-s)<980+radius/scale&&distance-radius<14)return;
     const p=track.at(s,side*(track.widthAt(s)+distance/scale)),road=track.nearest(p.x,p.y);
     // Test against all roads, even the returning side of a tight switchback.
     if((road.distance-track.widthAt(road.s))*scale<radius+2.25)return;
@@ -399,7 +410,7 @@ export function createScenery(r,track,{random,world,scale,cityStreet}){
     }
     const v=world(p);
     if(occupied.some(o=>(o.x-v.x)**2+(o.z-v.z)**2<(o.radius+radius)**2))return;
-    if(reserve)occupied.push({x:v.x,z:v.z,radius});
+    if(reserve){occupied.push({x:v.x,z:v.z,radius});shade?.(v.x,v.z,radius);}
     return {x:v.x,y:r.groundHeight(p),z:v.z,ry:-Math.PI/2-p.heading-side*.84};
   }
   function put(name,make,p,size=1,glow=false){
