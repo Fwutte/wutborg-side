@@ -389,7 +389,7 @@
   ].map(d=>({...d,maxSpeed:d.maxSpeed*SPEED_SCALE,acceleration:d.acceleration*SPEED_SCALE}));
   const ITEM_TYPES = {
     magnet:{name:"Magnetfelt",icon:"⊃",color:"#6fffd4",help:"Saml mønter på afstand i fem sekunder"},
-    gust:{name:"Vindstød",icon:"≋",color:"#bde8ff",help:"Brems rivalerne foran dig. De kan bremse let for at stå imod"},
+    gust:{name:"Vindstød",icon:"≋",color:"#6df7ff",loss:32,duration:1.15,cast:.95,help:"Rivaler tæt foran dig mister straks 32 % af farten"},
     decoy:{name:"Skyggebil",icon:"◈",color:"#bcaaff",help:"Turbo nu. Skyggen tager én raket, Puls eller olieplet. Ellers får du turbo igen efter 6 sekunder."},
     repair:{name:"Reparation",icon:"✚",color:"#a8ed75",help:"Ret bilen op, også mens du snurrer, og få kort beskyttelse"},
     mushroom:{ name:"Turbo", icon:"»", color:"#ffbe54", help:"Et ekstra skud fart" },

@@ -5,6 +5,15 @@
   const {SPEED_SCALE,DRIVERS,ITEM_TYPES,TRACKS,DIFFICULTIES,CUP_POINTS,TAU,clamp,mod,lerp,angleDelta,driftStages,driftLevel}=data;
   const STEP=1/60,STORAGE_KEY="wutborg.kart.v2";
   const EMPTY={steer:0,accelerate:false,brake:false,drift:false,itemPressed:false,lookBack:false,defend:false,launch:false};
+  function gustTarget(k,v){
+    return v.progress>k.progress&&v.progress-k.progress<680&&distance(k,v)<650&&
+      !v.finished&&!v.gustTimer&&!v.defending&&!v.starTimer&&!v.invincibleTimer&&!v.airHeight&&v.speed!==0;
+  }
+  function gustMessage(k){
+    if(k.gustTimer)return "Vindstød · −"+ITEM_TYPES.gust.loss+" % fart";
+    if(k.gustCast)return "Vindstød · "+(k.gustHits?k.gustHits+" ramt":"Ingen ramt");
+    return "";
+  }
   const airTricks=[
     null,
     {name:"Siderulning",hold:0,duration:.8,color:"#79efff"},
@@ -100,7 +109,7 @@
     reset(track,slot=this.index){
       this.decoySide=1;this.decoyFlash=0;this.decoySaved="";
       this.magnetPulls=0;this.magnetFlash=0;
-      this.zone=null;this.gatePasses=[];this.lineStep=0;this.lineLap=-1;this.gliding=false;this.magnetTimer=this.decoyTimer=this.gustTimer=this.repairTimer=0;
+      this.zone=null;this.gatePasses=[];this.lineStep=0;this.lineLap=-1;this.gliding=false;this.magnetTimer=this.decoyTimer=this.gustTimer=this.gustCast=this.gustHits=this.repairTimer=0;
       this.exitDrift=this.heldTurn=this.kerbTimer=this.impactTimer=this.passTimer=0;
       const {s,offset}=data.gridSlot(track,slot),p=track.at(s,offset);
       Object.assign(this,{x:p.x,y:p.y,elevation:p.elevation,slope:p.slope,heading:p.heading,velocityHeading:p.heading,speed:0,steer:0,visualSteer:0,
@@ -258,7 +267,7 @@
     update(dt,input,track){
       this.previousPose={x:this.x,y:this.y,elevation:this.elevation,heading:this.heading,airHeight:this.airHeight};
       const returning=this.decoyTimer>0&&this.decoyTimer<=dt+1e-9;
-      for(const key of ["magnetTimer","magnetFlash","decoyTimer","decoyFlash","repairTimer","spinTimer","boostTimer","quayTimer","starTimer","starFlash","invincibleTimer","hop","rampCooldown","guardFlash","waveTimer","landingTimer","kerbTimer","impactTimer","passTimer"])this[key]=Math.max(0,this[key]-dt);
+      for(const key of ["magnetTimer","magnetFlash","decoyTimer","decoyFlash","repairTimer","spinTimer","boostTimer","quayTimer","starTimer","starFlash","invincibleTimer","hop","rampCooldown","guardFlash","waveTimer","gustTimer","gustCast","landingTimer","kerbTimer","impactTimer","passTimer"])this[key]=Math.max(0,this[key]-dt);
       if(returning){this.decoyTimer=0;this.shadowBoost(true);}
       if(!this.spinTimer){this.failedLanding=false;this.starRoll=0;}
       this.driftPressed=Boolean(input.drift&&!this.driftHeld);
@@ -543,7 +552,7 @@
       if(!race)return true;
       if(kart.item==="magnet")return !kart.magnetTimer;
       if(kart.item==="decoy")return !kart.decoyTimer&&Boolean(race.incoming(kart)||!kart.boostTimer||kart.aiItemTime<-3);
-      if(kart.item==="gust")return race.karts.some(k=>k.progress>kart.progress&&distance(k,kart)<580);
+      if(kart.item==="gust")return race.karts.some(k=>gustTarget(kart,k));
       if(kart.item==="horn")return Boolean(race.incoming(kart)||race.karts.some(k=>k!==kart&&distance(k,kart)<160));
       const rivals=race.karts.filter(k=>k!==kart&&!k.finished&&k.starTimer<=0&&k.invincibleTimer<=0);
       if(kart.item==="lightning")return rivals.length>0;
@@ -862,8 +871,13 @@
         k.shadowBoost(false);
       }
       if(item==="gust"){
-        k.waveTimer=.55;
-        for(const v of this.karts)if(!v.finished&&v.progress>k.progress&&v.progress-k.progress<680&&distance(k,v)<650&&!v.gustTimer)v.gustTimer=1.15;
+        k.gustCast=ITEM_TYPES.gust.cast;k.gustHits=0;
+        // A single impulse. The visible vortex also prevents stacked hits.
+        for(const v of this.karts)if(gustTarget(k,v)){
+          v.speed*=1-ITEM_TYPES.gust.loss/100;
+          v.gustTimer=ITEM_TYPES.gust.duration;v.impactTimer=.25;
+          k.gustHits++;
+        }
       }
       if(item==="mushroom"||item==="tripleTurbo"){k.boostTimer=Math.max(k.boostTimer,1.7);k.boostKind="ITEM-TURBO";}
       if(item==="star"){k.starTimer=5.5;k.boostTimer=5.5;k.boostKind="STJERNESKJOLD";}
@@ -906,12 +920,6 @@
         if(k.finished)continue;
         if(k.zone==="water"&&k.airHeight===0&&k.speed>185&&!k.spinTimer&&k.hop>.21&&k.drifting){
           k.airVelocity=62;k.airHeight=.1;k.hop=0;
-        }
-        if(k.gustTimer>0){
-          k.gustTimer=Math.max(0,k.gustTimer-dt);
-          if(!k.gustTimer&&!k.braking&&!k.defending&&!k.starTimer&&!k.invincibleTimer&&!k.airHeight){
-            k.speed*=.68;k.impactTimer=.25;
-          }
         }
         for(const box of this.itemBoxes)if(k.airHeight<32&&box.cooldown<=0&&(!k.item||!k.reserveItem)&&!k.itemRoulette&&distance(k,box)<34){
           box.cooldown=2.6;k.pendingItem=this.itemForRank(k.rank,k);k.pendingReserve=box.double&&!k.item&&!k.reserveItem?this.itemForRank(k.rank,k):null;k.itemRoulette=.8;
@@ -1170,8 +1178,17 @@
       this.tyreFilter.frequency.setTargetAtTime(player?.offroad?550:player?.surface==="ice"?1900:1100+sliding*750,t,.1);
       const {wind,rush,tow}=data.speedCues(player);
       const flight=clamp((player?.airHeight||0)/130,0,1);
-      this.windFilter.frequency.setTargetAtTime(submerged?225+wind*118+35*Math.sin(t*5):190+wind*730+rush*560+flight*740,t,rush?.045:.14);
-      this.windGain.gain.setTargetAtTime(audible?this.mix.effects*(wind*.20+rush*.18+tow*.06+flight*.16):0,t,audible&&!rush?.16:.045);
+      // Shape the existing airflow noise into a quick gust. Falling pitch
+      // identifies an impact, rising pitch identifies a launch.
+      const other=race?.options?.mode==="split"?race.humans?.[1]:null;
+      const hit=Math.max(player?.gustTimer||0,other?.gustTimer||0)/ITEM_TYPES.gust.duration;
+      const cast=Math.max(player?.gustCast||0,other?.gustCast||0)/ITEM_TYPES.gust.cast;
+      const burst=Math.max(hit,cast)**2;
+      const airflow=submerged?225+wind*118+35*Math.sin(t*5):190+wind*730+rush*560+flight*740;
+      const gustPitch=320+(hit>=cast?burst:1-burst)*1800;
+      this.windFilter.frequency.setTargetAtTime(burst>.01?gustPitch:airflow,t,(burst||rush) ? .045 : .14);
+      const volume=wind*.20+rush*.18+tow*.06+flight*.16+burst*.89;
+      this.windGain.gain.setTargetAtTime(audible?this.mix.effects*volume:0,t,audible&&!rush&&!burst ? .16 : .045);
       // Original short race theme. The simulation clock freezes its rhythm on pause.
       if(race&&active&&this.enabled){
         const index=TRACKS.indexOf(race.track),tempo=4.2+index*.13;
@@ -1198,6 +1215,7 @@
   class FallbackRenderer {
     constructor(canvas){
       this.canvas=canvas;this.ctx=canvas.getContext("2d");
+      this.reducedMotion=window.matchMedia?.("(prefers-reduced-motion: reduce)");
       this.pulseIcon=new Image();this.pulseIcon.src="assets/kart/pulse.png?v=pulse21";
       this.rocketIcon=new Image();this.rocketIcon.src="assets/kart/blender/wutborg-rocket.png?v=rocket1";
     }
@@ -1579,6 +1597,21 @@
           ctx.rotate(Math.sin(pose.roll)*.28);
           ctx.scale(.18+.82*Math.abs(Math.cos(pose.pitch)),.18+.82*Math.abs(Math.cos(pose.roll)));
         }
+        if(k.gustTimer||k.gustCast){
+          ctx.save();ctx.lineCap="round";
+          const phase=k.gustTimer?1-k.gustTimer/ITEM_TYPES.gust.duration:1-k.gustCast/ITEM_TYPES.gust.cast;
+          const time=this.reducedMotion?.matches ? .32 : phase;
+          ctx.globalAlpha=Math.min(1,5*(1-phase));
+          for(let i=0;i<3;i++){
+            const angle=k.gustTimer?time*8+i*TAU/3:0;
+            const radius=k.gustTimer?53+i*6:65+(i+time*3)*97;
+            ctx.beginPath();ctx.arc(0,0,radius,angle-.88,angle+.88);
+            for(const [color,w] of [["#086cda",10],["#29ecff",7],["white",3]]){
+              ctx.lineWidth=w;ctx.strokeStyle=color;ctx.stroke();
+            }
+          }
+          ctx.restore();
+        }
         this.drawDriver(k);
         if(k.item==="shell"&&this.pulseIcon.naturalWidth){
           for(let n=0;n<k.itemCharges;n++){
@@ -1653,6 +1686,7 @@
       write(el,item?.icon||empty);
       el.classList.toggle("rocket-icon",item===ITEM_TYPES.redShell);
       el.classList.toggle("pulse-icon",item===ITEM_TYPES.shell);
+      el.classList.toggle("gust-icon",item===ITEM_TYPES.gust);
       el.style.setProperty("--tint",item?.color||"#d9e8ff");
     };
     const types=Object.values(ITEM_TYPES);
@@ -1690,7 +1724,7 @@
         else if(race.incoming(k)){
           const defend=["banana","shell","redShell"].includes(k.item);
           message=k.decoyTimer?"Skyggen dækker dig":k.item==="decoy"?"Raket · "+use:defend?"Raket · hold "+block:k.item==="horn"?"Raket · "+use:"Raket bag dig!";
-        }else if(k.gustTimer)message="Vindstød · brems!";
+        }else if(k.gustTimer||k.gustCast){message=gustMessage(k);kind="wind";}
         else if(k.airHeight>0&&!k.trick&&!k.spinTimer){
           message=k.driftHeld?"Slip og tryk igen":"Hold drift for trick";kind="trick";
         }else{
@@ -2003,6 +2037,7 @@
       for(const id of ["item-icon","touch-item-icon"]){
         this.$(id).classList.toggle("rocket-icon",item===ITEM_TYPES.redShell);
         this.$(id).classList.toggle("pulse-icon",item===ITEM_TYPES.shell);
+        this.$(id).classList.toggle("gust-icon",item===ITEM_TYPES.gust);
       }
       const ammo=p.item==="shell"?p.itemCharges+" skud tilbage":"";
       this.$("item-icon").textContent=item?.icon||"?";this.$("item-name").textContent=rouletteFront?"Finder item…":item?.name||(this.mode==="time"?"Turboerne er brugt":"Saml en itemboks");
@@ -2013,6 +2048,7 @@
       const reserveView=reserveRoulette?types[Math.floor(now/85)%types.length]:reserve;
       this.$("reserve-icon").classList.toggle("rocket-icon",reserveView===ITEM_TYPES.redShell);
       this.$("reserve-icon").classList.toggle("pulse-icon",reserveView===ITEM_TYPES.shell);
+      this.$("reserve-icon").classList.toggle("gust-icon",reserveView===ITEM_TYPES.gust);
       this.$("reserve-icon").textContent=reserveView?.icon||"+";
       this.$("reserve-name").textContent=reserveRoulette?"Finder item…":reserve?.name||"RESERVE";
       this.$("item-reserve").style.setProperty("--item",reserve?.color||"#91b5b6");
@@ -2028,7 +2064,7 @@
         p.item==="horn"?"↯ RAKET BAG DIG · BRUG TRYKBØLGE":"↯ RAKET BAG DIG!";
       const crossing=this.track.obstacles.find(o=>o.name&&o.s>p.road.s&&o.s-p.road.s<Math.max(300,p.speed*1.7));
       const shadowLabel="◈  SKYGGEBIL · "+Math.ceil(p.decoyTimer)+" s";
-      const alert=p.gustTimer?"≋ VINDSTØD · HOLD BREMSEN":threat?(p.decoyTimer?"SKYGGEN DÆKKER DIG":p.item==="decoy"?"RAKET · BRUG SKYGGEBIL":warning):crossing?"⚠ "+crossing.name+" krydser banen":p.decoyTimer?shadowLabel:p.magnetTimer?"MAGNETFELT":p.repairTimer?"BESKYTTET":p.gliding?"SVÆV · BREMS FOR AT LANDE":p.zone==="water"?"UNDER VAND · DRIFT FOR OPDRIFT":p.zone==="magnet"?"MAGNETGREB":"";
+      const alert=threat?(p.decoyTimer?"SKYGGEN DÆKKER DIG":p.item==="decoy"?"RAKET · BRUG SKYGGEBIL":warning):crossing?"⚠ "+crossing.name+" krydser banen":p.decoyTimer?shadowLabel:p.magnetTimer?"MAGNETFELT":p.repairTimer?"BESKYTTET":p.gliding?"SVÆV · BREMS FOR AT LANDE":p.zone==="water"?"UNDER VAND · DRIFT FOR OPDRIFT":p.zone==="magnet"?"MAGNETGREB":"";
       const warningBadge=this.$("incoming-warning");
       warningBadge.hidden=!alert;warningBadge.textContent=alert;
       warningBadge.classList.toggle("shadow-car",alert===shadowLabel||alert==="SKYGGEN DÆKKER DIG");
@@ -2052,9 +2088,10 @@
         if(prompt)toast.textContent=corner?corner:approaching?"Tryk DRIFT i luften":p.driftHeld?"Slip og tryk igen for trick":"Tryk for rulning · Hold for salto";
       }
       const moment=this.$("race-moment");
-      moment.hidden=!(p.decoyFlash||p.failedLanding||p.guardFlash||p.waveTimer||(!p.trick&&p.boostTimer));
-      moment.textContent=p.decoyFlash?"SKYGGEN TOG "+p.decoySaved.toUpperCase()+"!":p.failedLanding?"SKÆV LANDING!":p.guardFlash?"BLOKERET!":p.waveTimer?"TRYKBØLGE!":p.boostKind||"TURBO!";
-      moment.dataset.kind=p.decoyFlash?"shadow":p.failedLanding?"miss":p.guardFlash?"guard":"boost";
+      const gust=gustMessage(p);
+      moment.hidden=!(gust||p.decoyFlash||p.failedLanding||p.guardFlash||p.waveTimer||(!p.trick&&p.boostTimer));
+      moment.textContent=gust?gust.toUpperCase():p.decoyFlash?"SKYGGEN TOG "+p.decoySaved.toUpperCase()+"!":p.failedLanding?"SKÆV LANDING!":p.guardFlash?"BLOKERET!":p.waveTimer?"TRYKBØLGE!":p.boostKind||"TURBO!";
+      moment.dataset.kind=gust?"wind":p.decoyFlash?"shadow":p.failedLanding?"miss":p.guardFlash?"guard":"boost";
       this.$("launch-hint").hidden=this.race.state!=="countdown";
       this.$("launch-hint").textContent=this.race.startTooEarly?"SLIP · Vent på 2":this.race.startCharge>.18?"HOLD!":this.race.countdown<=2.15&&this.race.countdown>1?"GIV GAS NU!":this.autoGas?"Hold DRIFT ved 2":"Hold GAS ved 2";
       document.querySelector('[data-kart-control="item"]').setAttribute("aria-label",ammo?"Skyd Puls, "+ammo:"Brug item");

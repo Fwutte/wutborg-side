@@ -1,3 +1,4 @@
+import { syncGust } from "./kart-racer-gust.js?v=wind45";
 import { buildCircuit } from "./kart-racer-circuit.js?v=circuit44";
 import { syncShadow } from "./kart-racer-shadow.js?v=skimmer43";
 import * as THREE from "./vendor/three/three.module.js";
@@ -462,7 +463,7 @@ export class KartRacer3DRenderer {
     this.trails=speedTrails();this.scene.add(this.trails);
     this.splitTrails=[{travel:0,strength:0},{travel:0,strength:0}];this.secondView=null;this.currentRace=race;this.previewDriver=driver?.id;this.cameraReady=false;
     this.balloons=[];this.sceneryMotion=null;this.pierWheel=null;this.routeMotion=null;this.waterTime={value:0};
-    this.skimmerGeometry=null;
+    this.skimmerGeometry=null;this.windShapes={};
     this.karts=[];this.itemMeshes=[];this.coinMeshes=[];this.trapMeshes=[];this.shellMeshes=[];
     const track=race.track,night=track.theme==="night";
     this.scene.add(new THREE.HemisphereLight(night?0xb5cdff:0xe3f7ff,night?0x38476e:0x627752,night?1.5:1.2));
@@ -1203,6 +1204,7 @@ export class KartRacer3DRenderer {
       }
       if(k.kerbTimer&&!this.reducedMotion.matches)e.body.position.y+=Math.sin(t*56)*.023;
       syncShadow(this,e,k,t,motion);
+      syncGust(this,e,k,motion);
       syncAmmo(e,k,this.pulseFx,dt,this.reducedMotion.matches);
       e.guard.visible=Boolean(k.defending&&k.item!=="shell");
       if(e.guard.visible){
