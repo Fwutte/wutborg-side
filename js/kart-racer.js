@@ -6,6 +6,9 @@
   const STEP=1/60,STORAGE_KEY="wutborg.kart.v2";
   const EMPTY={steer:0,accelerate:false,brake:false,drift:false,itemPressed:false,lookBack:false,defend:false,launch:false};
   const storm=ITEM_TYPES.tornado;
+  function shockMessage(k){
+    return k.waveHit?"Ramt af trykbølge":k.waveTimer?"Trykbølge!":"";
+  }
   function tornadoMessage(k){
     if(k.tornadoSpin)return "Fanget i tornadoen!";
     if(k.tornadoWarning)return "Tornado bagfra!";
@@ -127,7 +130,7 @@
       const {s,offset}=data.gridSlot(track,slot),p=track.at(s,offset);
       Object.assign(this,{x:p.x,y:p.y,elevation:p.elevation,slope:p.slope,heading:p.heading,velocityHeading:p.heading,speed:0,steer:0,visualSteer:0,
         spinTimer:0,boostTimer:0,quayTimer:0,padIndex:-1,starTimer:0,starFlash:0,starRoll:0,invincibleTimer:0,driftTimer:0,driftDirection:0,drifting:false,
-        coins:0,item:null,itemCharges:1,reserveItem:null,reserveCharges:1,pendingItem:null,pendingReserve:null,itemRoulette:0,defending:false,guardFlash:0,waveTimer:0,finished:false,finishTime:0,lap:0,lapTimes:[],lapStarted:0,
+        coins:0,item:null,itemCharges:1,reserveItem:null,reserveCharges:1,pendingItem:null,pendingReserve:null,itemRoulette:0,defending:false,guardFlash:0,waveTimer:0,waveHit:false,finished:false,finishTime:0,lap:0,lapTimes:[],lapStarted:0,
         progress:s,raceDistance:s,nextGate:track.length/12,gateCount:0,lastS:p.s,lastX:p.x,lastY:p.y,
         road:track.nearest(p.x,p.y),aiRoute:null,aiChoiceLap:-1,foundPath:false,routeHintLap:-1,wrongWay:0,offroad:false,boosts:0,recoveries:0,stuckTime:0,hop:0,
         airHeight:0,airVelocity:0,rampCooldown:0,rampFlight:false,surface:"asphalt",shortcut:false,speedFactor:1,aiLane:offset*.72,aiItemTime:2+slot*.37,
@@ -207,7 +210,7 @@
     }
     applySpin(duration=.85){
       if(this.starTimer>0||this.invincibleTimer>0||this.finished)return false;
-      this.exitDrift=0;this.cancelDrift();this.defending=false;this.clearTrick();this.failedLanding=false;this.yawRate=0;this.starRoll=0;this.tornadoSpin=0;this.spinTimer=duration;this.invincibleTimer=duration+1.3;this.speed*=.38;this.coins=Math.max(0,this.coins-2);
+      this.exitDrift=0;this.cancelDrift();this.defending=false;this.clearTrick();this.failedLanding=false;this.yawRate=0;this.starRoll=0;this.tornadoSpin=0;this.waveHit=false;this.spinTimer=duration;this.invincibleTimer=duration+1.3;this.speed*=.38;this.coins=Math.max(0,this.coins-2);
       return true;
     }
     releaseDrift(){
@@ -223,7 +226,7 @@
       this.lastS=p.s;this.lastX=p.x;this.lastY=p.y;this.road=track.nearest(p.x,p.y);
       this.airHeight=0;this.airVelocity=0;this.rampFlight=false;this.rampCooldown=0;this.speed=50;this.yawRate=0;this.steer=0;this.visualSteer=0;this.steeringAngle=0;this.reverseHold=0;this.slipAngle=0;
       this.defending=false;this.clearTrick();this.failedLanding=false;this.driftPressed=false;this.landingTimer=0;this.driftHeld=false;
-      this.previousPose=null;this.braking=false;this.longitudinalAcceleration=0;this.lateralAcceleration=0;this.invincibleTimer=1.8;this.spinTimer=0;this.starRoll=0;this.tornadoSpin=0;this.cancelDrift();this.slipstream=0;this.slipstreamTarget=null;this.gear=1;this.rpm=1200;this.shiftTimer=0;this.recoveries++;this.stuckTime=0;
+      this.previousPose=null;this.braking=false;this.longitudinalAcceleration=0;this.lateralAcceleration=0;this.invincibleTimer=1.8;this.spinTimer=0;this.starRoll=0;this.tornadoSpin=0;this.waveHit=false;this.cancelDrift();this.slipstream=0;this.slipstreamTarget=null;this.gear=1;this.rpm=1200;this.shiftTimer=0;this.recoveries++;this.stuckTime=0;
     }
     rideRamp(ramp,lane,canLaunch,gap=false){
       const offset=this.road.s-ramp.s;
@@ -282,7 +285,7 @@
       const returning=this.decoyTimer>0&&this.decoyTimer<=dt+1e-9;
       for(const key of ["magnetTimer","magnetFlash","decoyTimer","decoyFlash","spinTimer","boostTimer","quayTimer","starTimer","starFlash","invincibleTimer","hop","rampCooldown","guardFlash","waveTimer","tornadoCast","landingTimer","kerbTimer","impactTimer","passTimer"])this[key]=Math.max(0,this[key]-dt);
       if(returning){this.decoyTimer=0;this.shadowBoost(true);}
-      if(!this.spinTimer){this.failedLanding=false;this.starRoll=0;this.tornadoSpin=0;}
+      if(!this.spinTimer){this.failedLanding=false;this.starRoll=0;this.tornadoSpin=0;this.waveHit=false;}
       this.driftPressed=Boolean(input.drift&&!this.driftHeld);
       this.driftHeld=Boolean(input.drift);
       const throttle=clamp(Number(input.accelerate)||0,0,1),brake=clamp(Number(input.brake)||0,0,1)*(this.drifting&&input.drift?.55:1),steer=clamp(Number(input.steer)||0,-1,1);
@@ -658,7 +661,7 @@
   class Race {
     constructor(track,drivers=DRIVERS,options={}){
       this.track=track;this.drivers=drivers;this.options=options;this.ai=new RaceAI();this.lapTarget=3;
-      this.state="ready";this.elapsed=0;this.countdown=3;this.karts=[];this.lastRankings=[];this.traps=[];this.tornadoes=[];this.shells=[];this.pulseImpacts=[];
+      this.state="ready";this.elapsed=0;this.countdown=3;this.karts=[];this.lastRankings=[];this.traps=[];this.tornadoes=[];this.shells=[];this.pulseImpacts=[];this.shockwaves=[];
       this.itemBoxes=[];this.coins=[];this.player=null;this.result=null;this.events=[];this.startCharge=0;this.startTooEarly=false;this.startPressedAt=null;this.lastLightningAt=-30;this.lapFeedback=null;this.ghost=null;
     }
     start(driverId){
@@ -679,7 +682,7 @@
         k.aiItemTime=k.aiProfile.itemDelay*(1.4-styles[k.driver.id][1]*.8)+i*.13;
       });
       this.player=this.karts[0];this.state="countdown";this.elapsed=0;this.countdown=3;this.result=null;this.events=[];this.lapFeedback=null;
-      this.traps=[];this.tornadoes=[];this.shells=[];this.pulseImpacts=[];this.startCharge=0;this.startTooEarly=false;this.startPressedAt=null;this.lastLightningAt=-30;
+      this.traps=[];this.tornadoes=[];this.shells=[];this.pulseImpacts=[];this.shockwaves=[];this.startCharge=0;this.startTooEarly=false;this.startPressedAt=null;this.lastLightningAt=-30;
       this.itemBoxes=this.options.mode==="time"?[]:this.track.itemBoxes.map(p=>({...p,cooldown:0}));
       this.coins=this.track.coins.map(p=>({...p,cooldown:0}));this.updateRankings();
       this.ghost=this.options.mode==="time"?new RaceGhost(this.options.ghost):null;this.ghost?.capture(0,this.player);
@@ -893,9 +896,26 @@
       if(item==="star"){k.starTimer=5.5;k.boostTimer=5.5;k.boostKind="STJERNESKJOLD";}
       if(item==="lightning"){this.lastLightningAt=this.elapsed;this.karts.filter(v=>v!==k).forEach(v=>v.applySpin(1.1));}
       if(item==="horn"){
-        k.waveTimer=.55;
-        this.shells=this.shells.filter(s=>distance(s,k)>240||Math.abs((s.elevation??this.track.nearest(s.x,s.y).elevation)-k.elevation-k.airHeight)>28);
-        this.karts.filter(v=>v!==k&&distance(v,k)<210&&Math.abs(v.elevation+v.airHeight-k.elevation-k.airHeight)<28).forEach(v=>v.applySpin(.65));
+        const horn=ITEM_TYPES.horn,elevation=k.elevation+k.airHeight;
+        k.waveTimer=horn.duration;
+        // The impact is instantaneous. Keep its origin and contacts in world
+        // space, even after the kart has driven away or used its reserve.
+        const wave={x:k.x,y:k.y,elevation,time:this.elapsed,hits:[],
+          normal:this.track.frameAt(k.road.s,k.road.lateral).normal};
+        this.shockwaves.push(wave);
+        this.shells=this.shells.filter(s=>{
+          const height=s.elevation??this.track.nearest(s.x,s.y).elevation;
+          if(distance(s,k)>horn.reach||Math.abs(height-elevation)>28)return true;
+          wave.hits.push({x:s.x,y:s.y,elevation:height,projectile:true});
+          return false;
+        });
+        for(const v of this.karts){
+          if(v===k||distance(v,k)>=horn.radius||Math.abs(v.elevation+v.airHeight-elevation)>=28)continue;
+          if(v.applySpin(.65)){
+            v.waveHit=true;
+            wave.hits.push({x:v.x,y:v.y,elevation:v.elevation+v.airHeight});
+          }
+        }
       }
       if(item==="banana"){
         const p={x:k.x-Math.cos(k.heading)*42,y:k.y-Math.sin(k.heading)*42};
@@ -950,6 +970,7 @@
       this.tornadoes=this.tornadoes.filter(t=>t.age<storm.duration);
     }
     updateObjects(dt){
+      while(this.shockwaves.length&&this.elapsed-this.shockwaves[0].time>=ITEM_TYPES.horn.duration)this.shockwaves.shift();
       this.updateTornadoes(dt);
       for(const coin of this.coins){
         const pull=coin.pull;
@@ -1636,6 +1657,22 @@
           ctx.beginPath();ctx.arc(shell.x,shell.y,13,0,TAU);ctx.fillStyle=rocket?"#ff695e":"#85ffa7";ctx.fill();
         }
       }
+      for(const wave of race.shockwaves||[]){
+        const age=clamp((race.elapsed-wave.time)/ITEM_TYPES.horn.duration,0,1);
+        const u=this.reducedMotion?.matches ? .32 : age;
+        const radius=ITEM_TYPES.horn.reach*(1-(1-u)**5);
+        if(radius<1)continue;
+        ctx.save();ctx.translate(wave.x,wave.y);ctx.globalAlpha=1-age*age;
+        const glow=ctx.createRadialGradient(0,0,0,0,0,radius);
+        for(const [t,col] of [[0,"#ff862200"],[.56,"#f837441a"],[.77,"#ff622384"],[.89,"#ffeca4"],[.94,"#fffdec"],[1,"#ff465500"]])glow.addColorStop(t,col);
+        ctx.fillStyle=glow;ctx.beginPath();ctx.arc(0,0,radius,0,TAU);ctx.fill();
+        for(let i=0;i<60;i++){
+          ctx.rotate(TAU/60);ctx.fillStyle=i%3?"#ffcd5ecc":"#fff7dd";
+          ctx.beginPath();ctx.moveTo(radius*.55,-2);ctx.lineTo(radius*(.86+(i*17%11)*.03),0);
+          ctx.lineTo(radius*.65,3);ctx.fill();
+        }
+        ctx.restore();
+      }
       for(const t of race.tornadoes||[]){
         ctx.save();ctx.translate(t.x,t.y);ctx.scale(t.radius,t.radius);
         ctx.rotate(this.reducedMotion?.matches?0:t.age*9);
@@ -1737,6 +1774,7 @@
       el.classList.toggle("rocket-icon",item===ITEM_TYPES.redShell);
       el.classList.toggle("pulse-icon",item===ITEM_TYPES.shell);
       el.classList.toggle("tornado-icon",item===ITEM_TYPES.tornado);
+      el.classList.toggle("shock-icon",item===ITEM_TYPES.horn);
       el.style.setProperty("--tint",item?.color||"#d9e8ff");
     };
     const types=Object.values(ITEM_TYPES);
@@ -1774,7 +1812,8 @@
         else if(race.incoming(k)){
           const defend=["banana","shell","redShell"].includes(k.item);
           message=k.decoyTimer?"Skyggen dækker dig":k.item==="decoy"?"Raket · "+use:defend?"Raket · hold "+block:k.item==="horn"?"Raket · "+use:"Raket bag dig!";
-        }else if(k.tornadoSpin||k.tornadoWarning||k.tornadoCast){message=tornadoMessage(k);kind="wind";}
+        }else if(k.waveHit||k.waveTimer){message=shockMessage(k);kind="shock";}
+        else if(k.tornadoSpin||k.tornadoWarning||k.tornadoCast){message=tornadoMessage(k);kind="wind";}
         else if(k.airHeight>0&&!k.trick&&!k.spinTimer){
           message=k.driftHeld?"Slip og tryk igen":"Hold drift for trick";kind="trick";
         }else{
@@ -2088,6 +2127,7 @@
         this.$(id).classList.toggle("rocket-icon",item===ITEM_TYPES.redShell);
         this.$(id).classList.toggle("pulse-icon",item===ITEM_TYPES.shell);
         this.$(id).classList.toggle("tornado-icon",item===ITEM_TYPES.tornado);
+        this.$(id).classList.toggle("shock-icon",item===ITEM_TYPES.horn);
       }
       const ammo=p.item==="shell"?p.itemCharges+" skud tilbage":"";
       this.$("item-icon").textContent=item?.icon||"?";this.$("item-name").textContent=rouletteFront?"Finder item…":item?.name||(this.mode==="time"?"Turboerne er brugt":"Saml en itemboks");
@@ -2099,6 +2139,7 @@
       this.$("reserve-icon").classList.toggle("rocket-icon",reserveView===ITEM_TYPES.redShell);
       this.$("reserve-icon").classList.toggle("pulse-icon",reserveView===ITEM_TYPES.shell);
       this.$("reserve-icon").classList.toggle("tornado-icon",reserveView===ITEM_TYPES.tornado);
+      this.$("reserve-icon").classList.toggle("shock-icon",reserveView===ITEM_TYPES.horn);
       this.$("reserve-icon").textContent=reserveView?.icon||"+";
       this.$("reserve-name").textContent=reserveRoulette?"Finder item…":reserve?.name||"RESERVE";
       this.$("item-reserve").style.setProperty("--item",reserve?.color||"#91b5b6");
@@ -2138,10 +2179,10 @@
         if(prompt)toast.textContent=corner?corner:approaching?"Tryk DRIFT i luften":p.driftHeld?"Slip og tryk igen for trick":"Tryk for rulning · Hold for salto";
       }
       const moment=this.$("race-moment");
-      const tornado=tornadoMessage(p);
-      moment.hidden=!(tornado||p.decoyFlash||p.failedLanding||p.guardFlash||p.waveTimer||(!p.trick&&p.boostTimer));
-      moment.textContent=tornado?tornado.toUpperCase():p.decoyFlash?"SKYGGEN TOG "+p.decoySaved.toUpperCase()+"!":p.failedLanding?"SKÆV LANDING!":p.guardFlash?"BLOKERET!":p.waveTimer?"TRYKBØLGE!":p.boostKind||"TURBO!";
-      moment.dataset.kind=tornado?"wind":p.decoyFlash?"shadow":p.failedLanding?"miss":p.guardFlash?"guard":"boost";
+      const tornado=tornadoMessage(p),shock=shockMessage(p);
+      moment.hidden=!(shock||tornado||p.decoyFlash||p.failedLanding||p.guardFlash||(!p.trick&&p.boostTimer));
+      moment.textContent=shock?shock.toUpperCase():tornado?tornado.toUpperCase():p.decoyFlash?"SKYGGEN TOG "+p.decoySaved.toUpperCase()+"!":p.failedLanding?"SKÆV LANDING!":p.guardFlash?"BLOKERET!":p.boostKind||"TURBO!";
+      moment.dataset.kind=shock?"shock":tornado?"wind":p.decoyFlash?"shadow":p.failedLanding?"miss":p.guardFlash?"guard":"boost";
       this.$("launch-hint").hidden=this.race.state!=="countdown";
       this.$("launch-hint").textContent=this.race.startTooEarly?"SLIP · Vent på 2":this.race.startCharge>.18?"HOLD!":this.race.countdown<=2.15&&this.race.countdown>1?"GIV GAS NU!":this.autoGas?"Hold DRIFT ved 2":"Hold GAS ved 2";
       document.querySelector('[data-kart-control="item"]').setAttribute("aria-label",ammo?"Skyd Puls, "+ammo:"Brug item");

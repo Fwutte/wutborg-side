@@ -1,3 +1,4 @@
+import { syncShockwaves } from "./kart-racer-shockwave.js?v=shock47";
 import { syncTornadoes } from "./kart-racer-tornado.js?v=tornado46";
 import { buildCircuit } from "./kart-racer-circuit.js?v=circuit44";
 import { syncShadow } from "./kart-racer-shadow.js?v=skimmer43";
@@ -362,6 +363,8 @@ export class KartRacer3DRenderer {
   }
   disposeScene(){
     if(!this.scene)return;
+    this.pressure?.capture?.dispose();
+    this.pressure=null;
 
     const geos=new Set(),mats=new Set(),textures=new Set();
     this.scene.traverse(o=>{
@@ -978,7 +981,6 @@ export class KartRacer3DRenderer {
     const guard=new THREE.Group();guard.position.set(0,.62,-52*SCALE);guard.visible=false;group.add(guard);
     const held=this.mesh(new THREE.DodecahedronGeometry(.30,1),material("#89efbb",{metalness:.3,emissive:"#335847",emissiveIntensity:.5}),guard);held.castShadow=false;
     const halo=this.mesh(new THREE.TorusGeometry(.43,.025,5,24),new THREE.MeshBasicMaterial({color:"#b2ffe4"}),guard);halo.rotation.x=Math.PI/2;halo.castShadow=false;
-    const wave=this.mesh(new THREE.TorusGeometry(1,.018,5,48),new THREE.MeshBasicMaterial({color:"#ffb1e7",transparent:true,opacity:.7,depthWrite:false}),group,0,.2,0);wave.rotation.x=Math.PI/2;wave.castShadow=false;wave.visible=false;
     // A single instanced draw per sliding kart. Local contacts also follow the magnetic wall.
     const sparks=new THREE.InstancedMesh(new THREE.OctahedronGeometry(1),
       new THREE.MeshBasicMaterial({toneMapped:false,transparent:true,depthWrite:false}),24);
@@ -988,7 +990,7 @@ export class KartRacer3DRenderer {
       glow.position.set(side*.91,.22,-1.03);glow.visible=false;group.add(glow);return glow;
     });
     group.add(sparks);
-    return {group,body,wheels,flames,shield,guard,held,halo,wave,sparks,hubs,shadow,wake:makeWake(group)};
+    return {group,body,wheels,flames,shield,guard,held,halo,sparks,hubs,shadow,wake:makeWake(group)};
   }
   syncProjectiles(race,t){
     this.rocketClock.value=this.reducedMotion.matches?0:t;
@@ -1224,7 +1226,6 @@ export class KartRacer3DRenderer {
         e.held.rotation.set(t*2,t*3,0);
         e.held.material.color.set(k.item==="banana"?"#c798ff":k.item==="redShell"?"#ff8072":"#8cf1af");
       }
-      e.wave.visible=k.waveTimer>0;e.wave.scale.setScalar(Math.max(.1,(1-(k.waveTimer||0)/.55)*240*SCALE));e.wave.material.opacity=(k.waveTimer||0)*1.3;
       e.wheels.forEach(w=>{if(w.front)w.pivot.rotation.y=-(k.steeringAngle||0);w.wheel.rotation.x=(k.wheelTravel||0)*SCALE/(w.radius||.26);});
       this.updateSparks(e,k,t);
       if(e.turbines){
@@ -1286,6 +1287,7 @@ export class KartRacer3DRenderer {
     }
     this.trapMeshes.forEach((m,i)=>{m.visible=Boolean(race.traps[i]);if(m.visible){const p=race.traps[i],road=race.track.nearest(p.x,p.y);m.position.copy(world({...p,elevation:p.elevation??road.elevation},.085));}});
     this.syncProjectiles(race,t);
+    syncShockwaves(this,race,!this.reducedMotion.matches);
     syncTornadoes(this,race,options.alpha,!this.reducedMotion.matches);
     const dummy=this.scratch;
     this.particleState.forEach((p,i)=>{

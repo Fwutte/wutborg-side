@@ -398,7 +398,7 @@
     star:{ name:"Stjerneskjold", icon:"★", color:"#ffe27a", help:"Fart og beskyttelse i 5,5 sekunder. Vælt rivaler med skjoldet" },
     lightning:{ name:"Lyn", icon:"ϟ", color:"#8bdfff", help:"Sæt rivalerne ud af spil" },
     tripleTurbo:{ name:"Trippelturbo", icon:"»", color:"#ffc85f", help:"Tre turboer. Brug dem én ad gangen, også over græs" },
-    horn:{ name:"Trykbølge", icon:"◎", color:"#f5a0db", help:"Slå biler og raketter væk tæt på dig" },
+    horn:{ name:"Trykbølge", icon:"💥", color:"#ffad42", duration:.55, radius:210, reach:240, help:"Få biler tæt på dig til at snurre, og fjern raketter og pulskugler" },
   };
   const TRACKS = [
     makeTrack({ id:"clover-circuit", name:"Kløversløjfen", short:"Kløver", number:"01", theme:"garden",forks:[{name:"Havegangen",begin:.867,end:.986,reach:762,width:193,rise:94}],

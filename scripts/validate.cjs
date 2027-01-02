@@ -103,6 +103,7 @@ checkModule("js/kart-racer-coins.js", "kart coins and magnet");
 checkModule("js/kart-racer-shadow.js", "shared shadow skimmer");
 checkModule("js/kart-racer-rocket.js", "kart rocket");
 checkModule("js/kart-racer-aquarium.js", "kart reef tunnel");
+checkModule("js/kart-racer-shockwave.js", "kart pressure front");
 checkModule("js/kart-racer-tornado.js", "kart tornado");
 checkModule("js/kart-racer-circuit.js", "kart grandstands and racing lines");
 checkModule("js/kart-racer-districts.js", "kart landmarks and gates");
