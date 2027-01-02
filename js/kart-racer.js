@@ -5,14 +5,27 @@
   const {SPEED_SCALE,DRIVERS,ITEM_TYPES,TRACKS,DIFFICULTIES,CUP_POINTS,TAU,clamp,mod,lerp,angleDelta,driftStages,driftLevel}=data;
   const STEP=1/60,STORAGE_KEY="wutborg.kart.v2";
   const EMPTY={steer:0,accelerate:false,brake:false,drift:false,itemPressed:false,lookBack:false,defend:false,launch:false};
-  function gustTarget(k,v){
-    return v.progress>k.progress&&v.progress-k.progress<680&&distance(k,v)<650&&
-      !v.finished&&!v.gustTimer&&!v.defending&&!v.starTimer&&!v.invincibleTimer&&!v.airHeight&&v.speed!==0;
-  }
-  function gustMessage(k){
-    if(k.gustTimer)return "Vindstød · −"+ITEM_TYPES.gust.loss+" % fart";
-    if(k.gustCast)return "Vindstød · "+(k.gustHits?k.gustHits+" ramt":"Ingen ramt");
+  const storm=ITEM_TYPES.tornado;
+  function tornadoMessage(k){
+    if(k.tornadoSpin)return "Fanget i tornadoen!";
+    if(k.tornadoWarning)return "Tornado bagfra!";
+    if(k.tornadoCast)return k.tornadoHits?"Tornado · "+k.tornadoHits+" ramt":"Tornado!";
     return "";
+  }
+  // Start in the firing lane. Drift back towards the centre of that road,
+  // following a branch only if the shooter was already on it.
+  function moveTornado(t,track){
+    const s=mod(t.start+storm.speed*t.age,track.length);
+    if(t.branch&&(s>t.branch.finish||s<t.branch.start)){
+      t.lane=t.branch.offset(t.branch.finish)+t.lane*Math.exp(-t.age*1.35);
+      t.join=t.age;t.branch=null;
+    }
+    const lane=t.lane*Math.exp(-(t.age-t.join)*1.35);
+    const p=t.branch?t.branch.at(s,lane):track.at(s,lane);
+    Object.assign(t,p);
+    t.lateral=lane+(t.branch?t.branch.offset(s):0);
+    t.radius=storm.radius*(.32+.68*smooth(clamp(t.age/.2,0,1)))*
+      smooth(clamp((storm.duration-t.age)/.28,0,1));
   }
   const airTricks=[
     null,
@@ -109,7 +122,7 @@
     reset(track,slot=this.index){
       this.decoySide=1;this.decoyFlash=0;this.decoySaved="";
       this.magnetPulls=0;this.magnetFlash=0;
-      this.zone=null;this.gatePasses=[];this.lineStep=0;this.lineLap=-1;this.gliding=false;this.magnetTimer=this.decoyTimer=this.gustTimer=this.gustCast=this.gustHits=this.repairTimer=0;
+      this.zone=null;this.gatePasses=[];this.lineStep=0;this.lineLap=-1;this.gliding=false;this.magnetTimer=this.decoyTimer=this.tornadoSpin=this.tornadoCast=this.tornadoHits=this.tornadoWarning=0;
       this.exitDrift=this.heldTurn=this.kerbTimer=this.impactTimer=this.passTimer=0;
       const {s,offset}=data.gridSlot(track,slot),p=track.at(s,offset);
       Object.assign(this,{x:p.x,y:p.y,elevation:p.elevation,slope:p.slope,heading:p.heading,velocityHeading:p.heading,speed:0,steer:0,visualSteer:0,
@@ -194,7 +207,7 @@
     }
     applySpin(duration=.85){
       if(this.starTimer>0||this.invincibleTimer>0||this.finished)return false;
-      this.exitDrift=0;this.cancelDrift();this.defending=false;this.clearTrick();this.failedLanding=false;this.yawRate=0;this.starRoll=0;this.spinTimer=duration;this.invincibleTimer=duration+1.3;this.speed*=.38;this.coins=Math.max(0,this.coins-2);
+      this.exitDrift=0;this.cancelDrift();this.defending=false;this.clearTrick();this.failedLanding=false;this.yawRate=0;this.starRoll=0;this.tornadoSpin=0;this.spinTimer=duration;this.invincibleTimer=duration+1.3;this.speed*=.38;this.coins=Math.max(0,this.coins-2);
       return true;
     }
     releaseDrift(){
@@ -210,7 +223,7 @@
       this.lastS=p.s;this.lastX=p.x;this.lastY=p.y;this.road=track.nearest(p.x,p.y);
       this.airHeight=0;this.airVelocity=0;this.rampFlight=false;this.rampCooldown=0;this.speed=50;this.yawRate=0;this.steer=0;this.visualSteer=0;this.steeringAngle=0;this.reverseHold=0;this.slipAngle=0;
       this.defending=false;this.clearTrick();this.failedLanding=false;this.driftPressed=false;this.landingTimer=0;this.driftHeld=false;
-      this.previousPose=null;this.braking=false;this.longitudinalAcceleration=0;this.lateralAcceleration=0;this.invincibleTimer=1.8;this.spinTimer=0;this.starRoll=0;this.cancelDrift();this.slipstream=0;this.slipstreamTarget=null;this.gear=1;this.rpm=1200;this.shiftTimer=0;this.recoveries++;this.stuckTime=0;
+      this.previousPose=null;this.braking=false;this.longitudinalAcceleration=0;this.lateralAcceleration=0;this.invincibleTimer=1.8;this.spinTimer=0;this.starRoll=0;this.tornadoSpin=0;this.cancelDrift();this.slipstream=0;this.slipstreamTarget=null;this.gear=1;this.rpm=1200;this.shiftTimer=0;this.recoveries++;this.stuckTime=0;
     }
     rideRamp(ramp,lane,canLaunch,gap=false){
       const offset=this.road.s-ramp.s;
@@ -267,9 +280,9 @@
     update(dt,input,track){
       this.previousPose={x:this.x,y:this.y,elevation:this.elevation,heading:this.heading,airHeight:this.airHeight};
       const returning=this.decoyTimer>0&&this.decoyTimer<=dt+1e-9;
-      for(const key of ["magnetTimer","magnetFlash","decoyTimer","decoyFlash","repairTimer","spinTimer","boostTimer","quayTimer","starTimer","starFlash","invincibleTimer","hop","rampCooldown","guardFlash","waveTimer","gustTimer","gustCast","landingTimer","kerbTimer","impactTimer","passTimer"])this[key]=Math.max(0,this[key]-dt);
+      for(const key of ["magnetTimer","magnetFlash","decoyTimer","decoyFlash","spinTimer","boostTimer","quayTimer","starTimer","starFlash","invincibleTimer","hop","rampCooldown","guardFlash","waveTimer","tornadoCast","landingTimer","kerbTimer","impactTimer","passTimer"])this[key]=Math.max(0,this[key]-dt);
       if(returning){this.decoyTimer=0;this.shadowBoost(true);}
-      if(!this.spinTimer){this.failedLanding=false;this.starRoll=0;}
+      if(!this.spinTimer){this.failedLanding=false;this.starRoll=0;this.tornadoSpin=0;}
       this.driftPressed=Boolean(input.drift&&!this.driftHeld);
       this.driftHeld=Boolean(input.drift);
       const throttle=clamp(Number(input.accelerate)||0,0,1),brake=clamp(Number(input.brake)||0,0,1)*(this.drifting&&input.drift?.55:1),steer=clamp(Number(input.steer)||0,-1,1);
@@ -545,14 +558,14 @@
       return best;
     }
     shouldUseItem(kart,race,cornerSpeed,cruise){
-      if(kart.item==="repair")return Boolean(kart.spinTimer||race?.incoming(kart)||kart.aiItemTime<-3);
       if(!kart.item||kart.aiItemTime>0||kart.spinTimer>0||kart.airHeight>0)return false;
       if(kart.item==="mushroom"||kart.item==="tripleTurbo")return kart.boostTimer<.1&&cornerSpeed>cruise*.94&&!kart.offroad;
       if(kart.item==="star")return kart.starTimer<.1;
       if(!race)return true;
       if(kart.item==="magnet")return !kart.magnetTimer;
       if(kart.item==="decoy")return !kart.decoyTimer&&Boolean(race.incoming(kart)||!kart.boostTimer||kart.aiItemTime<-3);
-      if(kart.item==="gust")return race.karts.some(k=>gustTarget(kart,k));
+      if(kart.item==="tornado")return race.karts.some(k=>!k.finished&&!k.starTimer&&
+        k.progress>kart.progress&&k.progress-kart.progress<1700&&Math.abs(k.road.lateral-kart.road.lateral)<storm.radius+80);
       if(kart.item==="horn")return Boolean(race.incoming(kart)||race.karts.some(k=>k!==kart&&distance(k,kart)<160));
       const rivals=race.karts.filter(k=>k!==kart&&!k.finished&&k.starTimer<=0&&k.invincibleTimer<=0);
       if(kart.item==="lightning")return rivals.length>0;
@@ -645,7 +658,7 @@
   class Race {
     constructor(track,drivers=DRIVERS,options={}){
       this.track=track;this.drivers=drivers;this.options=options;this.ai=new RaceAI();this.lapTarget=3;
-      this.state="ready";this.elapsed=0;this.countdown=3;this.karts=[];this.lastRankings=[];this.traps=[];this.shells=[];this.pulseImpacts=[];
+      this.state="ready";this.elapsed=0;this.countdown=3;this.karts=[];this.lastRankings=[];this.traps=[];this.tornadoes=[];this.shells=[];this.pulseImpacts=[];
       this.itemBoxes=[];this.coins=[];this.player=null;this.result=null;this.events=[];this.startCharge=0;this.startTooEarly=false;this.startPressedAt=null;this.lastLightningAt=-30;this.lapFeedback=null;this.ghost=null;
     }
     start(driverId){
@@ -666,7 +679,7 @@
         k.aiItemTime=k.aiProfile.itemDelay*(1.4-styles[k.driver.id][1]*.8)+i*.13;
       });
       this.player=this.karts[0];this.state="countdown";this.elapsed=0;this.countdown=3;this.result=null;this.events=[];this.lapFeedback=null;
-      this.traps=[];this.shells=[];this.pulseImpacts=[];this.startCharge=0;this.startTooEarly=false;this.startPressedAt=null;this.lastLightningAt=-30;
+      this.traps=[];this.tornadoes=[];this.shells=[];this.pulseImpacts=[];this.startCharge=0;this.startTooEarly=false;this.startPressedAt=null;this.lastLightningAt=-30;
       this.itemBoxes=this.options.mode==="time"?[]:this.track.itemBoxes.map(p=>({...p,cooldown:0}));
       this.coins=this.track.coins.map(p=>({...p,cooldown:0}));this.updateRankings();
       this.ghost=this.options.mode==="time"?new RaceGhost(this.options.ghost):null;this.ghost?.capture(0,this.player);
@@ -832,9 +845,9 @@
       const leader=this.lastRankings[0],gap=kart&&leader?Math.max(0,leader.progress-kart.progress):0;
       const chasing=rank>=6||rank>1&&gap>1200;
       const pool=chasing?["tripleTurbo","tripleTurbo","tripleTurbo","star","star","redShell","mushroom"]:rank>=3?["mushroom","mushroom","redShell","redShell","shell","tripleTurbo","horn","star"]:["banana","banana","shell","shell","mushroom","horn"];
-      pool.push("magnet","repair");
+      pool.push("magnet");
       if(rank<=5)pool.push("decoy");
-      if(rank>=3||gap>650)pool.push("gust");
+      if(rank>=3||gap>650)pool.push("tornado");
       if(chasing&&rank>=5&&this.elapsed>12&&this.elapsed-this.lastLightningAt>18)pool.push("lightning");
       return pool[Math.floor(Math.random()*pool.length)];
     }
@@ -856,7 +869,7 @@
       return this.shells.filter(s=>s.homing&&s.target===k&&s.life>0&&distance(s,k)<850).sort((a,b)=>distance(a,k)-distance(b,k))[0]||null;
     }
     useItem(k,backwards=false){
-      if(this.state!=="racing"||!k.item||(k.spinTimer>0&&k.item!=="repair")||k.finished)return false;
+      if(this.state!=="racing"||!k.item||k.spinTimer>0||k.finished)return false;
       const item=k.item;
       if(item==="decoy"&&k.decoyTimer)return false;
       // Remember which floating orb was fired before decrementing the stack
@@ -864,20 +877,17 @@
       const launch=item==="shell"?{slot:k.itemCharges-1,guard:k.defending,air:k.airHeight,backwards}:null;
       this.consumeItem(k);
       if(item==="magnet")k.magnetTimer=5;
-      if(item==="repair"){k.spinTimer=0;k.starRoll=0;k.failedLanding=false;k.repairTimer=1.6;k.invincibleTimer=Math.max(k.invincibleTimer,1.6);}
       if(item==="decoy"){
         k.decoyTimer=6;k.decoyFlash=0;k.decoySaved="";
         k.decoySide=k.road.lateral>0?-1:1;
         k.shadowBoost(false);
       }
-      if(item==="gust"){
-        k.gustCast=ITEM_TYPES.gust.cast;k.gustHits=0;
-        // A single impulse. The visible vortex also prevents stacked hits.
-        for(const v of this.karts)if(gustTarget(k,v)){
-          v.speed*=1-ITEM_TYPES.gust.loss/100;
-          v.gustTimer=ITEM_TYPES.gust.duration;v.impactTimer=.25;
-          k.gustHits++;
-        }
+      if(item==="tornado"){
+        const branch=this.track.routeAt(k.road),start=k.road.s;
+        const t={owner:k,start,age:0,join:0,branch,hits:new Set(),count:0,
+          lane:k.road.lateral-(branch?branch.offset(start):0)};
+        moveTornado(t,this.track);
+        this.tornadoes.push(t);k.tornadoCast=.68;k.tornadoHits=0;
       }
       if(item==="mushroom"||item==="tripleTurbo"){k.boostTimer=Math.max(k.boostTimer,1.7);k.boostKind="ITEM-TURBO";}
       if(item==="star"){k.starTimer=5.5;k.boostTimer=5.5;k.boostKind="STJERNESKJOLD";}
@@ -903,7 +913,44 @@
       const {x,y,elevation}=shot;
       this.pulseImpacts.push({x,y,elevation,wall,time:this.elapsed});
     }
+    updateTornadoes(dt){
+      const track=this.track,length=track.length;
+      for(const k of this.karts)k.tornadoWarning=0;
+      if(!this.tornadoes.length)return;
+      // Substeps keep the leading edge from skipping a kart on a tight bend.
+      const steps=Math.max(1,Math.ceil(dt*storm.speed/25));
+      for(const t of this.tornadoes){
+        t.previous={x:t.x,y:t.y,elevation:t.elevation};
+        for(let i=0;i<steps;i++){
+          t.age+=dt/steps;
+          if(t.age>=storm.duration)break;
+          moveTornado(t,track);
+          for(const k of this.karts){
+            if(k===t.owner||k.finished||t.hits.has(k))continue;
+            const gap=mod(k.road.s-t.s+length/2,length)-length/2;
+            if(gap>690||gap< -350||gap+t.age*storm.speed<0)continue;
+            const radius=t.radius+k.radius;
+            if(Math.abs(k.road.lateral-t.lateral)>radius+35)continue;
+            // Keep decks separated without treating the high side of a
+            // banked turn as a different floor. Low jumps can be caught.
+            const floor=track.heightAt(k.road.s,k.road.lateral)+(t.branch?.lift(k.road.s)||0);
+            if(Math.abs(k.road.elevation-floor)>48||k.airHeight>storm.height*t.radius/storm.radius)continue;
+            if(distance(t,k)>radius){
+              if(gap>0&&!k.starTimer&&!k.invincibleTimer)k.tornadoWarning=1;
+              continue;
+            }
+            t.hits.add(k);
+            if(!k.applySpin(storm.spin))continue;
+            k.tornadoSpin=k.road.lateral<t.lateral?-1:1;
+            k.tornadoWarning=0;k.impactTimer=.35;
+            t.owner.tornadoHits=++t.count;t.owner.tornadoCast=1;
+          }
+        }
+      }
+      this.tornadoes=this.tornadoes.filter(t=>t.age<storm.duration);
+    }
     updateObjects(dt){
+      this.updateTornadoes(dt);
       for(const coin of this.coins){
         const pull=coin.pull;
         if(!pull)continue;
@@ -1178,17 +1225,18 @@
       this.tyreFilter.frequency.setTargetAtTime(player?.offroad?550:player?.surface==="ice"?1900:1100+sliding*750,t,.1);
       const {wind,rush,tow}=data.speedCues(player);
       const flight=clamp((player?.airHeight||0)/130,0,1);
-      // Shape the existing airflow noise into a quick gust. Falling pitch
-      // identifies an impact, rising pitch identifies a launch.
+      // Sweep filtered air up on approach and down as the funnel passes.
       const other=race?.options?.mode==="split"?race.humans?.[1]:null;
-      const hit=Math.max(player?.gustTimer||0,other?.gustTimer||0)/ITEM_TYPES.gust.duration;
-      const cast=Math.max(player?.gustCast||0,other?.gustCast||0)/ITEM_TYPES.gust.cast;
-      const burst=Math.max(hit,cast)**2;
+      let proximity=0;
+      for(const vortex of race?.tornadoes||[]){
+        const d=Math.min(player?distance(vortex,player):Infinity,other?distance(vortex,other):Infinity);
+        proximity=Math.max(proximity,clamp(1-d/1050,0,1)*vortex.radius/storm.radius);
+      }
       const airflow=submerged?225+wind*118+35*Math.sin(t*5):190+wind*730+rush*560+flight*740;
-      const gustPitch=320+(hit>=cast?burst:1-burst)*1800;
-      this.windFilter.frequency.setTargetAtTime(burst>.01?gustPitch:airflow,t,(burst||rush) ? .045 : .14);
-      const volume=wind*.20+rush*.18+tow*.06+flight*.16+burst*.89;
-      this.windGain.gain.setTargetAtTime(audible?this.mix.effects*volume:0,t,audible&&!rush&&!burst ? .16 : .045);
+      const pitch=220+proximity*(410+125*Math.sin(t*19));
+      this.windFilter.frequency.setTargetAtTime(lerp(airflow,pitch,proximity),t,(proximity||rush) ? .045 : .14);
+      const volume=wind*.20+rush*.18+tow*.06+flight*.16+proximity*(.84+.13*Math.sin(t*29));
+      this.windGain.gain.setTargetAtTime(audible?this.mix.effects*volume:0,t,audible&&!rush&&!proximity ? .16 : .045);
       // Original short race theme. The simulation clock freezes its rhythm on pause.
       if(race&&active&&this.enabled){
         const index=TRACKS.indexOf(race.track),tempo=4.2+index*.13;
@@ -1588,6 +1636,20 @@
           ctx.beginPath();ctx.arc(shell.x,shell.y,13,0,TAU);ctx.fillStyle=rocket?"#ff695e":"#85ffa7";ctx.fill();
         }
       }
+      for(const t of race.tornadoes||[]){
+        ctx.save();ctx.translate(t.x,t.y);ctx.scale(t.radius,t.radius);
+        ctx.rotate(this.reducedMotion?.matches?0:t.age*9);
+        const fog=ctx.createRadialGradient(0,0,.03,0,0,1);
+        fog.addColorStop(0,"#2b1264");fog.addColorStop(.52,"#5430b997");fog.addColorStop(1,"#42efff35");
+        ctx.fillStyle=fog;ctx.beginPath();ctx.arc(0,0,1,0,TAU);ctx.fill();
+        ctx.strokeStyle="#81faff";ctx.lineWidth=.024;ctx.stroke();
+        for(let n=0;n<6;n++){
+          ctx.rotate(TAU/6);ctx.beginPath();ctx.moveTo(.1,0);
+          ctx.bezierCurveTo(.47,.67,1.13,.37,.87,-.37);
+          ctx.strokeStyle=n%2?"#52eaff":"#fff";ctx.lineWidth=n%2?.084:.038;ctx.stroke();
+        }
+        ctx.restore();
+      }
       const ghost=race.ghost?.pose(race.elapsed);
       if(ghost){ctx.save();ctx.translate(ghost.x,ghost.y);ctx.rotate(ghost.heading);ctx.globalAlpha=.35;ctx.fillStyle="#a3f4ff";ctx.fillRect(-30,-17,65,34);ctx.strokeStyle="#efffff";ctx.lineWidth=3;ctx.strokeRect(-33,-27,71,54);ctx.restore();}
       for(const k of [...race.karts].reverse()){
@@ -1597,20 +1659,8 @@
           ctx.rotate(Math.sin(pose.roll)*.28);
           ctx.scale(.18+.82*Math.abs(Math.cos(pose.pitch)),.18+.82*Math.abs(Math.cos(pose.roll)));
         }
-        if(k.gustTimer||k.gustCast){
-          ctx.save();ctx.lineCap="round";
-          const phase=k.gustTimer?1-k.gustTimer/ITEM_TYPES.gust.duration:1-k.gustCast/ITEM_TYPES.gust.cast;
-          const time=this.reducedMotion?.matches ? .32 : phase;
-          ctx.globalAlpha=Math.min(1,5*(1-phase));
-          for(let i=0;i<3;i++){
-            const angle=k.gustTimer?time*8+i*TAU/3:0;
-            const radius=k.gustTimer?53+i*6:65+(i+time*3)*97;
-            ctx.beginPath();ctx.arc(0,0,radius,angle-.88,angle+.88);
-            for(const [color,w] of [["#086cda",10],["#29ecff",7],["white",3]]){
-              ctx.lineWidth=w;ctx.strokeStyle=color;ctx.stroke();
-            }
-          }
-          ctx.restore();
+        if(k.tornadoSpin&&!this.reducedMotion?.matches){
+          ctx.rotate(k.tornadoSpin*2*TAU*smooth(1-k.spinTimer/storm.spin));
         }
         this.drawDriver(k);
         if(k.item==="shell"&&this.pulseIcon.naturalWidth){
@@ -1686,7 +1736,7 @@
       write(el,item?.icon||empty);
       el.classList.toggle("rocket-icon",item===ITEM_TYPES.redShell);
       el.classList.toggle("pulse-icon",item===ITEM_TYPES.shell);
-      el.classList.toggle("gust-icon",item===ITEM_TYPES.gust);
+      el.classList.toggle("tornado-icon",item===ITEM_TYPES.tornado);
       el.style.setProperty("--tint",item?.color||"#d9e8ff");
     };
     const types=Object.values(ITEM_TYPES);
@@ -1724,7 +1774,7 @@
         else if(race.incoming(k)){
           const defend=["banana","shell","redShell"].includes(k.item);
           message=k.decoyTimer?"Skyggen dækker dig":k.item==="decoy"?"Raket · "+use:defend?"Raket · hold "+block:k.item==="horn"?"Raket · "+use:"Raket bag dig!";
-        }else if(k.gustTimer||k.gustCast){message=gustMessage(k);kind="wind";}
+        }else if(k.tornadoSpin||k.tornadoWarning||k.tornadoCast){message=tornadoMessage(k);kind="wind";}
         else if(k.airHeight>0&&!k.trick&&!k.spinTimer){
           message=k.driftHeld?"Slip og tryk igen":"Hold drift for trick";kind="trick";
         }else{
@@ -2037,7 +2087,7 @@
       for(const id of ["item-icon","touch-item-icon"]){
         this.$(id).classList.toggle("rocket-icon",item===ITEM_TYPES.redShell);
         this.$(id).classList.toggle("pulse-icon",item===ITEM_TYPES.shell);
-        this.$(id).classList.toggle("gust-icon",item===ITEM_TYPES.gust);
+        this.$(id).classList.toggle("tornado-icon",item===ITEM_TYPES.tornado);
       }
       const ammo=p.item==="shell"?p.itemCharges+" skud tilbage":"";
       this.$("item-icon").textContent=item?.icon||"?";this.$("item-name").textContent=rouletteFront?"Finder item…":item?.name||(this.mode==="time"?"Turboerne er brugt":"Saml en itemboks");
@@ -2048,7 +2098,7 @@
       const reserveView=reserveRoulette?types[Math.floor(now/85)%types.length]:reserve;
       this.$("reserve-icon").classList.toggle("rocket-icon",reserveView===ITEM_TYPES.redShell);
       this.$("reserve-icon").classList.toggle("pulse-icon",reserveView===ITEM_TYPES.shell);
-      this.$("reserve-icon").classList.toggle("gust-icon",reserveView===ITEM_TYPES.gust);
+      this.$("reserve-icon").classList.toggle("tornado-icon",reserveView===ITEM_TYPES.tornado);
       this.$("reserve-icon").textContent=reserveView?.icon||"+";
       this.$("reserve-name").textContent=reserveRoulette?"Finder item…":reserve?.name||"RESERVE";
       this.$("item-reserve").style.setProperty("--item",reserve?.color||"#91b5b6");
@@ -2064,7 +2114,7 @@
         p.item==="horn"?"↯ RAKET BAG DIG · BRUG TRYKBØLGE":"↯ RAKET BAG DIG!";
       const crossing=this.track.obstacles.find(o=>o.name&&o.s>p.road.s&&o.s-p.road.s<Math.max(300,p.speed*1.7));
       const shadowLabel="◈  SKYGGEBIL · "+Math.ceil(p.decoyTimer)+" s";
-      const alert=threat?(p.decoyTimer?"SKYGGEN DÆKKER DIG":p.item==="decoy"?"RAKET · BRUG SKYGGEBIL":warning):crossing?"⚠ "+crossing.name+" krydser banen":p.decoyTimer?shadowLabel:p.magnetTimer?"MAGNETFELT":p.repairTimer?"BESKYTTET":p.gliding?"SVÆV · BREMS FOR AT LANDE":p.zone==="water"?"UNDER VAND · DRIFT FOR OPDRIFT":p.zone==="magnet"?"MAGNETGREB":"";
+      const alert=threat?(p.decoyTimer?"SKYGGEN DÆKKER DIG":p.item==="decoy"?"RAKET · BRUG SKYGGEBIL":warning):crossing?"⚠ "+crossing.name+" krydser banen":p.decoyTimer?shadowLabel:p.magnetTimer?"MAGNETFELT":p.gliding?"SVÆV · BREMS FOR AT LANDE":p.zone==="water"?"UNDER VAND · DRIFT FOR OPDRIFT":p.zone==="magnet"?"MAGNETGREB":"";
       const warningBadge=this.$("incoming-warning");
       warningBadge.hidden=!alert;warningBadge.textContent=alert;
       warningBadge.classList.toggle("shadow-car",alert===shadowLabel||alert==="SKYGGEN DÆKKER DIG");
@@ -2088,10 +2138,10 @@
         if(prompt)toast.textContent=corner?corner:approaching?"Tryk DRIFT i luften":p.driftHeld?"Slip og tryk igen for trick":"Tryk for rulning · Hold for salto";
       }
       const moment=this.$("race-moment");
-      const gust=gustMessage(p);
-      moment.hidden=!(gust||p.decoyFlash||p.failedLanding||p.guardFlash||p.waveTimer||(!p.trick&&p.boostTimer));
-      moment.textContent=gust?gust.toUpperCase():p.decoyFlash?"SKYGGEN TOG "+p.decoySaved.toUpperCase()+"!":p.failedLanding?"SKÆV LANDING!":p.guardFlash?"BLOKERET!":p.waveTimer?"TRYKBØLGE!":p.boostKind||"TURBO!";
-      moment.dataset.kind=gust?"wind":p.decoyFlash?"shadow":p.failedLanding?"miss":p.guardFlash?"guard":"boost";
+      const tornado=tornadoMessage(p);
+      moment.hidden=!(tornado||p.decoyFlash||p.failedLanding||p.guardFlash||p.waveTimer||(!p.trick&&p.boostTimer));
+      moment.textContent=tornado?tornado.toUpperCase():p.decoyFlash?"SKYGGEN TOG "+p.decoySaved.toUpperCase()+"!":p.failedLanding?"SKÆV LANDING!":p.guardFlash?"BLOKERET!":p.waveTimer?"TRYKBØLGE!":p.boostKind||"TURBO!";
+      moment.dataset.kind=tornado?"wind":p.decoyFlash?"shadow":p.failedLanding?"miss":p.guardFlash?"guard":"boost";
       this.$("launch-hint").hidden=this.race.state!=="countdown";
       this.$("launch-hint").textContent=this.race.startTooEarly?"SLIP · Vent på 2":this.race.startCharge>.18?"HOLD!":this.race.countdown<=2.15&&this.race.countdown>1?"GIV GAS NU!":this.autoGas?"Hold DRIFT ved 2":"Hold GAS ved 2";
       document.querySelector('[data-kart-control="item"]').setAttribute("aria-label",ammo?"Skyd Puls, "+ammo:"Brug item");

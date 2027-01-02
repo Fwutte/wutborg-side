@@ -546,13 +546,13 @@ body{font-family:"DM Sans",Arial,sans-serif}
  .kart-online .minimap{top:64px;width:72px}
 }
 
-/* Wind curl for the inventory, second seat and touch controls. */
-.seat-symbol.gust-icon,#item-icon.gust-icon,#reserve-icon.gust-icon,#touch-item-icon.gust-icon{
+/* Tornado for the inventory, second seat and touch controls. */
+.seat-symbol.tornado-icon,#item-icon.tornado-icon,#reserve-icon.tornado-icon,#touch-item-icon.tornado-icon{
   color:transparent;text-shadow:none;border-color:transparent;
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Cdefs%3E%3ClinearGradient id='w' x2='0' y2='1'%3E%3Cstop stop-color='white'/%3E%3Cstop offset='.38' stop-color='%23b5ffff'/%3E%3Cstop offset='.8' stop-color='%232be7ff'/%3E%3Cstop offset='1' stop-color='%232399ff'/%3E%3C/linearGradient%3E%3Cpath id='p' d='M9 34L43 31C63 28 51 9 44 21 M5 51L65 46C94 43 84 15 69 26Q65 29 66 33 M22 66L55 63C75 62 68 88 53 78'/%3E%3C/defs%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cuse href='%23p' stroke='%23033382' stroke-width='13' transform='translate(0 3)'/%3E%3Cuse href='%23p' stroke='url(%23w)' stroke-width='10'/%3E%3Cuse href='%23p' stroke='white' stroke-width='2' transform='translate(0 -3)'/%3E%3C/g%3E%3Cpath fill='white' d='M23 7l3 9 8 3-8 2-3 9-3-9-8-2 8-3zM82 50l3 8 8 3-8 2-3 9-2-9-8-2 8-3z'/%3E%3C/svg%3E") center/contain no-repeat;
+  background:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2096%2096%22%3E%0A%3Cdefs%3E%3ClinearGradient%20id=%22t%22%20x1=%220%22%20y1=%220%22%20x2=%22.28%22%20y2=%221%22%3E%3Cstop%20stop-color=%22%23fff%22/%3E%3Cstop%20offset=%22.23%22%20stop-color=%22%238ffaff%22/%3E%3Cstop%20offset=%22.58%22%20stop-color=%22%23159de8%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%237723eb%22/%3E%3C/linearGradient%3E%3C/defs%3E%0A%3Cg%20transform=%22rotate%28-10%2048%2048%29%22%20stroke-linejoin=%22round%22%20stroke=%22%23291782%22%20stroke-width=%222%22%3E%0A%3Cpath%20fill=%22url%28%23t%29%22%20d=%22M6%2022Q40%206%2090%2023Q87%2044%2066%2044L73%2046Q64%2056%2048%2058L60%2060Q54%2069%2044%2070Q39%2080%2055%2090Q24%2087%2030%2063L20%2058L34%2054Q19%2054%2012%2039L25%2037Q8%2035%206%2022Z%22/%3E%0A%3Cellipse%20cx=%2248%22%20cy=%2221%22%20rx=%2242%22%20ry=%2212%22%20fill=%22%236044fb%22%20stroke=%22%23bdffff%22%20stroke-width=%225%22/%3E%0A%3Cellipse%20cx=%2248%22%20cy=%2222%22%20rx=%2226%22%20ry=%226%22%20fill=%22%23161554%22%20stroke=%22%2352d9ff%22%20stroke-width=%223%22/%3E%0A%3Cpath%20d=%22M14%2037Q31%2054%2075%2040Q56%2055%2025%2052M25%2057Q31%2064%2058%2059Q43%2069%2030%2065M33%2072Q34%2080%2048%2086%22%20stroke=%22%23efffff%22%20stroke-width=%223.6%22%20fill=%22none%22%20stroke-linecap=%22round%22/%3E%0A%3C/g%3E%3Cpath%20fill=%22%23fff492%22%20d=%22M76%2046L57%2071L67%2069L64%2084L84%2059L73%2061Z%22/%3E%3C/svg%3E") center/contain no-repeat;
   filter:drop-shadow(0 0 4px #15dcff85)
 }
-#reserve-icon.gust-icon,#touch-item-icon.gust-icon{width:1.26em;height:1.26em}
+#reserve-icon.tornado-icon,#touch-item-icon.tornado-icon{width:1.26em;height:1.26em}
 .race-moment[data-kind=wind],.seat-alert[data-kind=wind]{
   background:linear-gradient(100deg,#00518fed,#062044f7 38%,#092a54f5 74%,#07547ce8);
   color:#e4ffff;border:1px solid #78faff;box-shadow:inset 0 -3px #1d95cb,0 0 17px #28e6ff55;

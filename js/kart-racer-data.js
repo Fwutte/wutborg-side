@@ -389,9 +389,8 @@
   ].map(d=>({...d,maxSpeed:d.maxSpeed*SPEED_SCALE,acceleration:d.acceleration*SPEED_SCALE}));
   const ITEM_TYPES = {
     magnet:{name:"Magnetfelt",icon:"⊃",color:"#6fffd4",help:"Saml mønter på afstand i fem sekunder"},
-    gust:{name:"Vindstød",icon:"≋",color:"#6df7ff",loss:32,duration:1.15,cast:.95,help:"Rivaler tæt foran dig mister straks 32 % af farten"},
+    tornado:{name:"Tornado",icon:"🌪",color:"#75eeff",radius:192,height:338,speed:1220,duration:3.25,spin:1.05,help:"Send en bred tornado fremad. Alle rivaler, den rammer, snurrer rundt"},
     decoy:{name:"Skyggebil",icon:"◈",color:"#bcaaff",help:"Turbo nu. Skyggen tager én raket, Puls eller olieplet. Ellers får du turbo igen efter 6 sekunder."},
-    repair:{name:"Reparation",icon:"✚",color:"#a8ed75",help:"Ret bilen op, også mens du snurrer, og få kort beskyttelse"},
     mushroom:{ name:"Turbo", icon:"»", color:"#ffbe54", help:"Et ekstra skud fart" },
     banana:{ name:"Oliespor", icon:"●", color:"#b69cff", help:"Læg en fælde bag dig" },
     shell:{ name:"Puls", icon:"◉", color:"#38ffcf", help:"Tre kugler. Skyd én ad gangen, eller brug én til at blokere" },

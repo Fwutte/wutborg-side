@@ -1,4 +1,4 @@
-import { syncGust } from "./kart-racer-gust.js?v=wind45";
+import { syncTornadoes } from "./kart-racer-tornado.js?v=tornado46";
 import { buildCircuit } from "./kart-racer-circuit.js?v=circuit44";
 import { syncShadow } from "./kart-racer-shadow.js?v=skimmer43";
 import * as THREE from "./vendor/three/three.module.js";
@@ -463,7 +463,7 @@ export class KartRacer3DRenderer {
     this.trails=speedTrails();this.scene.add(this.trails);
     this.splitTrails=[{travel:0,strength:0},{travel:0,strength:0}];this.secondView=null;this.currentRace=race;this.previewDriver=driver?.id;this.cameraReady=false;
     this.balloons=[];this.sceneryMotion=null;this.pierWheel=null;this.routeMotion=null;this.waterTime={value:0};
-    this.skimmerGeometry=null;this.windShapes={};
+    this.skimmerGeometry=null;this.tornadoPool=[];
     this.karts=[];this.itemMeshes=[];this.coinMeshes=[];this.trapMeshes=[];this.shellMeshes=[];
     const track=race.track,night=track.theme==="night";
     this.scene.add(new THREE.HemisphereLight(night?0xb5cdff:0xe3f7ff,night?0x38476e:0x627752,night?1.5:1.2));
@@ -1133,7 +1133,12 @@ export class KartRacer3DRenderer {
         k.spinTimer>0?Math.sin(k.spinTimer*16)*Math.PI:0;
       e.body.rotation.set(chassis.pitch,spin,chassis.roll);
       e.body.position.set(0,0,0);
-      if(k.starRoll&&k.spinTimer){
+      if(k.tornadoSpin&&k.spinTimer){
+        const u=1-k.spinTimer/window.WutborgKartData.ITEM_TYPES.tornado.spin;
+        const arc=Math.sin(Math.PI*u);
+        e.body.rotation.set(chassis.pitch+arc*.16,motion?k.tornadoSpin*2*TAU*u*(2-u):0,arc*k.tornadoSpin*(motion?.53:.15));
+        e.body.position.y=arc*(motion?1.95:.18);
+      }else if(k.starRoll&&k.spinTimer){
         const phase=1-k.spinTimer/.9,arc=4*phase*(1-phase);
         const turn=phase*phase*(3-2*phase)*TAU*k.starRoll;
         e.body.rotation.set(chassis.pitch,motion?turn:0,motion?turn:arc*.22);
@@ -1204,7 +1209,6 @@ export class KartRacer3DRenderer {
       }
       if(k.kerbTimer&&!this.reducedMotion.matches)e.body.position.y+=Math.sin(t*56)*.023;
       syncShadow(this,e,k,t,motion);
-      syncGust(this,e,k,motion);
       syncAmmo(e,k,this.pulseFx,dt,this.reducedMotion.matches);
       e.guard.visible=Boolean(k.defending&&k.item!=="shell");
       if(e.guard.visible){
@@ -1282,6 +1286,7 @@ export class KartRacer3DRenderer {
     }
     this.trapMeshes.forEach((m,i)=>{m.visible=Boolean(race.traps[i]);if(m.visible){const p=race.traps[i],road=race.track.nearest(p.x,p.y);m.position.copy(world({...p,elevation:p.elevation??road.elevation},.085));}});
     this.syncProjectiles(race,t);
+    syncTornadoes(this,race,options.alpha,!this.reducedMotion.matches);
     const dummy=this.scratch;
     this.particleState.forEach((p,i)=>{
       if(!options.paused)p.life=Math.max(0,p.life-dt);
