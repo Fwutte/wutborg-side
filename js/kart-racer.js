@@ -989,8 +989,8 @@
         if(k.zone==="water"&&k.airHeight===0&&k.speed>185&&!k.spinTimer&&k.hop>.21&&k.drifting){
           k.airVelocity=62;k.airHeight=.1;k.hop=0;
         }
-        for(const box of this.itemBoxes)if(k.airHeight<32&&box.cooldown<=0&&(!k.item||!k.reserveItem)&&!k.itemRoulette&&distance(k,box)<34){
-          box.cooldown=2.6;k.pendingItem=this.itemForRank(k.rank,k);k.pendingReserve=box.double&&!k.item&&!k.reserveItem?this.itemForRank(k.rank,k):null;k.itemRoulette=.8;
+        for(const box of this.itemBoxes)if(k.airHeight<32&&box.cooldown<=0&&(!k.item||!k.reserveItem)&&!k.itemRoulette&&distance(k,box)<data.itemBoxShape.pickup){
+          box.cooldown=data.itemBoxShape.cooldown;k.pendingItem=this.itemForRank(k.rank,k);k.pendingReserve=box.double&&!k.item&&!k.reserveItem?this.itemForRank(k.rank,k):null;k.itemRoulette=.8;
         }
         if(k.airHeight<32)for(const coin of this.coins){
           if(coin.cooldown>0||coin.pull)continue;
@@ -1644,7 +1644,24 @@
         ctx.fillStyle="#953e03";ctx.font="1000 32px sans-serif";ctx.textAlign="center";
         ctx.fillText(angle>0?"W":"ϟ",0,11);ctx.restore();
       }
-      for(const box of race.itemBoxes)if(!box.cooldown){ctx.fillStyle="#7addec";ctx.fillRect(box.x-18,box.y-18,36,36);}
+      for(const box of race.itemBoxes)if(!box.cooldown){
+        const {edge,twin,stagger}=data.itemBoxShape;
+        const size=box.double?twin:edge;
+        const paint=(x,y)=>{
+          ctx.save();ctx.translate(box.x+x,box.y+y);ctx.scale(size,size);
+          const fill=ctx.createLinearGradient(-.2,-.5,.22,.5);
+          fill.addColorStop(0,box.double?"#ffed59":"#30fdff");
+          fill.addColorStop(.52,box.double?"#ff9623":"#1075ff");
+          fill.addColorStop(1,box.double?"#cf333d":"#7334e9");
+          ctx.fillStyle=fill;ctx.lineWidth=.064;ctx.strokeStyle=box.double?"#fffab9":"#c3ffff";
+          ctx.beginPath();ctx.roundRect(-.46,-.46,.92,.92,.15);ctx.fill();ctx.stroke();
+          ctx.font="1000 .81px sans-serif";ctx.textAlign="center";ctx.lineWidth=.085;
+          ctx.strokeStyle=box.double?"#841f08":"#111e6a";ctx.strokeText("?",0,.31);
+          ctx.fillStyle="#fff";ctx.fillText("?",0,.29);ctx.restore();
+        };
+        if(box.double){paint(stagger,-14);paint(-stagger,14);}
+        else paint(0,0);
+      }
       for(const trap of race.traps){ctx.beginPath();ctx.arc(trap.x,trap.y,20,0,TAU);ctx.fillStyle="#302443";ctx.fill();}
       for(const shell of race.shells){
         const rocket=shell.rocket||shell.homing;

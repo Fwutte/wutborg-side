@@ -1,3 +1,4 @@
+import { buildItemBoxes, syncItemBoxes, showItemBoxes } from "./kart-racer-boxes.js?v=crystal48";
 import { syncShockwaves } from "./kart-racer-shockwave.js?v=shock47";
 import { syncTornadoes } from "./kart-racer-tornado.js?v=tornado46";
 import { buildCircuit } from "./kart-racer-circuit.js?v=circuit44";
@@ -503,31 +504,8 @@ export class KartRacer3DRenderer {
       }
       this.ghostMesh=this.bake(group);this.ghostMesh.traverse(mesh=>{mesh.castShadow=false;mesh.receiveShadow=false;});this.scene.add(this.ghostMesh);
     }
-    const bay=track.theme==="coast";
-    const boxMat=material(bay?"#007bea":"#8af6eb",{emissive:"#36bdb4",emissiveIntensity:.35,metalness:.4,roughness:.14});
-    const boxFrame=material("#efffb8",{emissive:"#8bf4cd",emissiveIntensity:.6});
-    const doubleFrame=material("#fff0a2",{emissive:"#ffbf49",emissiveIntensity:.75});
     const boxes=race.itemBoxes.length?race.itemBoxes:race.state==="ready"?track.itemBoxes:[];
-    if(boxes.length){
-      const g=new THREE.Group();this.mesh(this.roundedGeometry(.94,.94,.94,.10),boxMat,g);
-      for(const x of [-.52,.52])for(const y of [-.52,.52])this.box(g,boxFrame,x,y,0,.055,.055,1.09);
-      for(const x of [-.52,.52])for(const z of [-.52,.52])this.box(g,boxFrame,x,0,z,.055,1.09,.055);
-      for(const y of [-.52,.52])for(const z of [-.52,.52])this.box(g,boxFrame,0,y,z,1.09,.055,.055);
-      const q=bay?this.sign("?","#0352aa","#ffffff",.8,.8):this.sign("?","#77e5ef","#154858",.66,.66);q.position.z=.483;g.add(q);
-      for(let side=1;side<4;side++){const face=q.clone();face.rotation.y=side*Math.PI/2;face.position.set(Math.sin(side*Math.PI/2)*.483,0,Math.cos(side*Math.PI/2)*.483);g.add(face);}
-      const template=this.bake(g);
-      for(const box of boxes){
-        const baked=template.clone();
-        let visual=baked;
-        if(box.double){
-          baked.traverse(mesh=>{if(mesh.isMesh){if(mesh.material===boxFrame)mesh.material=doubleFrame;mesh.castShadow=false;}});
-          baked.scale.setScalar(.76);baked.position.set(-.32,-.18,0);const twin=baked.clone(true);twin.position.set(.32,.35,0);
-          visual=new THREE.Group();visual.add(baked,twin);
-        }
-        visual.userData.baseY=(box.elevation||0)*SCALE;
-        visual.position.copy(world(box,1));const aura=softSprite(this.artGlow,box.double?0xffde89:0x8effee,box.double?2.7:2.2,.24);visual.add(aura);this.scene.add(visual);this.itemMeshes.push(visual);
-      }
-    }
+    buildItemBoxes(this,track,boxes);
     this.coinEntries=race.coins.length?race.coins:race.state==="ready"?track.coins:[];
     buildCoins(this);
     const particleGeo=new THREE.SphereGeometry(1,4,3),particleMat=new THREE.MeshBasicMaterial({color:"#ffffff",transparent:true,opacity:.85,depthWrite:false});
@@ -1277,9 +1255,7 @@ export class KartRacer3DRenderer {
         }
       }
     });
-    this.itemMeshes.forEach((g,i)=>{
-      g.rotation.y=t*1.5+i;g.rotation.z=Math.sin(t*1.5+i)*.15;g.position.y=g.userData.baseY+1+Math.sin(t*2.5+i)*.13;
-    });
+    syncItemBoxes(this,race,sceneryTime,!this.reducedMotion.matches);
     syncCoins(this,race,list,options);
     while(this.trapMeshes.length<race.traps.length){
       const m=this.mesh(new THREE.CylinderGeometry(.64,.7,.045,14),material("#2c2147",{metalness:.45,roughness:.18}),this.scene);
@@ -1451,17 +1427,7 @@ export class KartRacer3DRenderer {
     this.scene.fog.near=race.track.theme==="coast"?32:85-81*depth;
     if(this.deepSky)this.sun.color.setRGB(1-.42*depth,.87+.08*depth,.67+.33*depth);
     this.updateCamera(race,options.paused?0:dt,options.alpha,Boolean(options.lookBack));
-    // Hide boxes between the camera and its kart. Evaluate separately
-    // for the two seats and for rear view without changing pickup state.
-    const anchor=world(race.player||race.track.start);
-    const dx=this.camera.position.x-anchor.x,dz=this.camera.position.z-anchor.z;
-    const lensDistance=Math.hypot(dx,dz);
-    this.itemMeshes.forEach((mesh,i)=>{
-      const x=mesh.position.x-anchor.x,z=mesh.position.z-anchor.z;
-      const dot=dx*x+dz*z;
-      const occludes=race.player&&dot>0&&dot<lensDistance*lensDistance&&Math.abs(dx*z-dz*x)<1.65*lensDistance;
-      mesh.visible=!occludes&&x*x+z*z<145**2&&(!race.player||race.itemBoxes[i]?.cooldown<=0);
-    });
+    showItemBoxes(this,race);
     this.cullScenery(this.camera,this.scene.fog.far);
     if(this.deepSky){
       this.deepSky.visible=wet;

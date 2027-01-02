@@ -387,6 +387,8 @@
     { id:"alma", name:"Alma", color:"#f88b43", accent:"#ffe5b8", className:"Allround", maxSpeed:560, acceleration:421, handling:2.54, weight:1 },
     { id:"storm", name:"Storm", color:"#aabacb", accent:"#f3fcff", className:"Topfart", maxSpeed:570, acceleration:389, handling:2.44, weight:1.1 },
   ].map(d=>({...d,maxSpeed:d.maxSpeed*SPEED_SCALE,acceleration:d.acceleration*SPEED_SCALE}));
+  // Road units. Two pickup radii must fit inside the tightest pair of lanes.
+  const itemBoxShape={edge:58,twin:45,stagger:8,spacing:48,pickup:43,cooldown:2.6};
   const ITEM_TYPES = {
     magnet:{name:"Magnetfelt",icon:"⊃",color:"#6fffd4",help:"Saml mønter på afstand i fem sekunder"},
     tornado:{name:"Tornado",icon:"🌪",color:"#75eeff",radius:192,height:338,speed:1220,duration:3.25,spin:1.05,help:"Send en bred tornado fremad. Alle rivaler, den rammer, snurrer rundt"},
@@ -473,5 +475,5 @@
     expert:{name:"Ekspert",speed:1.17,cornerGrip:.94,driftCharge:1.05,itemDelay:.7,startBoost:1.25}
   };
   const CUP_POINTS = [15,12,10,8,6,4,2,1];
-  window.WutborgKartData = { rampHeight, padShape, padExtent, onBoostPad, SPEED_SCALE, DRIVERS, ITEM_TYPES, TRACKS, DIFFICULTIES, CUP_POINTS, TAU, clamp, mod, lerp, normalizeAngle, angleDelta, gridSlot, speedCues, chaseView, driftStages, driftLevel };
+  window.WutborgKartData = { itemBoxShape, rampHeight, padShape, padExtent, onBoostPad, SPEED_SCALE, DRIVERS, ITEM_TYPES, TRACKS, DIFFICULTIES, CUP_POINTS, TAU, clamp, mod, lerp, normalizeAngle, angleDelta, gridSlot, speedCues, chaseView, driftStages, driftLevel };
 })(typeof window==="undefined"?globalThis:window);
